@@ -5,4 +5,7 @@ export const env = {
   apiBaseUrl: (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000").replace(/\/+$/, ""),
 };
 
-export const isAuthConfigured = Boolean(env.supabaseUrl && env.supabaseAnonKey);
+/** Demo build: an in-browser sample API and a pretend sign-in, so the screens can be tried with no backend. */
+export const isDemo = process.env.NEXT_PUBLIC_DEMO_MODE === "1";
+
+export const isAuthConfigured = isDemo || Boolean(env.supabaseUrl && env.supabaseAnonKey);

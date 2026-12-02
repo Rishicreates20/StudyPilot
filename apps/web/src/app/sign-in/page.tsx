@@ -9,7 +9,7 @@ import { useAuth } from "@/components/providers/auth";
 import { useToast } from "@/components/providers/toast";
 import { Frame } from "@/components/shell/frame";
 import { getSupabase } from "@/lib/supabase";
-import { isAuthConfigured } from "@/lib/env";
+import { isAuthConfigured, isDemo } from "@/lib/env";
 
 type Mode = "signin" | "signup";
 
@@ -27,7 +27,7 @@ function SignIn() {
   const params = useSearchParams();
   const router = useRouter();
   const toast = useToast();
-  const { session, isPreview } = useAuth();
+  const { session, isPreview, demoSignIn } = useAuth();
   const [mode, setMode] = useState<Mode>(params.get("mode") === "signup" ? "signup" : "signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -40,8 +40,14 @@ function SignIn() {
 
   // A signed-in (non-preview) learner has nothing to do here.
   useEffect(() => {
-    if (session && !isPreview) router.replace(next);
+    if (session && (!isPreview || isDemo)) router.replace(next);
   }, [session, isPreview, router, next]);
+
+  /** Demo build: every way in starts the same pretend session. */
+  function enterDemo(to: string) {
+    demoSignIn(name.trim());
+    router.replace(to);
+  }
 
   function validate(): boolean {
     const e: typeof errors = {};
@@ -54,6 +60,7 @@ function SignIn() {
 
   async function submit(ev: FormEvent) {
     ev.preventDefault();
+    if (isDemo) return enterDemo(up ? "/onboarding" : next);
     if (!validate()) return;
     setBusy("email");
     setNotice(null);
@@ -90,6 +97,7 @@ function SignIn() {
   }
 
   async function google() {
+    if (isDemo) return enterDemo("/onboarding");
     setBusy("google");
     const { error } = await getSupabase().auth.signInWithOAuth({
       provider: "google",
@@ -102,6 +110,7 @@ function SignIn() {
   }
 
   async function demo() {
+    if (isDemo) return enterDemo("/onboarding");
     setBusy("demo");
     const { error } = await getSupabase().auth.signInAnonymously();
     setBusy("");
@@ -110,6 +119,10 @@ function SignIn() {
   }
 
   async function forgot() {
+    if (isDemo) {
+      setNotice("Password resets aren't part of the demo.");
+      return;
+    }
     if (!/^\S+@\S+\.\S+$/.test(email)) {
       setErrors({ email: "Enter your email first, and we'll send you a reset link." });
       return;
@@ -143,6 +156,11 @@ function SignIn() {
           {!isAuthConfigured ? (
             <NoticeBanner tone="error" title="Sign-in isn't set up">
               Add your Supabase URL and anon key to apps/web/.env.local.
+            </NoticeBanner>
+          ) : null}
+          {isDemo ? (
+            <NoticeBanner tone="info" title="This is a demo">
+              Any email and password works, or skip them and tap Sign in. Everything uses sample data.
             </NoticeBanner>
           ) : null}
           {notice ? <NoticeBanner tone="success">{notice}</NoticeBanner> : null}

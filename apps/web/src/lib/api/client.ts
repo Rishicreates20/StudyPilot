@@ -2,7 +2,8 @@
 
 import createClient, { type Middleware } from "openapi-fetch";
 import type { paths } from "./schema";
-import { env } from "../env";
+import { env, isDemo } from "../env";
+import { demoFetch } from "../demo/server";
 import { getAccessToken } from "../supabase";
 import { ApiError, toApiError } from "./errors";
 
@@ -15,8 +16,10 @@ const auth: Middleware = {
 };
 
 /** Typed client for the FastAPI backend, generated from apps/api/openapi.json (`npm run gen:api`). */
-export const api = createClient<paths>({ baseUrl: env.apiBaseUrl });
-api.use(auth);
+export const api = createClient<paths>(
+  isDemo ? { baseUrl: env.apiBaseUrl, fetch: demoFetch } : { baseUrl: env.apiBaseUrl },
+);
+if (!isDemo) api.use(auth);
 
 type Result<T> = { data?: T; error?: unknown; response: Response };
 
