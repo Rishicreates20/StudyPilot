@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+.env*.local
+.env
+next-env.d.ts
+*.tsbuildinfo
+# Moubaru is licensed for personal use and may not be redistributed. Drop your own licensed copy here; never commit it.
+public/fonts/Moubaru-Bold.ttf

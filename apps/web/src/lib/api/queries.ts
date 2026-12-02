@@ -1,0 +1,168 @@
+"use client";
+
+import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
+import { api, unwrap } from "./client";
+import { isNotFound } from "./errors";
+import type { Job } from "./types";
+
+/** Query keys in one place so mutations can invalidate precisely. */
+export const qk = {
+  me: ["me"] as const,
+  goals: (status?: string) => ["goals", status ?? "all"] as const,
+  goal: (id: string) => ["goal", id] as const,
+  roadmap: (goalId: string) => ["roadmap", "current", goalId] as const,
+  roadmapById: (id: string) => ["roadmap", id] as const,
+  roadmapVersions: (goalId: string) => ["roadmap", "versions", goalId] as const,
+  topic: (id: string) => ["topic", id] as const,
+  lesson: (topicId: string, mode: string) => ["lesson", topicId, mode] as const,
+  overview: ["analytics", "overview"] as const,
+  goalProgress: (goalId: string) => ["analytics", "goal", goalId] as const,
+  mastery: (goalId: string) => ["mastery", goalId] as const,
+  recommendations: (goalId?: string) => ["recommendations", goalId ?? "all"] as const,
+  documents: ["documents"] as const,
+  document: (id: string) => ["document", id] as const,
+  assessments: ["assessments"] as const,
+  assessment: (id: string) => ["assessment", id] as const,
+  due: ["flashcards", "due"] as const,
+  cards: ["flashcards", "all"] as const,
+  notifications: ["notifications"] as const,
+  unread: ["notifications", "unread"] as const,
+  exports: ["exports"] as const,
+  job: (id: string) => ["job", id] as const,
+  resources: (topicId: string, lang: string) => ["resources", topicId, lang] as const,
+};
+
+type Opts<T> = Omit<UseQueryOptions<T>, "queryKey" | "queryFn">;
+
+export const useMe = (o?: Opts<Awaited<ReturnType<typeof fetchMe>>>) => useQuery({ queryKey: qk.me, queryFn: fetchMe, ...o });
+export const fetchMe = () => unwrap(api.GET("/api/v1/users/me"));
+
+export const useGoals = (status?: "active" | "paused" | "archived" | "completed") =>
+  useQuery({
+    queryKey: qk.goals(status),
+    queryFn: () => unwrap(api.GET("/api/v1/goals", { params: { query: { status, limit: 50 } } })).then((p) => p.items),
+  });
+
+export const useGoal = (id?: string) =>
+  useQuery({
+    queryKey: qk.goal(id ?? ""),
+    enabled: !!id,
+    queryFn: () => unwrap(api.GET("/api/v1/goals/{goal_id}", { params: { path: { goal_id: id! } } })),
+  });
+
+/** The goal's active roadmap (or latest draft); `null` when the goal has none yet. */
+export const useCurrentRoadmap = (goalId?: string) =>
+  useQuery({
+    queryKey: qk.roadmap(goalId ?? ""),
+    enabled: !!goalId,
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/goals/{goal_id}/roadmap", { params: { path: { goal_id: goalId! } } })).catch((e) => {
+        if (isNotFound(e)) return null;
+        throw e;
+      }),
+  });
+
+export const useRoadmap = (id?: string) =>
+  useQuery({
+    queryKey: qk.roadmapById(id ?? ""),
+    enabled: !!id,
+    queryFn: () => unwrap(api.GET("/api/v1/roadmaps/{roadmap_id}", { params: { path: { roadmap_id: id! } } })),
+  });
+
+export const useRoadmapVersions = (goalId?: string, enabled = true) =>
+  useQuery({
+    queryKey: qk.roadmapVersions(goalId ?? ""),
+    enabled: !!goalId && enabled,
+    queryFn: () => unwrap(api.GET("/api/v1/goals/{goal_id}/roadmaps", { params: { path: { goal_id: goalId! } } })),
+  });
+
+export const useTopic = (id?: string) =>
+  useQuery({
+    queryKey: qk.topic(id ?? ""),
+    enabled: !!id,
+    queryFn: () => unwrap(api.GET("/api/v1/topics/{topic_id}", { params: { path: { topic_id: id! } } })),
+  });
+
+/** Latest lesson for a topic at a depth; `null` when none has been generated yet. */
+export const useLesson = (topicId: string | undefined, mode: "simpler" | "standard" | "deep_dive") =>
+  useQuery({
+    queryKey: qk.lesson(topicId ?? "", mode),
+    enabled: !!topicId,
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/topics/{topic_id}/lesson", { params: { path: { topic_id: topicId! }, query: { mode } } })).catch(
+        (e) => {
+          if (isNotFound(e)) return null;
+          throw e;
+        },
+      ),
+  });
+
+export const useOverview = () => useQuery({ queryKey: qk.overview, queryFn: () => unwrap(api.GET("/api/v1/analytics/overview")) });
+
+export const useGoalProgress = (goalId?: string) =>
+  useQuery({
+    queryKey: qk.goalProgress(goalId ?? ""),
+    enabled: !!goalId,
+    queryFn: () => unwrap(api.GET("/api/v1/analytics/goals/{goal_id}", { params: { path: { goal_id: goalId! } } })),
+  });
+
+export const useRecommendations = (goalId?: string) =>
+  useQuery({
+    queryKey: qk.recommendations(goalId),
+    queryFn: () => unwrap(api.GET("/api/v1/recommendations", { params: { query: { goal_id: goalId, status: "pending", limit: 5 } } })),
+  });
+
+export const useDocuments = (opts?: { poll?: boolean }) =>
+  useQuery({
+    queryKey: qk.documents,
+    queryFn: () => unwrap(api.GET("/api/v1/documents", { params: { query: { limit: 100 } } })).then((p) => p.items),
+    refetchInterval: (q) =>
+      opts?.poll && q.state.data?.some((d) => ["awaiting_upload", "uploaded", "queued", "processing"].includes(d.status)) ? 3000 : false,
+  });
+
+export const useAssessments = () =>
+  useQuery({ queryKey: qk.assessments, queryFn: () => unwrap(api.GET("/api/v1/assessments", { params: { query: { limit: 100 } } })) });
+
+export const useAssessment = (id?: string) =>
+  useQuery({
+    queryKey: qk.assessment(id ?? ""),
+    enabled: !!id,
+    queryFn: () => unwrap(api.GET("/api/v1/assessments/{assessment_id}", { params: { path: { assessment_id: id! } } })),
+  });
+
+export const useDueCards = () =>
+  useQuery({ queryKey: qk.due, queryFn: () => unwrap(api.GET("/api/v1/flashcards/due", { params: { query: { limit: 50, new_limit: 10 } } })) });
+
+export const useCards = () =>
+  useQuery({ queryKey: qk.cards, queryFn: () => unwrap(api.GET("/api/v1/flashcards", { params: { query: { limit: 100 } } })) });
+
+export const useNotifications = () =>
+  useQuery({
+    queryKey: qk.notifications,
+    queryFn: () => unwrap(api.GET("/api/v1/notifications", { params: { query: { limit: 50 } } })).then((p) => p.items),
+  });
+
+export const useUnreadCount = () =>
+  useQuery({
+    queryKey: qk.unread,
+    refetchInterval: 60_000,
+    queryFn: () => unwrap(api.GET("/api/v1/notifications/unread-count")).then((r) => Number((r as { unread?: number }).unread ?? 0)),
+  });
+
+export const useExports = (poll = false) =>
+  useQuery({
+    queryKey: qk.exports,
+    queryFn: () => unwrap(api.GET("/api/v1/exports", { params: { query: { limit: 20 } } })),
+    refetchInterval: (q) => (poll && q.state.data?.some((e) => e.status === "queued" || e.status === "rendering") ? 3000 : false),
+  });
+
+export const TERMINAL_JOB = ["completed", "failed", "dead", "cancelled"];
+
+/** Polls a background job until it reaches a terminal state. */
+export const useJob = (id?: string | null) =>
+  useQuery<Job>({
+    queryKey: qk.job(id ?? ""),
+    enabled: !!id,
+    queryFn: () => unwrap(api.GET("/api/v1/jobs/{job_id}", { params: { path: { job_id: id! } } })),
+    refetchInterval: (q) => (q.state.data && TERMINAL_JOB.includes(q.state.data.status) ? false : 1500),
+  });

@@ -1,0 +1,65 @@
+/** Errors from the StudyPilot API, parsed from its standard envelope. */
+export interface ErrorEnvelopeBody {
+  code: string;
+  message: string;
+  retryable?: boolean;
+  correlation_id?: string;
+  details?: { field: string; issue: string }[] | null;
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly retryable: boolean;
+  readonly correlationId?: string;
+  readonly details: { field: string; issue: string }[];
+
+  constructor(status: number, body: Partial<ErrorEnvelopeBody>) {
+    super(body.message || defaultMessage(status));
+    this.name = "ApiError";
+    this.status = status;
+    this.code = body.code || (status === 0 ? "NETWORK_ERROR" : `HTTP_${status}`);
+    this.retryable = body.retryable ?? (status === 0 || status === 429 || status >= 500);
+    this.correlationId = body.correlation_id;
+    this.details = body.details ?? [];
+  }
+
+  /** The issue reported for one request field, e.g. `title`. */
+  fieldIssue(field: string): string | undefined {
+    return this.details.find((d) => d.field === field || d.field.endsWith("." + field))?.issue;
+  }
+}
+
+function defaultMessage(status: number): string {
+  if (status === 0) return "We couldn't reach StudyPilot. Check your connection and try again.";
+  if (status === 401) return "Your session has ended. Sign in again.";
+  if (status === 404) return "We couldn't find that.";
+  if (status === 429) return "That's a lot of requests. Wait a moment and try again.";
+  if (status >= 500) return "Something went wrong on our side. Try again in a moment.";
+  return "That didn't work. Try again.";
+}
+
+/** Builds an ApiError from any error payload (the envelope, FastAPI's `detail`, or nothing). */
+export function toApiError(status: number, payload: unknown): ApiError {
+  if (payload && typeof payload === "object") {
+    const p = payload as Record<string, unknown>;
+    if (p.error && typeof p.error === "object") return new ApiError(status, p.error as ErrorEnvelopeBody);
+    if (typeof p.detail === "string") return new ApiError(status, { message: p.detail });
+  }
+  return new ApiError(status, {});
+}
+
+export function isApiError(e: unknown, code?: string): e is ApiError {
+  return e instanceof ApiError && (code === undefined || e.code === code);
+}
+
+export function isNotFound(e: unknown): boolean {
+  return e instanceof ApiError && e.status === 404;
+}
+
+/** A sentence to show the learner for any thrown value. */
+export function errorMessage(e: unknown): string {
+  if (e instanceof ApiError) return e.message;
+  if (e instanceof Error && e.message) return e.message;
+  return "Something went wrong. Try again.";
+}
