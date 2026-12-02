@@ -91,6 +91,48 @@ Errors always use one envelope:
            "correlation_id": "4f1c...", "details": null}}
 ```
 
+## Deploying to Vercel and Supabase (serverless, free tier)
+
+Vercel can't keep a worker process running. With `JOBS_INLINE=true`, a queued job runs inside the request that
+polls it (`GET /jobs/{id}`, document status, export status). It uses the same retry and dead-letter path as the
+worker. Upkeep (stale-lease recovery and the catalogue health check) runs at most every 10 minutes, during polls.
+`index.py` is the entrypoint, and `requirements.txt` mirrors `pyproject.toml`.
+
+**1. Run the migrations once**, from any machine:
+
+```bash
+DATABASE_URL='postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres' \
+  alembic upgrade head
+```
+
+Use the session pooler on port 5432 or the direct connection. Don't use the transaction pooler on 6543 for
+migrations. The migration creates the tables, the RLS policies, the private `documents` and `exports` buckets,
+and the sign-up trigger that creates profiles.
+
+**2. Set these environment variables on the Vercel API project.**
+
+| Variable | Value |
+|---|---|
+| `ENVIRONMENT` | `production` |
+| `DATABASE_URL` | Supabase "Transaction pooler" string, pasted as is (`postgresql://postgres.<ref>:...:6543/postgres`). It's rewritten for asyncpg, and port 6543 turns on pooler-safe settings and TLS automatically. **Secret.** |
+| `SUPABASE_URL` | `https://<ref>.supabase.co` (JWTs are verified against its JWKS, so no JWT secret is needed) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service role key. **Secret.** Never set it on the web project. |
+| `STORAGE_BACKEND` | `supabase` |
+| `JOBS_INLINE` | `true` |
+| `WORKER_VISIBILITY_TIMEOUT_SECONDS` | Just above the function's max duration, e.g. `330` for 300 s |
+| `CORS_ORIGINS` | `["https://studypilot-web.vercel.app"]` (a JSON list; add your custom domain later) |
+| `PUBLIC_API_BASE_URL` | The API's own URL, e.g. `https://studypilot-api.vercel.app` |
+| `AI_PROVIDER` | `gemini` |
+| `AI_TEXT_MODEL` | `gemini-2.5-flash` |
+| `AI_EMBEDDING_MODEL` | `gemini-embedding-001` (with `EMBEDDING_DIMENSIONS=1536`, the default) |
+| `GEMINI_API_KEY` | **Secret.** |
+| `YOUTUBE_API_KEY` | Optional. **Secret.** Without it, video lists come from the curated catalogue only. |
+| `REDIS_URL` | Optional (e.g. Upstash free tier). Without it, rate limits and caches are per function instance. |
+
+Set the function's max duration as high as the plan allows (Settings > Functions), because generating a roadmap
+can take 20 to 60 seconds. Check `/readyz` after deploying. It reports the database, Redis and embedding
+dimensions.
+
 ## Learning resources and video lectures (blueprint v1.1)
 
 The v1.1 patch adds a resource subsystem. Each roadmap topic gets ranked video lectures, readings and practice,

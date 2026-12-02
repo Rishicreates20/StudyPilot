@@ -5629,7 +5629,7 @@
           "jobs"
         ],
         "summary": "Get Job",
-        "description": "Poll a background job. `error_code`/`error_message` are safe to show; `retryable` says whether\nPOST /jobs/{id}/retry can help.",
+        "description": "Poll a background job. `error_code`/`error_message` are safe to show; `retryable` says whether\nPOST /jobs/{id}/retry can help. In serverless mode (JOBS_INLINE) the poll also runs the job when it's due.",
         "operationId": "get_job_api_v1_jobs__job_id__get",
         "security": [
           {

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Language = Literal["en", "hi", "or"]
@@ -37,7 +38,10 @@ class Settings(BaseSettings):
     db_pool_size: int = 5
     db_max_overflow: int = 5
     # Use NullPool + no prepared-statement cache when connecting through Supabase's transaction pooler (6543).
-    db_use_transaction_pooler: bool = False
+    db_use_transaction_pooler: bool = False  # forced on automatically for port 6543 (Supabase transaction pooler)
+    # TLS to Postgres. "auto" requires it for Supabase hosts (or when the URL says sslmode=require) and skips it
+    # for localhost.
+    db_ssl: Literal["auto", "require", "disable"] = "auto"
     # Run user-scoped transactions as the `authenticated` role with the JWT sub set, so Postgres RLS is
     # enforced in addition to explicit user_id filters (defence in depth).
     db_enforce_rls: bool = True
@@ -95,6 +99,9 @@ class Settings(BaseSettings):
     resource_report_suppress_threshold: int = 3  # distinct learners reporting a problem -> hidden pending review
 
     # --- worker ---
+    # Serverless mode (e.g. Vercel): no long-lived worker. A queued job is claimed and run inside the request
+    # that polls it (GET /jobs/{id}, document status, export status), and periodic upkeep runs opportunistically.
+    jobs_inline: bool = False
     worker_poll_interval_seconds: float = 1.0
     worker_visibility_timeout_seconds: int = 900
     worker_concurrency: int = 2
@@ -102,6 +109,40 @@ class Settings(BaseSettings):
     # --- flashcards ---
     flashcard_scheduler: Literal["fsrs", "sm2"] = "fsrs"
     fsrs_desired_retention: float = 0.9
+
+    @field_validator("database_url")
+    @classmethod
+    def _asyncpg_url(cls, v: str) -> str:
+        """Accept Supabase's connection strings as pasted (postgres:// or postgresql://) and keep only query
+        options asyncpg understands; sslmode is handled through db_ssl."""
+        v = v.strip()
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                v = "postgresql+asyncpg://" + v[len(prefix):]
+        parts = urlsplit(v)
+        query = [(k, val) for k, val in parse_qsl(parts.query) if k not in ("sslmode", "pgbouncer", "supa")]
+        return urlunsplit(parts._replace(query=urlencode(query)))
+
+    @property
+    def db_host(self) -> str:
+        return urlsplit(self.database_url).hostname or ""
+
+    @property
+    def db_port(self) -> int | None:
+        try:
+            return urlsplit(self.database_url).port
+        except ValueError:
+            return None
+
+    @property
+    def db_pooled(self) -> bool:
+        return self.db_use_transaction_pooler or self.db_port == 6543
+
+    @property
+    def db_tls(self) -> bool:
+        if self.db_ssl != "auto":
+            return self.db_ssl == "require"
+        return self.db_host.endswith((".supabase.co", ".supabase.com"))
 
     @property
     def embedding_provider_name(self) -> str:
