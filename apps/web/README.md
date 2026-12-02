@@ -66,7 +66,6 @@ src/
 `design-system-src/` is the StudyPilot design-system package. `scripts/sync-design-system.mjs` turns its
 `bundle.js` (which expects `window.React`) into an ES module, so components render on the server and the client.
 
-The display font **Moubaru Bold** is licensed for personal use only and may not be redistributed, so it is not in this
-repository (`public/fonts/Moubaru-Bold.ttf` is git-ignored). Without it, headings fall back to Noto Sans Bold. Drop a
-licensed copy at that path to use it locally, and get a commercial licence (or pick another display font) before
-StudyPilot earns money.
+The display font **Moubaru Bold** (`public/fonts/Moubaru-Bold.ttf`) is a demo font under the 1001Fonts Free For
+Personal Use licence (`public/fonts/MOUBARU-EULA.txt`). Get a commercial licence from its author, or switch to
+another display font, before StudyPilot earns money.
