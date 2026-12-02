@@ -288,7 +288,9 @@ function VideosSheet({ open, onClose, topicId, language }: { open: boolean; onCl
     enabled: open,
     retry: false,
     staleTime: 10 * 60_000,
-    queryFn: () => unwrap(api.GET("/api/v1/resources", { params: { query: { topic_id: topicId, language, max_results: 6 } } })),
+    // Ranked for this topic; the learner's language is already a ranking signal. Filtering by language would hide
+    // videos whose language YouTube doesn't state, so only the type is filtered here.
+    queryFn: () => unwrap(api.GET("/api/v1/resources/recommendations", { params: { query: { topic_id: topicId, type: ["video"], limit: 6 } } })),
   });
   return (
     <AppSheet open={open} title="Videos for this topic" onClose={onClose}>
@@ -303,21 +305,24 @@ function VideosSheet({ open, onClose, topicId, language }: { open: boolean; onCl
         ) : (
           <ErrorNotice error={res.error} onRetry={() => res.refetch()} />
         )
-      ) : res.data.items.length === 0 ? (
+      ) : res.data.results.length === 0 ? (
         <EmptyState icon="search" title="No videos found" description="Try another language, or save a link you like to your Vault." animated={false} />
       ) : (
         <div className="app-stack app-stack--sm">
-          {res.data.items.map((v) => (
+          {res.data.degraded ? (
+            <NoticeBanner tone="info">Showing saved results while live search is unavailable.</NoticeBanner>
+          ) : null}
+          {res.data.results.map((v) => (
             <SourceCard
-              key={v.external_id}
+              key={v.resource_id}
               type="video"
               title={v.title}
-              meta={v.channel_title ?? v.provider}
+              meta={v.badges.find((b) => b.startsWith("Official")) ?? v.creator_name ?? v.source.name}
               duration={duration(v.duration_seconds)}
-              href={v.url}
+              href={v.canonical_url}
             />
           ))}
-          <p className="app-caption app-muted app-p">Opens on {res.data.items[0]?.provider === "youtube" ? "YouTube" : "the provider's site"}.</p>
+          <p className="app-caption app-muted app-p">Opens on {res.data.results[0]?.source.code === "youtube" || res.data.results[0]?.canonical_url.includes("youtube.com") ? "YouTube" : "the provider's site"}.</p>
         </div>
       )}
     </AppSheet>

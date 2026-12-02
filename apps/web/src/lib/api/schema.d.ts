@@ -838,21 +838,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/resources": {
+    "/api/v1/resources/recommendations": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Find Resources */
-        get: operations["find_resources_api_v1_resources_get"];
+        /**
+         * Recommendations
+         * @description Ranked lectures, readings and practice for one roadmap topic, with match reasons and source metadata.
+         *     Falls back to the cached catalogue when live providers are unavailable (`degraded`).
+         */
+        get: operations["recommendations_api_v1_resources_recommendations_get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Search the StudyPilot catalogue and permitted providers.
+         */
+        get: operations["search_api_v1_resources_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sources */
+        get: operations["sources_api_v1_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library
+         * @description The learner's saved resources, newest first, across devices. Items a moderator has hidden drop out;
+         *     items that went unavailable stay, with their availability_status.
+         */
+        get: operations["library_api_v1_resources_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/{resource_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Resource */
+        get: operations["get_resource_api_v1_resources__resource_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/{resource_id}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Resource
+         * @description Save to (or, with `saved: false`, remove from) a collection in the learner's library.
+         */
+        post: operations["save_resource_api_v1_resources__resource_id__save_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/{resource_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Progress
+         * @description Player events from the official embed (or `open` for link-outs). The server works out watch time from
+         *     positions and wall-clock time and decides completion itself; topic mastery is never changed here.
+         */
+        post: operations["record_progress_api_v1_resources__resource_id__progress_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/{resource_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Resource
+         * @description Report a broken, irrelevant, low-quality or unsuitable resource (or mark it helpful). Reports go to the
+         *     moderation queue; several independent reports hide the item until a moderator reviews it.
+         */
+        post: operations["report_resource_api_v1_resources__resource_id__feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/{resource_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Notes */
+        get: operations["list_notes_api_v1_resources__resource_id__notes_get"];
+        put?: never;
+        /**
+         * Create Note
+         * @description A learner-written note pinned to a playback timestamp (not copied transcript text).
+         */
+        post: operations["create_note_api_v1_resources__resource_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resource-notes/{note_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Note */
+        delete: operations["delete_note_api_v1_resource_notes__note_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Note */
+        patch: operations["update_note_api_v1_resource_notes__note_id__patch"];
         trace?: never;
     };
     "/api/v1/exports": {
@@ -904,7 +1084,7 @@ export interface paths {
         /**
          * Get Job
          * @description Poll a background job. `error_code`/`error_message` are safe to show; `retryable` says whether
-         *     POST /jobs/{id}/retry can help.
+         *     POST /jobs/{id}/retry can help. In serverless mode (JOBS_INLINE) the poll also runs the job when it's due.
          */
         get: operations["get_job_api_v1_jobs__job_id__get"];
         put?: never;
@@ -1033,6 +1213,84 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/resource-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Feedback Queue
+         * @description Open reports grouped by resource, most-reported first. Reporter identities are not exposed.
+         */
+        get: operations["feedback_queue_api_v1_admin_resource_feedback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/resources/{resource_id}/moderation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Moderate
+         * @description Resolve every open report on a resource: dismiss them, or change the resource's status.
+         */
+        post: operations["moderate_api_v1_admin_resources__resource_id__moderation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Curate Resource
+         * @description Add or update a curated catalogue entry (official course page, textbook chapter, practice set...).
+         *     Unknown rights default to the source's policy, which is link-only unless reviewed.
+         */
+        post: operations["curate_resource_api_v1_admin_resources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sources/{provider_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Source */
+        patch: operations["update_source_api_v1_admin_sources__provider_code__patch"];
         trace?: never;
     };
     "/healthz": {
@@ -1357,6 +1615,54 @@ export interface components {
             /** Url */
             url?: string | null;
         };
+        /** CuratedResourceIn */
+        CuratedResourceIn: {
+            /** Source Code */
+            source_code: string;
+            /** External Id */
+            external_id: string;
+            /**
+             * Resource Type
+             * @enum {string}
+             */
+            resource_type: "video" | "course" | "textbook" | "article" | "practice";
+            /** Title */
+            title: string;
+            /** Description */
+            description?: string | null;
+            /** Canonical Url */
+            canonical_url: string;
+            /** Embed Url */
+            embed_url?: string | null;
+            /** Creator Name */
+            creator_name?: string | null;
+            /** Duration Seconds */
+            duration_seconds?: number | null;
+            /** Language */
+            language?: string | null;
+            /** Captions Available */
+            captions_available?: boolean | null;
+            /** Level */
+            level?: ("beginner" | "intermediate" | "advanced") | null;
+            /**
+             * Access Type
+             * @default unknown
+             * @enum {string}
+             */
+            access_type?: "free" | "paid" | "sign_in" | "unknown";
+            /** Licence */
+            licence?: string | null;
+            /** Attribution */
+            attribution?: string | null;
+            /** Usage Policy */
+            usage_policy?: ("link_only" | "embed_allowed" | "reuse_permitted") | null;
+            /** Thumbnail Url */
+            thumbnail_url?: string | null;
+            /** Published At */
+            published_at?: string | null;
+            /** Syllabus Tags */
+            syllabus_tags?: string[];
+        };
         /** DayActivity */
         DayActivity: {
             /**
@@ -1575,6 +1881,76 @@ export interface components {
             download_url?: string | null;
             /** Download Expires In */
             download_expires_in?: number | null;
+        };
+        /** FeedbackOut */
+        FeedbackOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+            /** Feedback Type */
+            feedback_type: string;
+            /** Reason */
+            reason: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** FeedbackQueueItem */
+        FeedbackQueueItem: {
+            resource: components["schemas"]["ResourceCard"];
+            /** Open Reports */
+            open_reports: number;
+            /** Reporters */
+            reporters: number;
+            /** By Type */
+            by_type: {
+                [key: string]: number;
+            };
+            /** Reasons */
+            reasons: string[];
+            /**
+             * Oldest Report At
+             * Format: date-time
+             */
+            oldest_report_at: string;
+            /** Report Ids */
+            report_ids: string[];
+        };
+        /** FeedbackRequest */
+        FeedbackRequest: {
+            /**
+             * Feedback Type
+             * @enum {string}
+             */
+            feedback_type: "broken" | "irrelevant" | "low_quality" | "unsuitable" | "outdated" | "misleading" | "helpful";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** FilterSpec */
+        FilterSpec: {
+            /** Types */
+            types: string[];
+            /** Languages */
+            languages: string[];
+            /** Levels */
+            levels: string[];
+            /** Durations */
+            durations: string[];
+            /** Source Categories */
+            source_categories: string[];
+            /** Access */
+            access: string[];
         };
         /** FlashcardCreate */
         FlashcardCreate: {
@@ -1951,6 +2327,31 @@ export interface components {
              */
             created_at: string;
         };
+        /** LibraryItem */
+        LibraryItem: {
+            resource: components["schemas"]["ResourceCard"];
+            /** Collection Name */
+            collection_name: string;
+            /** Topic Id */
+            topic_id: string | null;
+            /** Reminder At */
+            reminder_at: string | null;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            progress: components["schemas"]["ProgressOut"] | null;
+        };
+        /** LibraryPage */
+        LibraryPage: {
+            /** Items */
+            items: components["schemas"]["LibraryItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Collections */
+            collections: string[];
+        };
         /** LinkSourceCreate */
         LinkSourceCreate: {
             /**
@@ -1992,6 +2393,16 @@ export interface components {
             /** Previous Score */
             previous_score: number | null;
         };
+        /** ModerationDecision */
+        ModerationDecision: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "dismiss" | "suppress" | "block" | "restore" | "mark_unavailable";
+            /** Note */
+            note?: string | null;
+        };
         /** ModuleEdit */
         ModuleEdit: {
             /** Title */
@@ -2019,6 +2430,27 @@ export interface components {
             /** Topics */
             topics: components["schemas"]["TopicOut"][];
         };
+        /** NextAction */
+        NextAction: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "quiz" | "lesson" | "flashcards" | "note" | "practice";
+            /** Label */
+            label: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "GET" | "POST";
+            /** Path */
+            path: string;
+            /** Body */
+            body?: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** NextStepOut */
         NextStepOut: {
             /**
@@ -2039,6 +2471,56 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** NoteCreate */
+        NoteCreate: {
+            /** Body */
+            body: string;
+            /** Position Seconds */
+            position_seconds?: number | null;
+            /** Topic Id */
+            topic_id?: string | null;
+        };
+        /** NoteOut */
+        NoteOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+            /** Topic Id */
+            topic_id: string | null;
+            /** Position Seconds */
+            position_seconds: number | null;
+            /**
+             * Open Url
+             * @description Canonical link that reopens the video at this timestamp.
+             */
+            open_url: string | null;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** NoteUpdate */
+        NoteUpdate: {
+            /** Body */
+            body?: string | null;
+            /** Position Seconds */
+            position_seconds?: number | null;
         };
         /** NotificationOut */
         NotificationOut: {
@@ -2161,6 +2643,57 @@ export interface components {
             /** Onboarding Completed */
             onboarding_completed?: boolean | null;
         };
+        /** ProgressEvent */
+        ProgressEvent: {
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "open" | "heartbeat" | "pause" | "seek" | "ended";
+            /**
+             * Position Seconds
+             * @default 0
+             */
+            position_seconds?: number;
+            /** Topic Id */
+            topic_id?: string | null;
+            /** Recommendation Request Id */
+            recommendation_request_id?: string | null;
+        };
+        /** ProgressOut */
+        ProgressOut: {
+            /** Position Seconds */
+            position_seconds: number;
+            /** Watched Seconds */
+            watched_seconds: number;
+            /**
+             * Last Opened At
+             * Format: date-time
+             */
+            last_opened_at: string;
+            /** Completed At */
+            completed_at: string | null;
+            /** Player Provider */
+            player_provider: string;
+        };
+        /** ProgressResponse */
+        ProgressResponse: {
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+            progress: components["schemas"]["ProgressOut"];
+            /** Credited Seconds */
+            credited_seconds: number;
+            /** Next Actions */
+            next_actions: components["schemas"]["NextAction"][];
+            /**
+             * Mastery Note
+             * @default Watching a lecture doesn't change topic mastery. Take a quick check to update it.
+             */
+            mastery_note?: string;
+        };
         /**
          * QuestionOut
          * @description Learner-facing question. Deliberately has no correctness, key or explanation fields.
@@ -2216,6 +2749,67 @@ export interface components {
             /** Concept Tags */
             concept_tags: string[];
         };
+        /** RankedResource */
+        RankedResource: {
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "video" | "course" | "textbook" | "article" | "practice";
+            /** Title */
+            title: string;
+            /** Description */
+            description: string | null;
+            /** Creator Name */
+            creator_name: string | null;
+            source: components["schemas"]["SourceRef"];
+            /** Canonical Url */
+            canonical_url: string;
+            /** Embed Url */
+            embed_url: string | null;
+            /**
+             * Playback
+             * @enum {string}
+             */
+            playback: "official_embed" | "open_on_provider";
+            /** Thumbnail Url */
+            thumbnail_url: string | null;
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /** Language */
+            language: string | null;
+            /** Captions Available */
+            captions_available: boolean | null;
+            /** Level */
+            level: ("beginner" | "intermediate" | "advanced") | null;
+            /**
+             * Access Type
+             * @enum {string}
+             */
+            access_type: "free" | "paid" | "sign_in" | "unknown";
+            usage: components["schemas"]["Usage"];
+            /** Availability Status */
+            availability_status: string;
+            /** Last Checked At */
+            last_checked_at: string | null;
+            /** Rank */
+            rank: number;
+            /** Score */
+            score: number;
+            /** Match Reason */
+            match_reason: string;
+            /** Badges */
+            badges: string[];
+            /** Score Components */
+            score_components: {
+                [key: string]: number;
+            };
+        };
         /** RecommendationOut */
         RecommendationOut: {
             /**
@@ -2243,6 +2837,37 @@ export interface components {
              */
             created_at: string;
         };
+        /** RecommendationResponse */
+        RecommendationResponse: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Topic Id */
+            topic_id: string | null;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Results */
+            results: components["schemas"]["RankedResource"][];
+            /** Next Actions */
+            next_actions: components["schemas"]["NextAction"][];
+            /**
+             * Degraded
+             * @description True when live providers were skipped (quota, outage or not configured).
+             */
+            degraded: boolean;
+            /** Degraded Reason */
+            degraded_reason?: string | null;
+            /**
+             * Last Refreshed At
+             * @description Newest provider check among the returned results.
+             */
+            last_refreshed_at: string | null;
+        };
         /** RecommendationUpdate */
         RecommendationUpdate: {
             /**
@@ -2263,37 +2888,110 @@ export interface components {
             /** Days */
             days?: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
         };
-        /** ResourceList */
-        ResourceList: {
-            /** Items */
-            items: components["schemas"]["ResourceOut"][];
-            /** Query */
-            query: string;
-            /** Language */
-            language: string;
-            /** Cached */
-            cached: boolean;
-        };
-        /** ResourceOut */
-        ResourceOut: {
-            /** Provider */
-            provider: string;
-            /** External Id */
-            external_id: string;
+        /** ResourceCard */
+        ResourceCard: {
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "video" | "course" | "textbook" | "article" | "practice";
             /** Title */
             title: string;
-            /** Url */
-            url: string;
-            /** Channel Title */
-            channel_title: string | null;
-            /** Language */
-            language: string | null;
-            /** Duration Seconds */
-            duration_seconds: number | null;
+            /** Description */
+            description: string | null;
+            /** Creator Name */
+            creator_name: string | null;
+            source: components["schemas"]["SourceRef"];
+            /** Canonical Url */
+            canonical_url: string;
+            /** Embed Url */
+            embed_url: string | null;
+            /**
+             * Playback
+             * @enum {string}
+             */
+            playback: "official_embed" | "open_on_provider";
             /** Thumbnail Url */
             thumbnail_url: string | null;
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /** Language */
+            language: string | null;
+            /** Captions Available */
+            captions_available: boolean | null;
+            /** Level */
+            level: ("beginner" | "intermediate" | "advanced") | null;
+            /**
+             * Access Type
+             * @enum {string}
+             */
+            access_type: "free" | "paid" | "sign_in" | "unknown";
+            usage: components["schemas"]["Usage"];
+            /** Availability Status */
+            availability_status: string;
+            /** Last Checked At */
+            last_checked_at: string | null;
+        };
+        /** ResourceDetail */
+        ResourceDetail: {
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "video" | "course" | "textbook" | "article" | "practice";
+            /** Title */
+            title: string;
+            /** Description */
+            description: string | null;
+            /** Creator Name */
+            creator_name: string | null;
+            source: components["schemas"]["SourceRef"];
+            /** Canonical Url */
+            canonical_url: string;
+            /** Embed Url */
+            embed_url: string | null;
+            /**
+             * Playback
+             * @enum {string}
+             */
+            playback: "official_embed" | "open_on_provider";
+            /** Thumbnail Url */
+            thumbnail_url: string | null;
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /** Language */
+            language: string | null;
+            /** Captions Available */
+            captions_available: boolean | null;
+            /** Level */
+            level: ("beginner" | "intermediate" | "advanced") | null;
+            /**
+             * Access Type
+             * @enum {string}
+             */
+            access_type: "free" | "paid" | "sign_in" | "unknown";
+            usage: components["schemas"]["Usage"];
+            /** Availability Status */
+            availability_status: string;
+            /** Last Checked At */
+            last_checked_at: string | null;
+            /** Saves */
+            saves: components["schemas"]["SaveOut"][];
+            progress: components["schemas"]["ProgressOut"] | null;
+            /** Note Count */
+            note_count: number;
             /** Published At */
-            published_at?: string | null;
+            published_at: string | null;
         };
         /** ResponseIn */
         ResponseIn: {
@@ -2453,6 +3151,49 @@ export interface components {
             /** Activated At */
             activated_at: string | null;
         };
+        /** SaveOut */
+        SaveOut: {
+            /** Collection Name */
+            collection_name: string;
+            /** Topic Id */
+            topic_id: string | null;
+            /** Reminder At */
+            reminder_at: string | null;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+        };
+        /** SaveRequest */
+        SaveRequest: {
+            /**
+             * Saved
+             * @default true
+             */
+            saved?: boolean;
+            /**
+             * Collection Name
+             * @default Saved
+             */
+            collection_name?: string;
+            /** Topic Id */
+            topic_id?: string | null;
+            /** Reminder At */
+            reminder_at?: string | null;
+        };
+        /** SaveResponse */
+        SaveResponse: {
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+            /** Saved */
+            saved: boolean;
+            /** Collections */
+            collections: string[];
+        };
         /** SignedUploadOut */
         SignedUploadOut: {
             /** Url */
@@ -2465,6 +3206,79 @@ export interface components {
             method: string;
             /** Expires In */
             expires_in: number;
+        };
+        /** SourceOut */
+        SourceOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "official" | "curated" | "community";
+            /** Trust Tier */
+            trust_tier: number;
+            /** Integration Method */
+            integration_method: string;
+            /** Resource Types */
+            resource_types: string[];
+            /** Languages */
+            languages: string[];
+            /** Official Domains */
+            official_domains: string[];
+            /** Terms Url */
+            terms_url: string | null;
+            /** Default Usage Policy */
+            default_usage_policy: string;
+            /** Default Licence */
+            default_licence: string | null;
+            /** Policy Notes */
+            policy_notes: string | null;
+            /** Last Reviewed At */
+            last_reviewed_at: string | null;
+        };
+        /** SourcePatch */
+        SourcePatch: {
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Trust Tier */
+            trust_tier?: number | null;
+            /** Source Category */
+            source_category?: ("official" | "curated" | "community") | null;
+            /** Default Usage Policy */
+            default_usage_policy?: ("link_only" | "embed_allowed" | "reuse_permitted") | null;
+            /** Policy Notes */
+            policy_notes?: string | null;
+        };
+        /** SourceRef */
+        SourceRef: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "official" | "curated" | "community";
+            /** Trust Tier */
+            trust_tier: number;
+        };
+        /** SourcesResponse */
+        SourcesResponse: {
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+            filters: components["schemas"]["FilterSpec"];
+            /** Live Providers */
+            live_providers: {
+                [key: string]: boolean;
+            };
         };
         /** StudyPreferences */
         StudyPreferences: {
@@ -2719,6 +3533,22 @@ export interface components {
         UploadSessionOut: {
             document: components["schemas"]["DocumentOut"];
             upload: components["schemas"]["SignedUploadOut"];
+        };
+        /** Usage */
+        Usage: {
+            /**
+             * Policy
+             * @enum {string}
+             */
+            policy: "link_only" | "embed_allowed" | "reuse_permitted";
+            /** Licence */
+            licence: string | null;
+            /** Attribution */
+            attribution: string | null;
+            /** Terms Url */
+            terms_url: string | null;
+            /** Note */
+            note: string;
         };
         /** WeakConceptOut */
         WeakConceptOut: {
@@ -5557,15 +6387,19 @@ export interface operations {
             };
         };
     };
-    find_resources_api_v1_resources_get: {
+    recommendations_api_v1_resources_recommendations_get: {
         parameters: {
-            query?: {
-                q?: string | null;
-                topic_id?: string | null;
-                language?: "en" | "hi" | "or";
-                /** @description short < 4 min, medium 4-20 min, long > 20 min */
-                duration?: "any" | "short" | "medium" | "long";
-                max_results?: number;
+            query: {
+                topic_id: string;
+                /** @description video, course, textbook, article, practice */
+                type?: ("video" | "course" | "textbook" | "article" | "practice")[] | null;
+                language?: ("en" | "hi" | "or" | "other")[] | null;
+                level?: ("beginner" | "intermediate" | "advanced")[] | null;
+                duration?: ("under_10" | "10_30" | "30_60" | "full_course") | null;
+                /** @description official, curated, community */
+                source?: ("official" | "curated" | "community")[] | null;
+                access?: ("free" | "paid" | "sign_in" | "unknown")[] | null;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -5579,7 +6413,573 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ResourceList"];
+                    "application/json": components["schemas"]["RecommendationResponse"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    search_api_v1_resources_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                /** @description video, course, textbook, article, practice */
+                type?: ("video" | "course" | "textbook" | "article" | "practice")[] | null;
+                language?: ("en" | "hi" | "or" | "other")[] | null;
+                level?: ("beginner" | "intermediate" | "advanced")[] | null;
+                duration?: ("under_10" | "10_30" | "30_60" | "full_course") | null;
+                /** @description official, curated, community */
+                source?: ("official" | "curated" | "community")[] | null;
+                access?: ("free" | "paid" | "sign_in" | "unknown")[] | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationResponse"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    sources_api_v1_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcesResponse"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    library_api_v1_resources_library_get: {
+        parameters: {
+            query?: {
+                collection?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryPage"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_resource_api_v1_resources__resource_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceDetail"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    save_resource_api_v1_resources__resource_id__save_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveResponse"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    record_progress_api_v1_resources__resource_id__progress_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgressEvent"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressResponse"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    report_resource_api_v1_resources__resource_id__feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_notes_api_v1_resources__resource_id__notes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"][];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_note_api_v1_resources__resource_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_note_api_v1_resource_notes__note_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    update_note_api_v1_resource_notes__note_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
                 };
             };
             /** @description Missing or invalid session */
@@ -6169,6 +7569,212 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    feedback_queue_api_v1_admin_resource_feedback_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackQueueItem"][];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    moderate_api_v1_admin_resources__resource_id__moderation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceCard"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    curate_resource_api_v1_admin_resources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CuratedResourceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceCard"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    update_source_api_v1_admin_sources__provider_code__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourcePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
             };
             /** @description Missing or invalid session */
             401: {

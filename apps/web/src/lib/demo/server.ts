@@ -517,9 +517,10 @@ on("POST", "/ai/ask", (_m, b) => {
     general_explanation: null, coverage_note: null, follow_up_questions: ["Can you give me an example?", "What's a common mistake here?"], documents_searched: ready.map((x) => x.id), ai_generated: true,
   };
 });
-on("GET", "/resources", () => {
-  throw new HttpError(503, "RESOURCES_NOT_CONFIGURED", "Video search isn't switched on.");
-});
+on("GET", "/resources/recommendations", (_m, _b, q) => ({
+  request_id: uid(), topic_id: q.get("topic_id"), generated_at: now(), results: [], next_actions: [],
+  degraded: true, degraded_reason: "not_configured", last_refreshed_at: null,
+} satisfies S["RecommendationResponse"]));
 
 on("POST", "/exports", (_m, b) => {
   const d = load();

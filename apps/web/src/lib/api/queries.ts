@@ -112,12 +112,24 @@ export const useRecommendations = (goalId?: string) =>
     queryFn: () => unwrap(api.GET("/api/v1/recommendations", { params: { query: { goal_id: goalId, status: "pending", limit: 5 } } })),
   });
 
+const IN_FLIGHT_DOCS = ["awaiting_upload", "uploaded", "queued", "processing"];
+
 export const useDocuments = (opts?: { poll?: boolean }) =>
   useQuery({
     queryKey: qk.documents,
-    queryFn: () => unwrap(api.GET("/api/v1/documents", { params: { query: { limit: 100 } } })).then((p) => p.items),
+    queryFn: async () => {
+      const items = (await unwrap(api.GET("/api/v1/documents", { params: { query: { limit: 100 } } }))).items;
+      // The status endpoint also advances the document's ingest job when the API runs jobs inline (no worker),
+      // so nudge each queued one. Fire and forget: the list refresh shows the result.
+      if (opts?.poll) {
+        for (const d of items.filter((x) => x.status === "queued" || x.status === "uploaded")) {
+          void api.GET("/api/v1/documents/{document_id}/status", { params: { path: { document_id: d.id } } }).catch(() => undefined);
+        }
+      }
+      return items;
+    },
     refetchInterval: (q) =>
-      opts?.poll && q.state.data?.some((d) => ["awaiting_upload", "uploaded", "queued", "processing"].includes(d.status)) ? 3000 : false,
+      opts?.poll && q.state.data?.some((d) => IN_FLIGHT_DOCS.includes(d.status)) ? 3000 : false,
   });
 
 export const useAssessments = () =>
