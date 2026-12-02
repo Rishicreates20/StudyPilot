@@ -16,6 +16,7 @@ import os
 import random
 import signal
 import socket
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -25,6 +26,7 @@ from app.core.config import get_settings
 from app.core.context import new_request_id, set_request_id
 from app.core.database import dispose_engine, service_session
 from app.models import Job
+from app.modules.resources.service import refresh_catalogue
 from app.workers.tasks import HANDLERS, JobFailure
 
 log = logging.getLogger("studypilot.worker")
@@ -157,11 +159,21 @@ async def main() -> None:
             pass
 
     async def janitor() -> None:
+        last_refresh = 0.0
         while not stop.is_set():
             try:
                 await recover_stale()
             except Exception:  # noqa: BLE001
                 log.exception("stale-job recovery failed")
+            if time.monotonic() - last_refresh > 3600:  # hourly catalogue health check (v1.1 background refresh)
+                last_refresh = time.monotonic()
+                try:
+                    async with service_session() as s:
+                        stats = await refresh_catalogue(s)
+                    if stats["checked"]:
+                        log.info("catalogue refresh: %s", stats)
+                except Exception:  # noqa: BLE001
+                    log.exception("catalogue refresh failed")
             try:
                 await asyncio.wait_for(stop.wait(), timeout=60)
             except TimeoutError:

@@ -124,26 +124,6 @@ class GoalProgress(Output):
     weakest_topics: list[TopicMasteryOut]
 
 
-# ------------------------------------------------------------------ resources
-class ResourceOut(Output):
-    provider: str
-    external_id: str
-    title: str
-    url: str
-    channel_title: str | None
-    language: str | None
-    duration_seconds: int | None
-    thumbnail_url: str | None
-    published_at: str | None = None
-
-
-class ResourceList(Output):
-    items: list[ResourceOut]
-    query: str
-    language: str
-    cached: bool
-
-
 # ------------------------------------------------------------------ exports
 ExportType = Literal["roadmap", "lesson_notes", "revision_sheet", "cheat_sheet", "flashcards", "data_export"]
 

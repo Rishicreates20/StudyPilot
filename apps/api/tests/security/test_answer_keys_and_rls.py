@@ -139,3 +139,47 @@ async def test_rls_isolates_tenants_at_the_database(make_user):
                 await conn.fetchval("select count(*) from goals")
     finally:
         await conn.close()
+
+
+async def test_resource_catalogue_is_read_only_and_activity_is_private(make_user):
+    """RES-09 at the database: learners read the shared catalogue but can't change it, and can't see or write
+    anyone else's saves, progress, notes or reports."""
+    a, b = make_user(), make_user()
+    await a.get("/api/v1/users/me")
+    await b.get("/api/v1/users/me")
+    conn = await asyncpg.connect(DSN)
+    try:
+        src = await conn.fetchval("select id from source_registry where provider_code = 'openstax'")
+        rid = await conn.fetchval(
+            "insert into learning_resources (source_id, external_id, resource_type, title, canonical_url, "
+            "availability_status) values ($1, $2, 'textbook', 'RLS book', 'https://openstax.org/rls', 'available') "
+            "returning id", src, uuid.uuid4().hex)
+        await conn.execute("insert into user_resource_saves (user_id, resource_id) values ($1, $2)", a.id, rid)
+        await conn.execute("insert into user_video_progress (user_id, resource_id, player_provider) "
+                           "values ($1, $2, 'external')", a.id, rid)
+        await conn.execute("insert into user_resource_feedback (user_id, resource_id, feedback_type) "
+                           "values ($1, $2, 'broken')", a.id, rid)
+        async with conn.transaction():
+            await _as_user(conn, b.id)
+            assert await conn.fetchval("select count(*) from learning_resources where id = $1", rid) == 1
+            assert await conn.fetchval("select count(*) from source_registry") >= 7
+            for table in ("user_resource_saves", "user_video_progress", "user_resource_feedback"):
+                assert await conn.fetchval(f"select count(*) from {table}") == 0, table  # noqa: S608
+        for stmt, args in (
+            ("update learning_resources set title = 'pwned' where id = $1", (rid,)),
+            ("update source_registry set enabled = false", ()),
+            ("insert into source_registry (provider_code, name, source_type, integration_method) "
+             "values ('evil', 'Evil', 'other', 'curated_catalogue')", ()),
+            ("update user_resource_feedback set status = 'dismissed' where resource_id = $1", (rid,)),
+            ("insert into user_resource_saves (user_id, resource_id) values ($2, $1)", (rid, a.id)),
+        ):
+            async with conn.transaction():
+                await _as_user(conn, b.id)
+                with pytest.raises(asyncpg.InsufficientPrivilegeError):
+                    await conn.execute(stmt, *args)
+        async with conn.transaction():
+            await conn.execute("update learning_resources set availability_status = 'suppressed' where id = $1", rid)
+            await _as_user(conn, a.id)
+            assert await conn.fetchval("select count(*) from learning_resources where id = $1", rid) == 0
+    finally:
+        await conn.close()

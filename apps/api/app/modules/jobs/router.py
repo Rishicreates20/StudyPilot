@@ -12,6 +12,7 @@ from app.core.security import CurrentUser, get_current_user, get_db
 from app.models import Job
 from app.modules.common import get_owned
 from app.schemas.misc import JobOut
+from app.workers import inline
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -20,7 +21,8 @@ router = APIRouter(prefix="/jobs", tags=["jobs"])
 async def get_job(job_id: uuid.UUID, user: CurrentUser = Depends(get_current_user),
                   db: AsyncSession = Depends(get_db)) -> Job:
     """Poll a background job. `error_code`/`error_message` are safe to show; `retryable` says whether
-    POST /jobs/{id}/retry can help."""
+    POST /jobs/{id}/retry can help. In serverless mode (JOBS_INLINE) the poll also runs the job when it's due."""
+    await inline.tick(user.id, job_id)
     return await get_owned(db, Job, job_id, user.id, what="job")
 
 

@@ -54,25 +54,6 @@ class Export(Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class Resource(Base):
-    __tablename__ = "resources"
-
-    id: Mapped[uuid.UUID] = uuid_pk()
-    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
-    topic_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
-    provider: Mapped[str] = mapped_column(Text)
-    external_id: Mapped[str] = mapped_column(Text)
-    title: Mapped[str] = mapped_column(Text)
-    url: Mapped[str] = mapped_column(Text)
-    channel_title: Mapped[str | None] = mapped_column(Text)
-    language: Mapped[str | None] = mapped_column(Text)
-    duration_seconds: Mapped[int | None] = mapped_column(Integer)
-    thumbnail_url: Mapped[str | None] = mapped_column(Text)
-    metadata_: Mapped[dict[str, Any]] = mapped_column("metadata", JSONB, default=dict)
-    last_checked_at: Mapped[datetime] = created_at()
-    created_at: Mapped[datetime] = created_at()
-
-
 class Notification(Base):
     __tablename__ = "notifications"
 
