@@ -97,7 +97,11 @@ async def elevated(session: AsyncSession) -> AsyncIterator[AsyncSession]:
     if not get_settings().db_enforce_rls:
         yield session
         return
-    sub = (await session.execute(text("select current_setting('request.jwt.claim.sub', true)"))).scalar()
+    role, sub = (await session.execute(text(
+        "select current_user, current_setting('request.jwt.claim.sub', true)"))).one()
+    if role != "authenticated":  # already privileged (service session): nothing to switch
+        yield session
+        return
     await session.execute(text("set local role none"))
     yield session
     # Only reached on success; on error the transaction is rolled back, which discards SET LOCAL anyway.
