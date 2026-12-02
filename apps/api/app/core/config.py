@@ -74,7 +74,14 @@ class Settings(BaseSettings):
 
     # --- external ---
     youtube_api_key: SecretStr = SecretStr("")
-    resource_cache_seconds: int = 3600
+    resource_cache_seconds: int = 6 * 3600  # search results are cached; search.list is expensive in quota
+    # Google's default search.list bucket is small (~100/day). Stop live searches below it and serve the catalogue.
+    youtube_daily_search_budget: int = 90
+    # Channel id -> source_registry.provider_code for channels verified as an official source (e.g. NPTEL's own
+    # channel). Only these get "Official ..." badges and the source's trust tier. JSON in the env var.
+    youtube_verified_channels: dict[str, str] = Field(default_factory=dict)
+    resource_recheck_days: int = 7
+    resource_report_suppress_threshold: int = 3  # distinct learners reporting a problem -> hidden pending review
 
     # --- worker ---
     worker_poll_interval_seconds: float = 1.0
