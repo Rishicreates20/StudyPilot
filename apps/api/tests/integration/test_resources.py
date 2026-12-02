@@ -62,7 +62,8 @@ async def test_sources_and_moderator_only_admin(make_user):
     r = await u.get("/api/v1/sources")
     assert r.status_code == 200
     codes = {s["code"] for s in r.json()["sources"]}
-    assert {"nptel", "swayam", "ncert_epathshala", "khan_academy", "mit_ocw", "openstax", "youtube"} <= codes
+    assert {"nptel", "swayam", "ncert_epathshala", "khan_academy", "mit_ocw", "openstax", "freecodecamp",
+            "youtube"} <= codes
     assert r.json()["live_providers"]["youtube"] is False  # no API key in tests
     assert r.json()["filters"]["durations"] == ["under_10", "10_30", "30_60", "full_course"]
     # Plain learners can't see or use the moderation surface (RES-09).
@@ -299,3 +300,19 @@ async def test_background_refresh_marks_removed_videos(make_user, fake_youtube, 
     fake_youtube["videos"] = fake_youtube["videos"][:1]  # a live search no longer returns the removed video
     rec = (await u.get("/api/v1/resources/recommendations", params={"topic_id": topic["id"], "type": "video"}))
     assert gone not in [x["resource_id"] for x in rec.json()["results"]]
+
+
+async def test_verified_channel_videos_get_official_badge_and_trust(make_user, fake_youtube):
+    u = make_user()
+    _, topic = await _topic(u, "Fluid Mechanics Engineering")
+    fake_youtube["videos"] = [
+        _video("vidF1", "Fluid Mechanics Engineering basics", channel="UCrandomcreator0000000000"),
+        _video("vidF2", "Fluid Mechanics Engineering basics", channel="UC640y4UvDAlya_WOj5U4pfA"),
+    ]
+    body = (await u.get("/api/v1/resources/recommendations",
+                        params={"topic_id": topic["id"], "type": "video"})).json()
+    first, second = body["results"]
+    assert first["canonical_url"].endswith("vidF2")  # the NPTEL upload outranks an identical community video
+    assert "Official NPTEL video" in first["badges"] and first["score_components"]["source"] == 1.0
+    assert not any(b.startswith("Official") for b in second["badges"])
+    assert second["score_components"]["source"] == 0.4

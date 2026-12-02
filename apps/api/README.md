@@ -129,9 +129,20 @@ with the source and rights shown for each one.
   - Moderators are users whose Supabase `app_metadata.studypilot_role` is `moderator` or `admin`. That field can
     only be set with the service role.
   - Moderators see the report queue without reporter identities. Every moderator action is audit-logged.
-- **Verified channels.** `YOUTUBE_VERIFIED_CHANNELS` maps YouTube channel ids to a source code, for example a
-  verified NPTEL channel id to `nptel`. Only those channels get "Official ..." badges. The default is empty, so
-  check each channel id before adding it.
+- **Verified channels.** Five official YouTube channels are trusted by default. They were shortlisted for
+  learners aged 13 to 40s, from school to university to career skills:
+
+  | Channel | Source code | Who it's for |
+  |---|---|---|
+  | NPTEL | `nptel` | University and engineering (IITs and IISc) |
+  | Khan Academy | `khan_academy` | School maths, science and computing |
+  | NCERT OFFICIAL | `ncert_epathshala` | Indian school curriculum, English and Hindi |
+  | MIT OpenCourseWare | `mit_ocw` | Full university lectures |
+  | freeCodeCamp.org | `freecodecamp` | Programming and career skills |
+
+  Videos from these channels get the source's trust level and an "Official ..." badge. Other YouTube videos still
+  appear, ranked as community content. To change the list, set `YOUTUBE_VERIFIED_CHANNELS` (JSON that maps a
+  channel id to a source code).
 
 ## Security model
 

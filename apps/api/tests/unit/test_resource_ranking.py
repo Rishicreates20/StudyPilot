@@ -119,3 +119,16 @@ def test_normalise_video_never_invents_metadata():
     assert row["availability_status"] == "unavailable" and row["language"] == "hi"
     assert row["captions_available"] is True and row["creator_verified"] is True
     assert row["metadata_json"]["verified_source"] == "nptel"
+
+
+def test_default_verified_channels_map_to_seeded_sources():
+    import re
+    from pathlib import Path
+
+    from app.core.config import DEFAULT_VERIFIED_CHANNELS
+
+    seed = (Path(__file__).resolve().parents[2] / "migrations" / "sql" / "0002_resources.sql").read_text()
+    seeded = set(re.findall(r"^\s*\('([a-z0-9_]+)', '", seed, re.M))
+    assert len(DEFAULT_VERIFIED_CHANNELS) == 5
+    assert set(DEFAULT_VERIFIED_CHANNELS.values()) <= seeded
+    assert all(re.fullmatch(r"UC[A-Za-z0-9_-]{22}", cid) for cid in DEFAULT_VERIFIED_CHANNELS)

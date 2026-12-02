@@ -12,6 +12,17 @@ Language = Literal["en", "hi", "or"]
 SUPPORTED_LANGUAGES: tuple[str, ...] = ("en", "hi", "or")
 
 
+# Shortlisted official YouTube channels for learners aged 13 to 40s (school, university, career skills). Ids taken
+# from the channels' public pages; re-check them with videos.list once YOUTUBE_API_KEY is set.
+DEFAULT_VERIFIED_CHANNELS: dict[str, str] = {
+    "UC640y4UvDAlya_WOj5U4pfA": "nptel",             # NPTEL (IITs/IISc): university and engineering courses
+    "UC4a-Gbdw7vOaccHmFo40b9g": "khan_academy",      # Khan Academy: school maths, science, computing
+    "UCT0s92hGjqLX6p7qY9BBrSA": "ncert_epathshala",  # NCERT OFFICIAL: Indian school curriculum, English + Hindi
+    "UCEBb1b_L6zDS3xTUrIALZOw": "mit_ocw",           # MIT OpenCourseWare: full university lectures
+    "UC8butISFwT-Wl7EV0hUK0BQ": "freecodecamp",      # freeCodeCamp.org: programming and career skills
+}
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
@@ -79,7 +90,7 @@ class Settings(BaseSettings):
     youtube_daily_search_budget: int = 90
     # Channel id -> source_registry.provider_code for channels verified as an official source (e.g. NPTEL's own
     # channel). Only these get "Official ..." badges and the source's trust tier. JSON in the env var.
-    youtube_verified_channels: dict[str, str] = Field(default_factory=dict)
+    youtube_verified_channels: dict[str, str] = Field(default_factory=lambda: dict(DEFAULT_VERIFIED_CHANNELS))
     resource_recheck_days: int = 7
     resource_report_suppress_threshold: int = 3  # distinct learners reporting a problem -> hidden pending review
 
