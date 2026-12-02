@@ -13,6 +13,9 @@ describe("sourceCardProps", () => {
   it("describes a ready PDF note", () => {
     expect(sourceCardProps(base)).toMatchObject({ type: "note", meta: "PDF · 3 pages", status: "ready" });
   });
+  it("labels pasted text", () => {
+    expect(sourceCardProps({ ...base, source_type: "text", filename: "notes.txt", page_count: null }).meta).toBe("Pasted text");
+  });
   it("shows processing and failure states", () => {
     expect(sourceCardProps({ ...base, status: "queued" })).toMatchObject({ status: "processing", statusLabel: "Queued" });
     expect(sourceCardProps({ ...base, status: "failed", failure_message: "Scanned pages only" })).toMatchObject({ status: "failed", detail: "Scanned pages only" });

@@ -5,6 +5,13 @@ export const ACCEPT = ".pdf,.docx,.txt,.md,.markdown,.png,.jpg,.jpeg,.webp";
 export const MAX_UPLOAD_MB = 25;
 export const IN_FLIGHT = ["awaiting_upload", "uploaded", "queued", "processing"];
 
+const SOURCE_LABEL: Record<string, string> = { pdf: "PDF", docx: "Word", text: "Text", markdown: "Markdown", image: "Photo" };
+
+/** Text pasted into "Add notes" is stored by the API as notes.txt. */
+export function isPasted(d: DocumentItem): boolean {
+  return d.source_type === "text" && d.filename === "notes.txt";
+}
+
 type CardType = "note" | "quiz" | "video" | "link" | "assignment";
 type CardStatus = "ready" | "processing" | "failed" | "due" | "overdue" | "done" | "new";
 
@@ -14,9 +21,11 @@ export function sourceCardProps(d: DocumentItem): { type: CardType; meta?: strin
   const meta =
     d.kind === "video" || d.kind === "link"
       ? hostOf(d.external_url) ?? undefined
-      : [d.source_type === "text" && !d.filename ? "Pasted text" : d.source_type.toUpperCase(), d.page_count ? `${d.page_count} pages` : fileSize(d.size_bytes)]
-          .filter(Boolean)
-          .join(" · ");
+      : isPasted(d)
+        ? "Pasted text"
+        : [SOURCE_LABEL[d.source_type] ?? d.source_type.toUpperCase(), d.page_count ? `${d.page_count} pages` : fileSize(d.size_bytes)]
+            .filter(Boolean)
+            .join(" · ");
 
   if (IN_FLIGHT.includes(d.status)) return { type, meta, status: "processing", statusLabel: d.status === "processing" ? "Reading…" : "Queued" };
   if (d.status === "failed") return { type, meta, status: "failed", statusLabel: "Couldn't read", detail: d.failure_message ?? undefined };

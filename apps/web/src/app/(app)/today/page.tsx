@@ -8,6 +8,7 @@ import {
   Badge, Button, Card, CountUp, EmptyState, Icon, IconButton, Illustration, Panel, StatCard, TopBar, TopicRow,
 } from "@/components/ds";
 import type { IllustrationName } from "@/components/ds";
+import { useAuth } from "@/components/providers/auth";
 import { useToast } from "@/components/providers/toast";
 import { Frame, Nav } from "@/components/shell/frame";
 import { PreviewBanner } from "@/components/shell/preview-banner";
@@ -35,7 +36,9 @@ export default function TodayPage() {
   }, [me.data, goals.data, router]);
 
   const o = overview.data;
-  const name = me.data?.display_name?.split(" ")[0];
+  const { session } = useAuth();
+  const fullName: string | undefined = me.data?.display_name || session?.user?.user_metadata?.full_name;
+  const name = fullName?.split(" ")[0];
   const avatar = (me.data?.avatar as IllustrationName | null) ?? "student";
 
   return (

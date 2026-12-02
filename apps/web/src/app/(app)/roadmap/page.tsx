@@ -15,7 +15,7 @@ import { ExportButton } from "@/features/export-button";
 import { errorMessage } from "@/lib/api/errors";
 import { useCurrentRoadmap, useGoalProgress, useGoals, useJob, useRoadmapVersions } from "@/lib/api/queries";
 import type { Goal, Roadmap as RoadmapT, Topic } from "@/lib/api/types";
-import { minutesLabel, normaliseBand, plural } from "@/lib/format";
+import { minutesLabel, plural } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
 
 function RoadmapScreen() {
@@ -218,13 +218,9 @@ function GoalRoadmap({ goal }: { goal: Goal }) {
             { value: "list", label: "Topics" },
           ]}
         />
-        <div className="app-row" style={{ gap: 4 }}>
-          <Button size="sm" variant="ghost" icon="rotate-ccw" onClick={() => setVersionsOpen(true)}>
-            Versions
-          </Button>
-          <Button size="sm" variant="ghost" icon="refresh-cw" disabled={generating} onClick={() => setRegenOpen(true)}>
-            Regenerate
-          </Button>
+        <div className="app-row" style={{ gap: 8 }}>
+          <IconButton icon="rotate-ccw" label="Roadmap versions" variant="secondary" size="sm" onClick={() => setVersionsOpen(true)} />
+          <IconButton icon="refresh-cw" label="Regenerate roadmap" variant="secondary" size="sm" disabled={generating} onClick={() => setRegenOpen(true)} />
         </div>
       </div>
 
@@ -256,10 +252,9 @@ function GoalRoadmap({ goal }: { goal: Goal }) {
             <TopicRow
               key={t.topic_id}
               title={t.topic_title}
-              meta={`${plural(t.questions_answered, "question")} answered`}
+              meta={`${Math.round(t.mastery_score)}% mastery · ${plural(t.questions_answered, "question")} answered`}
               icon="lightbulb"
               tone="coral"
-              badge={<MasteryBadge score={Math.round(t.mastery_score)} band={normaliseBand(t.band)} />}
               action={<IconButton icon="chevron-right" label={`Revise ${t.topic_title}`} onClick={() => router.push(`/learn/${t.topic_id}`)} />}
             />
           ))}

@@ -114,7 +114,7 @@ export default function VaultPage() {
                 title={a.title}
                 meta={plural(a.question_count, "question")}
                 detail={a.attempts ? `${plural(a.attempts ?? 0, "attempt")}` : "Not taken yet"}
-                action={a.best_score != null ? <MasteryBadge score={Math.round(a.best_score)} /> : undefined}
+                action={a.best_score != null ? <MasteryBadge score={Math.round(a.best_score)} band={a.best_score <= 0 ? "developing" : undefined} /> : undefined}
                 onClick={() => router.push(`/quiz/${a.id}`)}
               />
             ))}

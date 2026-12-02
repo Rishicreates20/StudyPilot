@@ -7,6 +7,7 @@ import {
   Button, Card, Chip, CountUp, IconButton, Illustration, Input, LanguageSwitcher, MinutesPicker, NoticeBanner,
   ProgressBar, SegmentedControl, StepProgress, TopBar, planDays,
 } from "@/components/ds";
+import { useAuth } from "@/components/providers/auth";
 import { useToast } from "@/components/providers/toast";
 import { Frame } from "@/components/shell/frame";
 import { PreviewBanner } from "@/components/shell/preview-banner";
@@ -25,6 +26,7 @@ function Wizard() {
   const qc = useQueryClient();
   const toast = useToast();
   const me = useMe();
+  const { session } = useAuth();
   const isNewGoal = params.get("new") === "1";
 
   const [step, setStep] = useState(1);
@@ -64,7 +66,15 @@ function Wizard() {
           target_date: targetDate || null,
         }));
       setGoal(g);
-      if (!isNewGoal) await mutations.updateMe({ daily_minutes: minutes, preferred_language: language });
+      if (!isNewGoal) {
+        // Carry the name given at sign-up (or by Google) into the profile.
+        const fullName = session?.user?.user_metadata?.full_name as string | undefined;
+        await mutations.updateMe({
+          daily_minutes: minutes,
+          preferred_language: language,
+          ...(fullName && !me.data?.display_name ? { display_name: fullName.slice(0, 80) } : {}),
+        });
+      }
       const accepted = await mutations.generateRoadmap(g.id);
       setJobId(accepted.job_id);
       setStep(3);

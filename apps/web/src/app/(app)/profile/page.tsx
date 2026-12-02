@@ -48,7 +48,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
 
   // "Your details" form, saved with the SaveBar.
   const initial = {
-    display_name: profile.display_name ?? "",
+    display_name: profile.display_name ?? (session?.user?.user_metadata?.full_name as string | undefined)?.slice(0, 80) ?? "",
     class_label: profile.class_label ?? "",
     daily_minutes: String(profile.daily_minutes),
     learning_level: (profile.learning_level as Level) ?? "beginner",
@@ -161,9 +161,9 @@ function ProfileBody({ profile }: { profile: Profile }) {
       {group(
         "Your details",
         <div className="app-stack">
-          <Input label="Name" value={form.display_name} onChange={(e) => edit({ display_name: e.target.value })} autoComplete="name" maxLength={120} />
+          <Input label="Name" value={form.display_name} onChange={(e) => edit({ display_name: e.target.value })} autoComplete="name" maxLength={80} />
           <Input label="Email" type="email" icon="mail" value={profile.email ?? ""} readOnly hint={isPreview ? "Add an email by creating an account" : "Used to sign in"} />
-          <Input label="Class or course" value={form.class_label} onChange={(e) => edit({ class_label: e.target.value })} placeholder="e.g. Class 10 · CBSE" maxLength={120} />
+          <Input label="Class or course" value={form.class_label} onChange={(e) => edit({ class_label: e.target.value })} placeholder="e.g. Class 10 · CBSE" maxLength={80} />
           <Input
             label="Minutes a day"
             type="number"
