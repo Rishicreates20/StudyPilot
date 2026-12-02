@@ -115,15 +115,15 @@ function lessonFor(topic: S["TopicOut"], mode: string): S["LessonOut"] {
       title: t,
       objectives: [`Explain ${t.toLowerCase()} ${depth}`, "Work through an example on your own", "Spot the most common mistake"],
       sections: [
-        { heading: "The big idea", body: `This is sample lesson text for “${t}”. In the real app, StudyPilot writes this lesson for your goal and level, and can ground it in the notes in your Vault.` },
-        { heading: "How it works", body: "Break the problem into small steps. Name what you know, decide what you need, and choose the rule that connects them.\nCheck each step before moving on." },
-        { heading: "Putting it together", body: "Try the worked example below, then cover the answer and do it again from memory. That's the fastest way to make it stick." },
+        { heading: "The big idea", body: `This is placeholder text for “${t}”. The demo has no AI, so every topic shows this same outline. In the real app, StudyPilot writes a lesson about this exact topic for your goal and level, and can ground it in the notes in your Vault.` },
+        { heading: "How it works", body: `A real lesson explains the core idea of “${t}” in plain steps, links it to what you already know, and shows where it is used.` },
+        { heading: "Putting it together", body: "Try the worked example, then cover the answer and do it again from memory. That's the fastest way to make it stick." },
       ],
-      key_terms: [{ term: "Rule", definition: "A statement that is always true and lets you move from one step to the next." }, { term: "Worked example", definition: "A problem solved step by step so you can copy the method." }],
-      examples: [{ title: "Worked example", body: "Solve 2x + 5 = 11.\nSubtract 5 from both sides: 2x = 6.\nDivide both sides by 2: x = 3.", code: null, code_language: null }],
-      common_mistakes: ["Doing an operation on one side only.", "Skipping the check at the end."],
-      summary: `${t}: understand the rule, practise it on a worked example, then check your answer.`,
-      quick_check: [{ question: "What should you always do at the end of a problem?", answer: "Check the answer by putting it back into the original problem." }],
+      key_terms: [{ term: t, definition: "In the real app, key terms for this topic are defined here." }, { term: "Worked example", definition: "A problem solved step by step so you can copy the method." }],
+      examples: [{ title: "Worked example", body: `In the real app, a worked example about “${t}” appears here, with code when the topic is about programming.`, code: null, code_language: null }],
+      common_mistakes: ["Reading without trying an example yourself.", "Skipping the quick check at the end."],
+      summary: `${t}: learn the idea, practise it on an example, then check yourself.`,
+      quick_check: [{ question: "What is the fastest way to make a new idea stick?", answer: "Practise it yourself, then recall it from memory." }],
       citations: [],
     },
   };
@@ -132,9 +132,9 @@ function lessonFor(topic: S["TopicOut"], mode: string): S["LessonOut"] {
 function quizFor(topic: S["TopicOut"], d: Db): S["AssessmentOut"] {
   const id = uid();
   const qs: [string, string[], number, string, string][] = [
-    [`Solve 2x + 5 = 11.`, ["x = 2", "x = 3", "x = 8", "x = 16"], 1, "Subtract 5, then divide by 2: x = 3.", "solving equations"],
-    ["Which step keeps an equation balanced?", ["Change one side only", "Do the same to both sides", "Swap the sides", "Remove the equals sign"], 1, "Whatever you do to one side you must do to the other.", "balancing"],
-    ["What is the best way to check an answer?", ["Ask a friend", "Put it back into the original problem", "Guess again", "Skip it"], 1, "Substituting the answer back shows whether both sides match.", "checking"],
+    [`This demo has no AI. In the real app, these questions are about “${topic.title}”. Which helps you remember most?`, ["Re-reading notes", "Testing yourself", "Highlighting", "Skipping practice"], 1, "Retrieval practice, testing yourself, beats re-reading.", "study skills"],
+    ["After you learn a new idea, when should you review it?", ["Never", "Only the night before the exam", "A few days later, then spaced out", "Every minute"], 2, "Spaced review keeps an idea in memory with the least effort.", "spaced review"],
+    ["What is a worked example for?", ["Copying the answer", "Seeing a method step by step", "Skipping the lesson", "Decoration"], 1, "A worked example shows the method so you can repeat it on your own.", "worked examples"],
   ];
   const questions = qs.map(([prompt, opts, correct, explanation, tag], i) => {
     const qid = uid();
@@ -447,9 +447,9 @@ on("POST", "/flashcards/generate", (_m, b) => {
   const name = b.document_id ? d.docs.find((x) => x.id === b.document_id)?.title : b.topic_id ? findTopic(d, String(b.topic_id)).t.title : "this topic";
   const made = [
     newCard(`What is the first step in ${name}?`, "Write down what you know and what you need to find."),
-    newCard("How do you keep an equation balanced?", "Do the same operation to both sides."),
-    newCard("How do you check an answer?", "Substitute it back into the original problem."),
-    newCard("Solve 3x = 12.", "x = 4"),
+    newCard("What does spaced review mean?", "Reviewing an idea again after growing gaps of time."),
+    newCard("Why test yourself instead of re-reading?", "Recalling an idea makes it stick far better than reading it again."),
+    newCard("What is a worked example?", "A problem solved step by step so you can copy the method."),
   ].map((c) => ({ ...c, topic_id: (b.topic_id as string) ?? null, document_id: (b.document_id as string) ?? null }));
   d.cards.push(...made);
   return made;
