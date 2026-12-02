@@ -1,0 +1,40 @@
+import type { DocumentItem } from "@/lib/api/types";
+import { dueLabel, fileSize, hostOf } from "@/lib/format";
+
+export const ACCEPT = ".pdf,.docx,.txt,.md,.markdown,.png,.jpg,.jpeg,.webp";
+export const MAX_UPLOAD_MB = 25;
+export const IN_FLIGHT = ["awaiting_upload", "uploaded", "queued", "processing"];
+
+type CardType = "note" | "quiz" | "video" | "link" | "assignment";
+type CardStatus = "ready" | "processing" | "failed" | "due" | "overdue" | "done" | "new";
+
+/** Maps an API document onto the design-system SourceCard's type, meta and status. */
+export function sourceCardProps(d: DocumentItem): { type: CardType; meta?: string; detail?: string; status?: CardStatus; statusLabel?: string } {
+  const type: CardType = d.kind === "assignment" ? "assignment" : d.kind === "video" ? "video" : d.kind === "link" ? "link" : "note";
+  const meta =
+    d.kind === "video" || d.kind === "link"
+      ? hostOf(d.external_url) ?? undefined
+      : [d.source_type === "text" && !d.filename ? "Pasted text" : d.source_type.toUpperCase(), d.page_count ? `${d.page_count} pages` : fileSize(d.size_bytes)]
+          .filter(Boolean)
+          .join(" · ");
+
+  if (IN_FLIGHT.includes(d.status)) return { type, meta, status: "processing", statusLabel: d.status === "processing" ? "Reading…" : "Queued" };
+  if (d.status === "failed") return { type, meta, status: "failed", statusLabel: "Couldn't read", detail: d.failure_message ?? undefined };
+  if (d.kind === "assignment") {
+    if (d.assignment_done) return { type, meta, status: "done", statusLabel: "Done" };
+    if (d.due_date) {
+      const due = dueLabel(d.due_date);
+      return { type, meta, status: due.overdue ? "overdue" : "due", statusLabel: due.label };
+    }
+  }
+  return { type, meta, status: "ready", statusLabel: d.status === "partial" ? "Partly read" : undefined };
+}
+
+export type Filter = "all" | "notes" | "quizzes" | "sources" | "assignments";
+export function matchesFilter(d: DocumentItem, f: Filter): boolean {
+  if (f === "all") return true;
+  if (f === "notes") return d.kind === "note";
+  if (f === "sources") return d.kind === "video" || d.kind === "link";
+  if (f === "assignments") return d.kind === "assignment";
+  return false;
+}

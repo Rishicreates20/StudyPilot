@@ -50,3 +50,5 @@ a { color: var(--primary-ink); }
 
 /* Native file input hidden behind the design-system Dropzone. */
 .app-file { display: none; }
+.app-ok { color: var(--mastered); flex: none; }
+.app-bad { color: var(--danger); flex: none; }
