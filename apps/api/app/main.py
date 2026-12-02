@@ -30,6 +30,7 @@ from app.modules.mastery.router import router as mastery_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.profiles.router import router as profiles_router
 from app.modules.rag.router import router as rag_router
+from app.modules.resources.admin import router as moderation_router
 from app.modules.resources.router import router as resources_router
 from app.modules.roadmaps.router import router as roadmaps_router
 from app.schemas.common import ErrorEnvelope
@@ -88,7 +89,7 @@ def create_app() -> FastAPI:
 
     for r in (profiles_router, goals_router, roadmaps_router, lessons_router, documents_router, rag_router,
               assessments_router, mastery_router, flashcards_router, analytics_router, resources_router,
-              exports_router, jobs_router, notifications_router):
+              exports_router, jobs_router, notifications_router, moderation_router):
         app.include_router(r, prefix=settings.api_prefix)
     if settings.storage_backend in ("local", "memory"):
         app.include_router(local_storage_router, prefix=settings.api_prefix)
