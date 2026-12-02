@@ -1,0 +1,48 @@
+# Local stack: pgvector Postgres + Redis + API + worker. Uses the fake AI provider and local storage unless you
+# set real credentials in .env. Run: docker compose up --build
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: studypilot
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  migrate:
+    build: .
+    command: ["alembic", "upgrade", "head"]
+    env_file: [{path: .env, required: false}]
+    environment: &env
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/studypilot
+      REDIS_URL: redis://redis:6379/0
+      AI_PROVIDER: ${AI_PROVIDER:-fake}
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+      STORAGE_LOCAL_ROOT: /data/storage
+    volumes: [storage:/data/storage]
+    depends_on:
+      db: {condition: service_healthy}
+  api:
+    build: .
+    env_file: [{path: .env, required: false}]
+    environment: *env
+    ports: ["8000:8000"]
+    volumes: [storage:/data/storage]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_started}
+  worker:
+    build: .
+    command: ["python", "-m", "app.workers.task_runner"]
+    env_file: [{path: .env, required: false}]
+    environment: *env
+    volumes: [storage:/data/storage]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+volumes:
+  storage:
