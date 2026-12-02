@@ -119,14 +119,12 @@ export default function QuizPage() {
             <p className="app-caption app-muted app-p">{assessment.data?.title}</p>
             <h2 className="title" style={{ fontSize: 22, lineHeight: "30px", margin: "0 0 8px" }}>{q.prompt}</h2>
             {q.type === "mcq" ? (
-              <div className="app-stack" role="radiogroup" aria-label="Answers">
+              <div className="app-stack" role="group" aria-label="Answers">
                 {q.options.map((o, i) => (
                   <OptionCard
                     key={o.id}
                     letter={LETTERS[i] ?? String(i + 1)}
                     state={a?.option_id === o.id ? "selected" : "idle"}
-                    role="radio"
-                    aria-checked={a?.option_id === o.id}
                     onClick={() => setAnswer({ option_id: o.id })}
                   >
                     {o.text}
@@ -134,9 +132,9 @@ export default function QuizPage() {
                 ))}
               </div>
             ) : q.type === "true_false" ? (
-              <div className="app-stack" role="radiogroup" aria-label="True or false">
+              <div className="app-stack" role="group" aria-label="True or false">
                 {[true, false].map((v, i) => (
-                  <OptionCard key={String(v)} letter={LETTERS[i]} state={a?.value === v ? "selected" : "idle"} role="radio" aria-checked={a?.value === v} onClick={() => setAnswer({ value: v })}>
+                  <OptionCard key={String(v)} letter={LETTERS[i]} state={a?.value === v ? "selected" : "idle"} onClick={() => setAnswer({ value: v })}>
                     {v ? "True" : "False"}
                   </OptionCard>
                 ))}

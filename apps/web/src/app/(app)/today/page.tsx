@@ -13,7 +13,7 @@ import { Frame, Nav } from "@/components/shell/frame";
 import { PreviewBanner } from "@/components/shell/preview-banner";
 import { ErrorNotice, ScreenSkeleton } from "@/components/shell/states";
 import { errorMessage } from "@/lib/api/errors";
-import { qk, useGoals, useMe, useOverview, useRecommendations, useUnreadCount } from "@/lib/api/queries";
+import { useGoals, useMe, useOverview, useRecommendations, useUnreadCount } from "@/lib/api/queries";
 import type { Recommendation } from "@/lib/api/types";
 import { greeting, minutesLabel, plural } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
@@ -97,7 +97,7 @@ export default function TodayPage() {
             ) : (
               <div {...enter(0)}>
                 <Panel eyebrow="Up next" title="Your roadmap is waiting">
-                  <p className="app-p">Review and start a roadmap to see today's lesson here.</p>
+                  <p className="app-p">Review and start a roadmap to see today&apos;s lesson here.</p>
                   <Button size="lg" fullWidth iconEnd="chevron-right" onClick={() => router.push("/roadmap")}>
                     Open roadmap
                   </Button>
@@ -105,7 +105,7 @@ export default function TodayPage() {
               </div>
             )}
 
-            {o && o.has_data ? (
+            {o && o.has_data && me.data?.preferences?.show_streak !== false ? (
               <div {...enter(1)}>
                 <Card surface="outlined">
                   <div className="app-row app-row--between" style={{ marginBottom: 14 }}>

@@ -11,7 +11,7 @@ import { useToast } from "@/components/providers/toast";
 import { Frame } from "@/components/shell/frame";
 import { PreviewBanner } from "@/components/shell/preview-banner";
 import { errorMessage } from "@/lib/api/errors";
-import { qk, useJob, useMe, useRoadmap } from "@/lib/api/queries";
+import { useJob, useMe, useRoadmap } from "@/lib/api/queries";
 import type { Goal, Language } from "@/lib/api/types";
 import { mutations } from "@/lib/mutations";
 

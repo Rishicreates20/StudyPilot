@@ -6,6 +6,7 @@ import { NoticeBanner } from "@/components/ds";
 import { useAuth } from "@/components/providers/auth";
 import { isAuthConfigured } from "@/lib/env";
 import { Frame } from "./frame";
+import { ProfileSync } from "./profile-sync";
 import { ScreenSkeleton } from "./states";
 
 /** Private routes need a session; without one the learner goes to sign in and comes back afterwards. */
@@ -38,5 +39,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </Frame>
     );
   }
-  return <>{children}</>;
+  return (
+    <>
+      <ProfileSync />
+      {children}
+    </>
+  );
 }

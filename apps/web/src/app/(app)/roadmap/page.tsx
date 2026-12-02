@@ -13,7 +13,7 @@ import { AppSheet } from "@/components/shell/sheet";
 import { ErrorNotice, ScreenSkeleton } from "@/components/shell/states";
 import { ExportButton } from "@/features/export-button";
 import { errorMessage } from "@/lib/api/errors";
-import { qk, useCurrentRoadmap, useGoalProgress, useGoals, useJob, useRoadmapVersions } from "@/lib/api/queries";
+import { useCurrentRoadmap, useGoalProgress, useGoals, useJob, useRoadmapVersions } from "@/lib/api/queries";
 import type { Goal, Roadmap as RoadmapT, Topic } from "@/lib/api/types";
 import { minutesLabel, normaliseBand, plural } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
