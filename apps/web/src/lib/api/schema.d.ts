@@ -1141,7 +1141,7 @@ export interface components {
              * Top K
              * @default 6
              */
-            top_k: number;
+            top_k?: number;
         };
         /** AskOut */
         AskOut: {
@@ -1163,7 +1163,7 @@ export interface components {
              * Ai Generated
              * @default true
              */
-            ai_generated: boolean;
+            ai_generated?: boolean;
         };
         /** AssessmentGenerate */
         AssessmentGenerate: {
@@ -1175,13 +1175,13 @@ export interface components {
              * Question Count
              * @default 3
              */
-            question_count: number;
+            question_count?: number;
             /**
              * Difficulty
              * @default medium
              * @enum {string}
              */
-            difficulty: "easy" | "medium" | "hard" | "mixed";
+            difficulty?: "easy" | "medium" | "hard" | "mixed";
             /** Question Types */
             question_types?: ("mcq" | "true_false" | "short_answer")[];
             /** Language */
@@ -1219,7 +1219,7 @@ export interface components {
              * Ai Generated
              * @default true
              */
-            ai_generated: boolean;
+            ai_generated?: boolean;
         };
         /** AssessmentSummaryOut */
         AssessmentSummaryOut: {
@@ -1249,7 +1249,7 @@ export interface components {
              * Attempts
              * @default 0
              */
-            attempts: number;
+            attempts?: number;
         };
         /** AttemptResultOut */
         AttemptResultOut: {
@@ -1319,7 +1319,7 @@ export interface components {
              * @default note
              * @enum {string}
              */
-            kind: "note" | "assignment";
+            kind?: "note" | "assignment";
             /** Title */
             title?: string | null;
             /** Due Date */
@@ -1509,7 +1509,7 @@ export interface components {
              * @default false
              * @constant
              */
-            success: false;
+            success?: false;
             error: components["schemas"]["ErrorBody"];
             metadata: components["schemas"]["ErrorMetadata"];
         };
@@ -1535,7 +1535,7 @@ export interface components {
              * @default pdf
              * @enum {string}
              */
-            format: "pdf" | "markdown" | "json" | "csv";
+            format?: "pdf" | "markdown" | "json" | "csv";
             /** Goal Id */
             goal_id?: string | null;
             /** Roadmap Id */
@@ -1586,7 +1586,7 @@ export interface components {
              * Deck
              * @default General
              */
-            deck: string;
+            deck?: string;
             /** Topic Id */
             topic_id?: string | null;
             /**
@@ -1594,7 +1594,7 @@ export interface components {
              * @default en
              * @enum {string}
              */
-            language: "en" | "hi" | "or";
+            language?: "en" | "hi" | "or";
         };
         /** FlashcardGenerate */
         FlashcardGenerate: {
@@ -1608,7 +1608,7 @@ export interface components {
              * Count
              * @default 8
              */
-            count: number;
+            count?: number;
             /** Language */
             language?: ("en" | "hi" | "or") | null;
         };
@@ -1700,7 +1700,7 @@ export interface components {
              * @default beginner
              * @enum {string}
              */
-            current_level: "beginner" | "beginner_to_intermediate" | "intermediate" | "advanced";
+            current_level?: "beginner" | "beginner_to_intermediate" | "intermediate" | "advanced";
             /** Exam Target */
             exam_target?: string | null;
             /** Target Date */
@@ -1709,18 +1709,18 @@ export interface components {
              * Daily Minutes
              * @default 30
              */
-            daily_minutes: number;
+            daily_minutes?: number;
             /**
              * Preferred Language
              * @default en
              * @enum {string}
              */
-            preferred_language: "en" | "hi" | "or";
+            preferred_language?: "en" | "hi" | "or";
             /**
              * Include Practice
              * @default true
              */
-            include_practice: boolean;
+            include_practice?: boolean;
         };
         /** GoalOut */
         GoalOut: {
@@ -1881,7 +1881,7 @@ export interface components {
              * @default standard
              * @enum {string}
              */
-            mode: "simpler" | "standard" | "deep_dive";
+            mode?: "simpler" | "standard" | "deep_dive";
             /** Language */
             language?: ("en" | "hi" | "or") | null;
             /** Document Ids */
@@ -1891,7 +1891,7 @@ export interface components {
              * @description Create a new version even if one exists
              * @default false
              */
-            regenerate: boolean;
+            regenerate?: boolean;
         };
         /** LessonOut */
         LessonOut: {
@@ -1921,7 +1921,7 @@ export interface components {
              * Ai Generated
              * @default true
              */
-            ai_generated: boolean;
+            ai_generated?: boolean;
             /** Generation */
             generation: {
                 [key: string]: unknown;
@@ -2257,7 +2257,7 @@ export interface components {
              * Enabled
              * @default false
              */
-            enabled: boolean;
+            enabled?: boolean;
             /** Time */
             time?: string | null;
             /** Days */
@@ -2472,22 +2472,22 @@ export interface components {
              * Sound Effects
              * @default true
              */
-            sound_effects: boolean;
+            sound_effects?: boolean;
             /**
              * Show Streak
              * @default true
              */
-            show_streak: boolean;
+            show_streak?: boolean;
             /**
              * Auto Play Next Lesson
              * @default false
              */
-            auto_play_next_lesson: boolean;
+            auto_play_next_lesson?: boolean;
             /**
              * Use My Documents In Lessons
              * @default true
              */
-            use_my_documents_in_lessons: boolean;
+            use_my_documents_in_lessons?: boolean;
             reminders?: components["schemas"]["ReminderSettings"];
         };
         /** StudySessionCreate */
@@ -2561,7 +2561,7 @@ export interface components {
              * @default note
              * @enum {string}
              */
-            kind: "note" | "assignment";
+            kind?: "note" | "assignment";
             /** Due Date */
             due_date?: string | null;
             /** Goal Id */
@@ -2587,13 +2587,13 @@ export interface components {
              * Objective
              * @default
              */
-            objective: string;
+            objective?: string;
             /**
              * Difficulty
              * @default medium
              * @enum {string}
              */
-            difficulty: "easy" | "medium" | "hard";
+            difficulty?: "easy" | "medium" | "hard";
             /** Estimated Minutes */
             estimated_minutes: number;
             /**
@@ -2657,7 +2657,7 @@ export interface components {
              * Mastery Band
              * @default not-assessed
              */
-            mastery_band: string;
+            mastery_band?: string;
         };
         /** TopicProgressUpdate */
         TopicProgressUpdate: {
@@ -2705,7 +2705,7 @@ export interface components {
              * @default note
              * @enum {string}
              */
-            kind: "note" | "assignment";
+            kind?: "note" | "assignment";
             /** Title */
             title?: string | null;
             /** Due Date */
