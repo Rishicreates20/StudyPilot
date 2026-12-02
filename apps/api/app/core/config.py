@@ -1,0 +1,110 @@
+"""Application settings, loaded from environment variables (see .env.example)."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+Language = Literal["en", "hi", "or"]
+SUPPORTED_LANGUAGES: tuple[str, ...] = ("en", "hi", "or")
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    # --- runtime ---
+    environment: Literal["local", "test", "staging", "production"] = "local"
+    log_level: str = "INFO"
+    api_prefix: str = "/api/v1"
+    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+
+    # --- database ---
+    database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/studypilot"
+    db_pool_size: int = 5
+    db_max_overflow: int = 5
+    # Use NullPool + no prepared-statement cache when connecting through Supabase's transaction pooler (6543).
+    db_use_transaction_pooler: bool = False
+    # Run user-scoped transactions as the `authenticated` role with the JWT sub set, so Postgres RLS is
+    # enforced in addition to explicit user_id filters (defence in depth).
+    db_enforce_rls: bool = True
+
+    # --- Supabase ---
+    supabase_url: str = ""
+    supabase_service_role_key: SecretStr = SecretStr("")
+    supabase_jwt_secret: SecretStr = SecretStr("")  # legacy HS256 projects only
+    supabase_jwt_audience: str = "authenticated"
+    supabase_jwks_cache_seconds: int = 600
+    storage_backend: Literal["supabase", "local", "memory"] = "supabase"
+    storage_bucket_documents: str = "documents"
+    storage_bucket_exports: str = "exports"
+    storage_local_root: str = "./.storage"
+    signed_url_ttl_seconds: int = 300
+    public_api_base_url: str = "http://localhost:8000"
+
+    # --- Redis / rate limits ---
+    redis_url: str = ""
+    rate_limit_default_per_minute: int = 120
+    rate_limit_ai_per_minute: int = 12
+    rate_limit_upload_per_minute: int = 10
+
+    # --- AI ---
+    ai_provider: Literal["gemini", "openai", "fake"] = "gemini"
+    ai_fallback_provider: Literal["gemini", "openai", "fake", ""] = ""
+    ai_text_model: str = "gemini-2.5-flash"
+    ai_fallback_text_model: str = ""
+    ai_embedding_provider: Literal["gemini", "openai", "fake", ""] = ""  # defaults to ai_provider
+    ai_embedding_model: str = "gemini-embedding-001"
+    embedding_dimensions: int = 1536  # must match document_chunks.embedding vector(N)
+    ai_request_timeout_seconds: float = 60.0
+    ai_max_output_tokens: int = 8192
+    ai_max_repair_attempts: int = 2
+    gemini_api_key: SecretStr = SecretStr("")
+    openai_api_key: SecretStr = SecretStr("")
+    prompt_injection_policy: Literal["block", "flag"] = "block"
+
+    # --- documents ---
+    max_upload_bytes: int = 25 * 1024 * 1024
+    max_documents_per_user: int = 200
+    chunk_max_tokens: int = 512
+    chunk_overlap_tokens: int = 64
+    url_fetch_max_bytes: int = 5 * 1024 * 1024
+
+    # --- external ---
+    youtube_api_key: SecretStr = SecretStr("")
+    resource_cache_seconds: int = 3600
+
+    # --- worker ---
+    worker_poll_interval_seconds: float = 1.0
+    worker_visibility_timeout_seconds: int = 900
+    worker_concurrency: int = 2
+
+    # --- flashcards ---
+    flashcard_scheduler: Literal["fsrs", "sm2"] = "fsrs"
+    fsrs_desired_retention: float = 0.9
+
+    @property
+    def embedding_provider_name(self) -> str:
+        return self.ai_embedding_provider or self.ai_provider
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment == "production"
+
+    @model_validator(mode="after")
+    def _production_guards(self) -> Settings:
+        if self.environment in ("staging", "production"):
+            if "fake" in (self.ai_provider, self.ai_fallback_provider, self.ai_embedding_provider):
+                raise ValueError("The 'fake' AI provider is for tests and local development only.")
+            if self.storage_backend == "memory":
+                raise ValueError("The in-memory storage backend cannot be used outside local/test.")
+            if not self.supabase_url:
+                raise ValueError("SUPABASE_URL is required outside local/test.")
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
