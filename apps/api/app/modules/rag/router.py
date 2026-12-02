@@ -1,0 +1,80 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.ai.prompts import RAG_V1
+from app.ai.schemas import RagAnswerDraft
+from app.ai.validators import generate_structured
+from app.core.errors import NotFoundError
+from app.core.security import CurrentUser, ai_rate_limit, get_current_user, get_db
+from app.models import Document, Profile, RoadmapTopic
+from app.modules.common import get_owned, screen_text
+from app.modules.rag.service import hits_context, retrieve
+from app.schemas.misc import AskIn, AskOut, CitationOut
+
+router = APIRouter(prefix="/ai", tags=["ai tutor"])
+
+
+@router.post("/ask", response_model=AskOut, dependencies=[Depends(ai_rate_limit)])
+async def ask(body: AskIn, user: CurrentUser = Depends(get_current_user),
+              db: AsyncSession = Depends(get_db)) -> AskOut:
+    """Answer a question grounded in the learner's documents. Citations only ever point at retrieved chunks;
+    when nothing relevant is found the answer says so instead of inventing sources."""
+    await screen_text(user, "ask", body.question)
+    if body.document_ids:
+        owned = set((await db.execute(select(Document.id).where(
+            Document.id.in_(body.document_ids), Document.user_id == user.id))).scalars().all())
+        if owned != set(body.document_ids):
+            raise NotFoundError("One of the selected documents does not exist or access is denied.")
+    language = body.language
+    topic_line = ""
+    if body.topic_id:
+        topic = await get_owned(db, RoadmapTopic, body.topic_id, user.id, what="topic")
+        topic_line = f"Current topic: {topic.title} - {topic.objective}\n"
+    if language is None:
+        language = (await db.execute(select(Profile.preferred_language).where(Profile.id == user.id))).scalar_one()
+
+    hits = await retrieve(db, user_id=user.id, query=body.question, document_ids=body.document_ids or None,
+                          top_k=body.top_k)
+    context = (
+        f"{topic_line}"
+        f"Learner question:\n{_q(body.question)}\n\n"
+        f"Retrieved source excerpts ({len(hits)}):\n{hits_context(hits) if hits else '(none found)'}"
+    )
+    prompt = RAG_V1.render(context=context, language=language)
+    gen = await generate_structured(
+        prompt, RagAnswerDraft, user_id=user.id, temperature=0.2,
+        context={"question": body.question, "chunks": [{"id": str(h.chunk_id), "content": h.content} for h in hits]},
+    )
+    by_id = {str(h.chunk_id): h for h in hits}
+    citations: list[CitationOut] = []
+    seen = set()
+    for c in gen.data.citations:
+        h = by_id.get(c.chunk_id)
+        if h is None or c.chunk_id in seen:  # never surface a citation the model invented
+            continue
+        seen.add(c.chunk_id)
+        citations.append(CitationOut(
+            document_id=h.document_id, document_title=h.document_title, chunk_id=h.chunk_id,
+            page_number=h.page_number, page_unit=h.page_unit, section=h.section,
+            snippet=(c.quote if c.quote and c.quote in h.content else h.content[:280]), url=h.deep_link,
+        ))
+    grounded = gen.data.grounded and bool(citations)
+    coverage = gen.data.coverage_note
+    if gen.data.grounded and not citations:
+        coverage = coverage or "We couldn't match this answer to a passage in your material, so treat it as a " \
+                               "general explanation."
+    return AskOut(
+        answer=gen.data.answer, grounded=grounded, citations=citations,
+        general_explanation=gen.data.general_explanation, coverage_note=coverage,
+        follow_up_questions=gen.data.follow_up_questions,
+        documents_searched=sorted({h.document_id for h in hits}, key=str),
+    )
+
+
+def _q(text: str) -> str:
+    from app.ai.prompts import untrusted_block
+
+    return untrusted_block("learner_question", text)
