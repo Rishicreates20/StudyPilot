@@ -36,7 +36,7 @@ that creates the profile, and the private `documents` and `exports` buckets.
 | `SUPABASE_JWT_SECRET` | only legacy HS256 projects | JWKS is used |
 | `SUPABASE_SERVICE_ROLE_KEY` | Storage uploads, signed URLs, deletes | use `STORAGE_BACKEND=local` in dev |
 | `GEMINI_API_KEY` or `OPENAI_API_KEY` | roadmaps, lessons, quizzes, RAG, embeddings, image OCR | `AI_PROVIDER=fake` (local/test only) |
-| `YOUTUBE_API_KEY` | `/resources` | endpoint returns 503 `RESOURCES_NOT_CONFIGURED` |
+| `YOUTUBE_API_KEY` | live video discovery and the hourly catalogue health check | recommendations use the curated catalogue only |
 | `REDIS_URL` | shared rate limits and caches | in-process fallback (fine for one instance) |
 
 The service-role key and AI keys are read only on the server. The frontend needs only the Supabase URL and anon key
@@ -71,7 +71,8 @@ tests/         unit, integration, security
 | Mastery | `GET /goals/{id}/mastery`, `POST /goals/{id}/next-step`, `GET/PATCH /recommendations` |
 | Flashcards | `POST/GET /flashcards`, `POST /flashcards/generate`, `GET /flashcards/due`, `GET/PATCH/DELETE /flashcards/{id}`, `POST /flashcards/{id}/review`, `GET /flashcards/{id}/reviews` |
 | Analytics | `GET /analytics/overview`, `GET /analytics/goals/{id}` |
-| Resources | `GET /resources?q=&language=en\|hi\|or&duration=short\|medium\|long` |
+| Resources (v1.1) | `GET /resources/recommendations?topic_id=`, `GET /resources/search?q=`, `GET /sources`, `GET /resources/library`, `GET /resources/{id}`, `POST /resources/{id}/save`, `/progress`, `/feedback`, `GET/POST /resources/{id}/notes`, `PATCH/DELETE /resource-notes/{id}` |
+| Moderation (v1.1) | `GET /admin/resource-feedback`, `POST /admin/resources/{id}/moderation`, `POST /admin/resources`, `PATCH /admin/sources/{code}` |
 | Exports | `POST/GET /exports`, `GET /exports/{id}` (PDF, Markdown, JSON, CSV) |
 | Jobs | `GET /jobs`, `GET /jobs/{id}`, `POST /jobs/{id}/retry`, `POST /jobs/{id}/cancel` |
 | Notifications | `GET/DELETE /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/{id}`, `POST /notifications/read-all` |
@@ -89,6 +90,48 @@ Errors always use one envelope:
 {"error": {"code": "NOT_FOUND", "message": "Goal not found.", "retryable": false,
            "correlation_id": "4f1c...", "details": null}}
 ```
+
+## Learning resources and video lectures (blueprint v1.1)
+
+The v1.1 patch adds a resource subsystem. Each roadmap topic gets ranked video lectures, readings and practice,
+with the source and rights shown for each one.
+
+- **Catalogue.** `source_registry` is seeded with NPTEL, SWAYAM, NCERT ePathshala, Khan Academy, MIT OCW, OpenStax
+  and YouTube, each with its trust tier, official domains and a usage policy. `learning_resources` holds the
+  canonical records. YouTube results are added to it automatically and deduplicated by video id. Curated entries,
+  such as official course pages and textbook chapters, are added by moderators with `POST /admin/resources`.
+  Learners can read the catalogue but only the server can write it.
+- **Ranking.** Each result gets a score: 30% topic relevance, 20% source confidence, 15% level fit, 10% language,
+  10% time fit, 10% freshness and availability, and 5% learner feedback. After scoring:
+  - Off-topic and unavailable items are dropped.
+  - Each creator gets at most two slots.
+  - A non-video resource is included when one fits.
+  - Every result carries its match reason, badges and score components. Each recommendation is logged in
+    `resource_recommendation_events`, so the weights can be tuned later.
+- **No invented metadata.** Language, captions, level and duration come only from the provider. A filter never
+  matches an unknown value. Items with unknown rights are link-only.
+- **Playback.** Videos the provider allows to be embedded return an `embed_url` for the official YouTube IFrame
+  player. Everything else opens on the provider's site. Nothing is downloaded or rehosted.
+- **Progress.**
+  - The client reports only player events and positions.
+  - Watch time is credited from wall-clock time, at most 2x playback speed.
+  - The server marks a video completed at 90% watched.
+  - Progress never touches `topic_mastery` or topic status. Responses suggest a quiz, lesson recap, flashcards or
+    a note instead.
+- **Quota and fallback.**
+  - Live searches are cached for 6 hours and capped at `YOUTUBE_DAILY_SEARCH_BUDGET` per day (default 90).
+  - When the budget runs out or YouTube fails, results come from the stored catalogue. The response then has
+    `degraded: true`, the reason, and `last_refreshed_at`.
+  - The worker re-checks stale videos every hour and marks removed or private ones unavailable.
+- **Reports and moderation.**
+  - Learners can report a resource as broken, irrelevant, low quality, unsuitable, outdated or misleading.
+  - When three different learners report a problem, the item is hidden until a moderator reviews it.
+  - Moderators are users whose Supabase `app_metadata.studypilot_role` is `moderator` or `admin`. That field can
+    only be set with the service role.
+  - Moderators see the report queue without reporter identities. Every moderator action is audit-logged.
+- **Verified channels.** `YOUTUBE_VERIFIED_CHANNELS` maps YouTube channel ids to a source code, for example a
+  verified NPTEL channel id to `nptel`. Only those channels get "Official ..." badges. The default is empty, so
+  check each channel id before adding it.
 
 ## Security model
 
@@ -126,3 +169,8 @@ and expired tokens, body `user_id` rejection and prompt-injection blocking.
 - Exports produce PDF (with Noto fonts for Devanagari and Odia), Markdown, JSON and CSV. PPTX is not implemented.
 - Image uploads are read by the configured vision model, not a separate OCR engine.
 - The job queue is Postgres `FOR UPDATE SKIP LOCKED`. Redis is used only for rate limits and caches.
+- v1.1 replaced the v1.0 per-user `resources` cache table and the old `GET /resources` endpoint with the shared
+  catalogue and `/resources/search`. Migration `0002_resources` drops that table. It only held cached search
+  results.
+- Not built yet from v1.1: personal playlists, syllabus and exam mapping, study groups and a low-bandwidth mode.
+  These are P2 or P3 in the spec. Saves with a named collection cover basic playlists.

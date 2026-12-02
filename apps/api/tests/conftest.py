@@ -41,13 +41,15 @@ MIGRATIONS = Path(__file__).resolve().parent.parent / "migrations" / "sql"
 
 
 def make_token(user_id: uuid.UUID, email: str | None = None, *, exp_in: int = 3600, aud: str = "authenticated",
-               secret: str = JWT_SECRET, role: str = "authenticated") -> str:
+               secret: str = JWT_SECRET, role: str = "authenticated", app_metadata: dict | None = None) -> str:
     import jwt
 
     now = int(time.time())
-    return jwt.encode({"sub": str(user_id), "email": email or f"{user_id.hex[:8]}@example.com", "aud": aud,
-                       "role": role, "iss": f"{SUPABASE_URL}/auth/v1", "iat": now, "exp": now + exp_in},
-                      secret, algorithm="HS256")
+    claims = {"sub": str(user_id), "email": email or f"{user_id.hex[:8]}@example.com", "aud": aud,
+              "role": role, "iss": f"{SUPABASE_URL}/auth/v1", "iat": now, "exp": now + exp_in}
+    if app_metadata is not None:
+        claims["app_metadata"] = app_metadata
+    return jwt.encode(claims, secret, algorithm="HS256")
 
 
 async def _prepare_database() -> bool:
@@ -95,6 +97,10 @@ class User:
         self.id = uid
         self.client = client
         self.headers = {"Authorization": f"Bearer {make_token(uid)}"}
+
+    def as_moderator(self) -> User:
+        self.headers = {"Authorization": f"Bearer {make_token(self.id, app_metadata={'studypilot_role': 'moderator'})}"}
+        return self
 
     async def get(self, url: str, **kw):  # type: ignore[no-untyped-def]
         return await self.client.get(url, headers={**self.headers, **kw.pop("headers", {})}, **kw)
