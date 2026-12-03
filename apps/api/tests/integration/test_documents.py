@@ -160,3 +160,21 @@ async def test_roadmap_from_notes_sees_the_whole_document(make_user):
     await drain_jobs()
     job = (await u.get(f"/api/v1/jobs/{r.json()['job_id']}")).json()
     assert job["status"] == "completed", job
+
+
+async def test_nul_characters_in_extracted_text_are_dropped(make_user, monkeypatch):
+    """pypdf returns \\x00 for some fonts; Postgres rejects NUL in text, which failed a real 24-page upload."""
+    from app.services import extraction
+    from app.services.chunking import Page
+
+    real = extraction._extract_pdf
+
+    def with_nul(data: bytes):  # noqa: ANN202
+        out = real(data)
+        out.pages = [Page(p.number, p.text + "\x00 Spring Boot\x00") for p in out.pages]
+        return out
+
+    monkeypatch.setattr(extraction, "_extract_pdf", with_nul)
+    u = make_user()
+    r = await u_post_file(u, _pdf("Servlets handle HTTP requests in Java web applications. " * 5))
+    assert r[0] == "ready", r[1]
