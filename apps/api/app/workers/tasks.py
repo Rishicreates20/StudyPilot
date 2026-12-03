@@ -20,10 +20,11 @@ from app.core.database import service_session, user_session
 from app.core.errors import AIGenerationError, AppError, NotConfigured
 from app.models import Document, DocumentChunk, Export, Job
 from app.modules.common import notify
-from app.services.chunking import chunk_pages
+from app.services.chunking import Page, chunk_pages
 from app.services.extraction import (
     Extracted,
     ExtractionError,
+    clean_text,
     extract_file,
     extract_url,
     extract_youtube,
@@ -120,6 +121,7 @@ async def document_ingest(job: Job) -> dict[str, Any]:
     except AppError as exc:  # e.g. UnsafeURL / URL fetch errors
         raise JobFailure(exc.code, exc.message, retryable=exc.retryable) from exc
 
+    extracted.pages = [Page(p.number, clean_text(p.text)) for p in extracted.pages]
     full_text = "\n".join(p.text for p in extracted.pages)
     match = guard.scan(full_text)
     if match:

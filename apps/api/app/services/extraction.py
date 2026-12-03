@@ -43,6 +43,15 @@ class Extracted:
     metadata: dict = field(default_factory=dict)
 
 
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def clean_text(text: str) -> str:
+    """Drop NUL and other control characters (pypdf emits \\x00 for some fonts). Postgres text columns reject
+    NUL, so one stray byte would otherwise fail the whole source."""
+    return _CONTROL.sub("", text)
+
+
 def sniff_matches(source_type: str, head: bytes) -> bool:
     """Verify the file signature matches the declared type."""
     if source_type == "pdf":
