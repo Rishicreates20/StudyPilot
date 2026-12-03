@@ -7,12 +7,15 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import quotas
 from app.core.errors import ConflictError
 from app.core.security import CurrentUser, get_current_user, get_db
 from app.models import Job
 from app.modules.common import get_owned
 from app.schemas.misc import JobOut
 from app.workers import inline
+
+AI_JOB_TYPES = frozenset({"roadmap_generate"})  # retries spend the learner's AI allowance
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -42,6 +45,8 @@ async def retry_job(job_id: uuid.UUID, user: CurrentUser = Depends(get_current_u
     job = await get_owned(db, Job, job_id, user.id, lock=True, what="job")
     if job.status not in ("failed", "dead") or not job.retryable:
         raise ConflictError("This job can't be retried.", code="JOB_NOT_RETRYABLE")
+    if job.job_type in AI_JOB_TYPES:
+        await quotas.check_ai(user.id)
     job.status, job.attempts, job.run_after = "queued", 0, datetime.now(UTC)
     job.error_code = job.error_message = None
     job.finished_at = None

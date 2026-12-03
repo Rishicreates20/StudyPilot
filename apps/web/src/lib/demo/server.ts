@@ -220,6 +220,17 @@ on("PATCH", "/users/me", (_m, b) => {
   if (onboarding_completed) d.profile.onboarding_completed_at = now();
   return d.profile;
 });
+// The demo has no real limits; show a plausible allowance so the Profile card renders.
+on("GET", "/users/me/usage", () => {
+  const midnight = new Date();
+  midnight.setHours(24, 0, 0, 0);
+  return {
+    ai_generations: { used: 3, limit: 30, remaining: 27 },
+    video_searches: { used: 1, limit: 10, remaining: 9 },
+    ai_per_minute: 3,
+    resets_at: midnight.toISOString(),
+  };
+});
 on("DELETE", "/users/me", () => {
   resetDemo();
   return { deleted: true };

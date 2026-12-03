@@ -184,6 +184,63 @@
         ]
       }
     },
+    "/api/v1/users/me/usage": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Get My Usage",
+        "description": "Today's AI and video-search allowances, so the app can show what's left before a limit is hit.",
+        "operationId": "get_my_usage_api_v1_users_me_usage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/goals": {
       "post": {
         "tags": [
@@ -11651,7 +11708,8 @@
                 "type": "null"
               }
             ],
-            "title": "Degraded Reason"
+            "title": "Degraded Reason",
+            "description": "not_configured, provider_error, quota_exhausted (app-wide daily budget) or daily_limit (this learner used today's live video searches)"
           },
           "last_refreshed_at": {
             "anyOf": [
@@ -13836,6 +13894,82 @@
           "note"
         ],
         "title": "Usage"
+      },
+      "UsageAllowance": {
+        "properties": {
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit",
+            "description": "Daily allowance; null when unlimited"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          }
+        },
+        "type": "object",
+        "required": [
+          "used",
+          "limit",
+          "remaining"
+        ],
+        "title": "UsageAllowance"
+      },
+      "UsageOut": {
+        "properties": {
+          "ai_generations": {
+            "$ref": "#/components/schemas/UsageAllowance",
+            "description": "Roadmaps, lessons, quizzes, flashcards and tutor answers"
+          },
+          "video_searches": {
+            "$ref": "#/components/schemas/UsageAllowance",
+            "description": "Live video searches (cached results are free)"
+          },
+          "ai_per_minute": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Per Minute",
+            "description": "Per-minute AI limit; null when unlimited"
+          },
+          "resets_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Resets At",
+            "description": "When today's allowances reset (midnight in the app's time zone)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ai_generations",
+          "video_searches",
+          "ai_per_minute",
+          "resets_at"
+        ],
+        "title": "UsageOut"
       },
       "WeakConceptOut": {
         "properties": {

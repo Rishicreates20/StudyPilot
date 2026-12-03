@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getSupabase } from "@/lib/supabase";
 import { isAuthConfigured, isDemo } from "@/lib/env";
 import { resetDemo } from "@/lib/demo/server";
+import { setMonitoringUser } from "@/lib/monitoring";
 
 interface AuthState {
   /** undefined while the stored session is being read. */
@@ -62,6 +63,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => data.subscription.unsubscribe();
   }, [qc]);
+
+  const userId = session?.user?.id ?? null;
+  useEffect(() => setMonitoringUser(userId), [userId]);
 
   const value = useMemo<AuthState>(
     () => ({

@@ -6,11 +6,12 @@ from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import quotas
 from app.core.config import get_settings
 from app.core.database import service_session
 from app.core.security import CurrentUser, _provisioned, get_current_user, get_db
 from app.models import AuditLog, Document, Export, Profile
-from app.schemas.profile import ProfileOut, ProfileUpdate
+from app.schemas.profile import ProfileOut, ProfileUpdate, UsageAllowance, UsageOut
 from app.services.storage import get_storage
 
 router = APIRouter(prefix="/users", tags=["profile"])
@@ -19,6 +20,20 @@ router = APIRouter(prefix="/users", tags=["profile"])
 @router.get("/me", response_model=ProfileOut)
 async def get_me(user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> Profile:
     return (await db.execute(select(Profile).where(Profile.id == user.id))).scalar_one()
+
+
+@router.get("/me/usage", response_model=UsageOut)
+async def get_my_usage(user: CurrentUser = Depends(get_current_user)) -> UsageOut:
+    """Today's AI and video-search allowances, so the app can show what's left before a limit is hit."""
+    ai, video, resets_at = await quotas.usage_today(user.id)
+
+    def out(u: quotas.Usage) -> UsageAllowance:
+        return UsageAllowance(used=u.used, limit=u.limit or None,
+                              remaining=max(0, u.limit - u.used) if u.limit else None)
+
+    per_min = get_settings().rate_limit_ai_per_minute
+    return UsageOut(ai_generations=out(ai), video_searches=out(video), ai_per_minute=per_min or None,
+                    resets_at=resets_at)
 
 
 @router.patch("/me", response_model=ProfileOut)

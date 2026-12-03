@@ -27,7 +27,7 @@ def _video(vid: str, title: str, *, channel: str = "UCchan", seconds: int = 600,
 def fake_youtube(monkeypatch):
     state = {"videos": [], "fail": None, "calls": 0}
 
-    async def search(query, language, max_results=15):
+    async def search(query, language, max_results=15, user_id=None):
         state["calls"] += 1
         if state["fail"]:
             raise providers.ProviderUnavailable(state["fail"])

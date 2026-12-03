@@ -18,6 +18,7 @@ import { qk, useLesson, useTopic } from "@/lib/api/queries";
 import type { Language, LessonContent, LessonMode } from "@/lib/api/types";
 import { clock, duration, minutesLabel, plural } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
+import { degradedNote } from "@/lib/limits";
 
 const MODES: { value: LessonMode; label: string }[] = [
   { value: "simpler", label: "Simpler" },
@@ -309,9 +310,7 @@ function VideosSheet({ open, onClose, topicId, language }: { open: boolean; onCl
         <EmptyState icon="search" title="No videos found" description="Try another language, or save a link you like to your Vault." animated={false} />
       ) : (
         <div className="app-stack app-stack--sm">
-          {res.data.degraded ? (
-            <NoticeBanner tone="info">Showing saved results while live search is unavailable.</NoticeBanner>
-          ) : null}
+          {res.data.degraded ? <NoticeBanner tone="info">{degradedNote(res.data.degraded_reason)}</NoticeBanner> : null}
           {res.data.results.map((v) => (
             <SourceCard
               key={v.resource_id}

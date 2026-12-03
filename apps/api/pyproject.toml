@@ -23,6 +23,7 @@ dependencies = [
   "uharfbuzz>=0.39",
   "python-multipart>=0.0.9",
   "youtube-transcript-api>=0.6",
+  "sentry-sdk[fastapi]>=2.20",
 ]
 
 [project.optional-dependencies]

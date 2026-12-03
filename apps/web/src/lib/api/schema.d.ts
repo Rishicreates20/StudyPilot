@@ -28,6 +28,26 @@ export interface paths {
         patch: operations["update_me_api_v1_users_me_patch"];
         trace?: never;
     };
+    "/api/v1/users/me/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Usage
+         * @description Today's AI and video-search allowances, so the app can show what's left before a limit is hit.
+         */
+        get: operations["get_my_usage_api_v1_users_me_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/goals": {
         parameters: {
             query?: never;
@@ -2965,7 +2985,10 @@ export interface components {
              * @description True when live providers were skipped (quota, outage or not configured).
              */
             degraded: boolean;
-            /** Degraded Reason */
+            /**
+             * Degraded Reason
+             * @description not_configured, provider_error, quota_exhausted (app-wide daily budget) or daily_limit (this learner used today's live video searches)
+             */
             degraded_reason?: string | null;
             /**
              * Last Refreshed At
@@ -3747,6 +3770,36 @@ export interface components {
             /** Note */
             note: string;
         };
+        /** UsageAllowance */
+        UsageAllowance: {
+            /** Used */
+            used: number;
+            /**
+             * Limit
+             * @description Daily allowance; null when unlimited
+             */
+            limit: number | null;
+            /** Remaining */
+            remaining: number | null;
+        };
+        /** UsageOut */
+        UsageOut: {
+            /** @description Roadmaps, lessons, quizzes, flashcards and tutor answers */
+            ai_generations: components["schemas"]["UsageAllowance"];
+            /** @description Live video searches (cached results are free) */
+            video_searches: components["schemas"]["UsageAllowance"];
+            /**
+             * Ai Per Minute
+             * @description Per-minute AI limit; null when unlimited
+             */
+            ai_per_minute: number | null;
+            /**
+             * Resets At
+             * Format: date-time
+             * @description When today's allowances reset (midnight in the app's time zone)
+             */
+            resets_at: string;
+        };
         /** WeakConceptOut */
         WeakConceptOut: {
             /** Concept */
@@ -3881,6 +3934,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_my_usage_api_v1_users_me_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageOut"];
                 };
             };
             /** @description Missing or invalid session */

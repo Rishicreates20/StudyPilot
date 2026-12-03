@@ -25,6 +25,7 @@ from sqlalchemy import text, update
 from app.core.config import get_settings
 from app.core.context import new_request_id, set_request_id
 from app.core.database import dispose_engine, service_session
+from app.core.observability import capture_exception, init_sentry
 from app.models import Job
 from app.modules.resources.service import refresh_catalogue
 from app.workers.tasks import HANDLERS, JobFailure
@@ -91,6 +92,7 @@ async def run_job(job: Job) -> str:
             failure = exc
         except Exception as exc:  # noqa: BLE001 - unexpected bug: retry, then dead-letter
             log.exception("job %s (%s) crashed", job.id, job.job_type)
+            capture_exception(exc)
             failure = JobFailure("INTERNAL_ERROR", "Something went wrong while processing. We'll retry.",
                                  retryable=True)
             _ = exc
@@ -149,6 +151,7 @@ async def _slot(worker_id: str, stop: asyncio.Event) -> None:
 async def main() -> None:
     settings = get_settings()
     logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    init_sentry()
     worker_id = f"{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:6]}"
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
