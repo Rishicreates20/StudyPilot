@@ -152,3 +152,5 @@ class AttemptResultOut(BaseModel):
     weak_concepts: list[WeakConceptOut]
     mastery: MasteryUpdateOut | None
     next_step: NextStepOut | None
+    review_cards_added: int = Field(default=0, description="Missed questions now waiting in Review (deck "
+                                                            "'Missed questions'); 0 when the learner turned this off")

@@ -64,6 +64,8 @@ class Flashcard(Base):
     lapses: Mapped[int] = mapped_column(Integer, default=0)
     last_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     suspended: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Set for origin="quiz_miss": the quiz question this card was made from (one card per learner and question).
+    source_question_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
 

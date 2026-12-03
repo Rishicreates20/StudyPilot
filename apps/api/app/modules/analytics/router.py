@@ -4,7 +4,7 @@ aggregates, no placeholders); days are bucketed in the learner's own time zone."
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends
@@ -25,6 +25,7 @@ from app.models import (
     TopicMastery,
 )
 from app.modules.common import get_owned, plan_days
+from app.modules.engagement.streaks import streak_info
 from app.schemas.misc import (
     AnalyticsOverview,
     DayActivity,
@@ -35,27 +36,6 @@ from app.schemas.misc import (
 )
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
-
-_ACTIVITY_DAYS = text("""
-    select d from (
-      select (started_at at time zone :tz)::date as d from study_sessions where user_id = :uid and started_at >= :since
-      union
-      select (reviewed_at at time zone :tz)::date from flashcard_reviews where user_id = :uid and reviewed_at >= :since
-      union
-      select (submitted_at at time zone :tz)::date from quiz_attempts
-        where user_id = :uid and status = 'submitted' and submitted_at >= :since
-    ) x order by d desc
-""")
-
-
-def _streak(days: set[date], today: date) -> int:
-    cur = today if today in days else today - timedelta(days=1)
-    n = 0
-    while cur in days:
-        n += 1
-        cur -= timedelta(days=1)
-    return n
-
 
 async def _distribution(db: AsyncSession, user_id: uuid.UUID, roadmap_ids: list[uuid.UUID]
                         ) -> tuple[MasteryDistribution, list[tuple[RoadmapTopic, TopicMastery | None]]]:
@@ -87,8 +67,8 @@ async def overview(user: CurrentUser = Depends(get_current_user),
         select (started_at at time zone :tz)::date as d, coalesce(sum(duration_seconds), 0)
         from study_sessions where user_id = :uid and started_at >= :since group by 1
     """), {"tz": profile.timezone, "uid": user.id, "since": week_start_local})).all())
-    activity = set((await db.execute(_ACTIVITY_DAYS, {
-        "tz": profile.timezone, "uid": user.id, "since": now - timedelta(days=400)})).scalars().all())
+    streak = await streak_info(db, user.id, profile.timezone, today, now)
+    activity = streak.active_days
     week = [DayActivity(date=d, minutes=int(per_day.get(d, 0)) // 60, active=d in activity)
             for d in (today - timedelta(days=i) for i in range(6, -1, -1))]
 
@@ -135,7 +115,9 @@ async def overview(user: CurrentUser = Depends(get_current_user),
         study_minutes_today=week[-1].minutes,
         study_minutes_7d=sum(d.minutes for d in week),
         daily_goal_minutes=profile.daily_minutes,
-        streak_days=_streak(activity, today),
+        streak_days=streak.current,
+        best_streak_days=streak.best,
+        studied_today=streak.studied_today,
         week=week,
         lessons_completed=sum(1 for t, _ in topic_rows if t.status == "completed"),
         topics_total=len(topic_rows),

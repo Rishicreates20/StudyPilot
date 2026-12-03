@@ -32,6 +32,7 @@ from app.models import (
     Roadmap,
     RoadmapTopic,
 )
+from app.modules.engagement.review import add_missed_questions, wants_review_cards
 from app.modules.mastery.service import plan_next_step, recompute_topic_mastery
 from app.modules.rag.service import hits_context, retrieve
 from app.schemas.assessments import (
@@ -239,6 +240,7 @@ async def submit_attempt(db: AsyncSession, user_id: uuid.UUID, assessment: Asses
     awarded = possible = Decimal(0)
     missed: Counter[str] = Counter()
     total_tags: Counter[str] = Counter()
+    missed_questions: list[tuple[Question, dict, str]] = []
     rows = []
     for q in questions:
         k = keys[q.id]
@@ -265,6 +267,8 @@ async def submit_attempt(db: AsyncSession, user_id: uuid.UUID, assessment: Asses
             total_tags[tag] += 1
             if not correct:
                 missed[tag] += 1
+        if not correct:
+            missed_questions.append((q, k.answer_key, k.explanation))
         rows.append(AnswerResponse(attempt_id=attempt.id, question_id=q.id, user_id=user_id,
                                    response={"answer": resp, "grading": grading} if resp else {"answer": None},
                                    is_correct=correct, score_awarded=got, feedback=feedback))
@@ -287,6 +291,10 @@ async def submit_attempt(db: AsyncSession, user_id: uuid.UUID, assessment: Asses
                         "correct_count": sum(r.is_correct for r in results)}
     await db.flush()
 
+    review_cards = 0
+    if missed_questions and await wants_review_cards(db, user_id):
+        review_cards = await add_missed_questions(db, user_id, assessment, missed_questions, now)
+
     mastery_out = None
     next_step = None
     if assessment.topic_id:
@@ -304,7 +312,7 @@ async def submit_attempt(db: AsyncSession, user_id: uuid.UUID, assessment: Asses
         points_awarded=float(awarded), points_possible=float(possible),
         correct_count=sum(r.is_correct for r in results), question_count=len(questions),
         started_at=attempt.started_at, submitted_at=now, results=results, weak_concepts=weak,
-        mastery=mastery_out, next_step=next_step,
+        mastery=mastery_out, next_step=next_step, review_cards_added=review_cards,
     )
 
 

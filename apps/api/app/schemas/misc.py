@@ -99,6 +99,8 @@ class AnalyticsOverview(Output):
     study_minutes_7d: int
     daily_goal_minutes: int
     streak_days: int
+    best_streak_days: int = 0
+    studied_today: bool = False
     week: list[DayActivity]
     lessons_completed: int
     topics_total: int

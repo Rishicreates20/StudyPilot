@@ -25,6 +25,7 @@ class StudyPreferences(BaseModel):
     show_streak: bool = True
     auto_play_next_lesson: bool = False
     use_my_documents_in_lessons: bool = True
+    review_missed_questions: bool = True
     reminders: ReminderSettings = Field(default_factory=ReminderSettings)
 
 

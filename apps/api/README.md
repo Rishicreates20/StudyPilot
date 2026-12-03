@@ -133,6 +133,40 @@ Set the function's max duration as high as the plan allows (Settings > Functions
 can take 20 to 60 seconds. Check `/readyz` after deploying. It reports the database, Redis and embedding
 dimensions.
 
+## Streaks, reminders, missed-question review and share cards
+
+- **Streaks.** A day counts when the learner logs a study session, reviews a card or submits a quiz, in their own
+  time zone. `GET /analytics/overview` returns `streak_days`, `best_streak_days` and `studied_today`. Today's
+  missing activity doesn't break the streak until the day is over.
+- **Missed-question review.** Each question answered wrong becomes a card in the "Missed questions" deck
+  (`origin: quiz_miss`), scheduled by the same FSRS / SM-2 scheduler as every other card. Missing it again brings
+  the existing card back to the front instead of adding a duplicate. The submit response has `review_cards_added`.
+  Learners can turn it off with `preferences.review_missed_questions`.
+- **Daily reminders.** `.github/workflows/reminders.yml` calls `POST /api/v1/cron/reminders` every hour with
+  `Authorization: Bearer $CRON_SECRET`. Each learner gets at most one reminder per local day, after the time they
+  picked and on the days they picked, and none if they already studied that day. The reminder is always an in-app
+  notification, plus an email when an email provider is set. Emails have a signed one-click unsubscribe link.
+- **Share cards.** `POST /share-links {goal_id}` gives a random link to a public, read-only progress card at
+  `PUBLIC_WEB_BASE_URL/s/<token>`, served by `GET /public/share/{token}` (no sign-in, rate-limited per IP).
+  The card shows the first name (optional), goal, progress, streak and mastery, and never an email or answers.
+  `DELETE /share-links/{id}` turns it off.
+
+**Set up reminders (free).**
+
+1. Make a long random secret, e.g. `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+2. Add it as `CRON_SECRET` (sensitive) on the Vercel API project, and as the `CRON_SECRET` repository secret on
+   GitHub (Settings > Secrets and variables > Actions). Optionally set the repository variable
+   `STUDYPILOT_API_URL` if the API isn't at `https://studypilot-api-phi.vercel.app`.
+3. Set `PUBLIC_WEB_BASE_URL` on the API project to the web app's URL.
+4. Pick an email provider, or skip this for in-app reminders only:
+   - **Resend** (100 emails a day free): `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, and `EMAIL_FROM` on a domain
+     you've verified in Resend. Without a verified domain, Resend only delivers to your own address.
+   - **Gmail SMTP** (no domain needed, about 500 a day): turn on 2-step verification, create an app password,
+     then `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USERNAME=<address>`,
+     `SMTP_PASSWORD=<app password>`, `EMAIL_FROM="StudyPilot <address>"`.
+
+GitHub pauses scheduled workflows in a repository with no activity for 60 days; any push turns them back on.
+
 ## Learning resources and video lectures (blueprint v1.1)
 
 The v1.1 patch adds a resource subsystem. Each roadmap topic gets ranked video lectures, readings and practice,

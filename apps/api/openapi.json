@@ -1807,7 +1807,7 @@
           "documents"
         ],
         "summary": "Create Text",
-        "description": "Pasted notes (\"Paste your class notes here…\").",
+        "description": "Pasted notes (\"Paste your class notes here\u2026\").",
         "operationId": "create_text_api_v1_documents_text_post",
         "requestBody": {
           "content": {
@@ -6528,6 +6528,343 @@
         }
       }
     },
+    "/api/v1/cron/reminders": {
+      "post": {
+        "tags": [
+          "engagement"
+        ],
+        "summary": "Send due study reminders (scheduler only)",
+        "description": "Called hourly by a scheduler with `Authorization: Bearer $CRON_SECRET`. Idempotent: each learner gets at\nmost one reminder per local day however often this runs.",
+        "operationId": "cron_reminders_api_v1_cron_reminders_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CronRunOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/share-links": {
+      "post": {
+        "tags": [
+          "engagement"
+        ],
+        "summary": "Create Share Link",
+        "description": "Returns the goal's existing active link (updating show_name) or creates one.",
+        "operationId": "create_share_link_api_v1_share_links_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareLinkCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareLinkOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "engagement"
+        ],
+        "summary": "List Share Links",
+        "operationId": "list_share_links_api_v1_share_links_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "goal_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Goal Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShareLinkOut"
+                  },
+                  "title": "Response List Share Links Api V1 Share Links Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/share-links/{link_id}": {
+      "delete": {
+        "tags": [
+          "engagement"
+        ],
+        "summary": "Revoke Share Link",
+        "operationId": "revoke_share_link_api_v1_share_links__link_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Link Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/share/{token}": {
+      "get": {
+        "tags": [
+          "engagement"
+        ],
+        "summary": "A public progress card (no sign-in)",
+        "operationId": "public_share_card_api_v1_public_share__token__get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareCardOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "tags": [
@@ -6660,6 +6997,16 @@
           "streak_days": {
             "type": "integer",
             "title": "Streak Days"
+          },
+          "best_streak_days": {
+            "type": "integer",
+            "title": "Best Streak Days",
+            "default": 0
+          },
+          "studied_today": {
+            "type": "boolean",
+            "title": "Studied Today",
+            "default": false
           },
           "week": {
             "items": {
@@ -7222,6 +7569,12 @@
                 "type": "null"
               }
             ]
+          },
+          "review_cards_added": {
+            "type": "integer",
+            "title": "Review Cards Added",
+            "description": "Missed questions now waiting in Review (deck 'Missed questions'); 0 when the learner turned this off",
+            "default": 0
           }
         },
         "type": "object",
@@ -7418,6 +7771,39 @@
           "snippet"
         ],
         "title": "CitationOut"
+      },
+      "CronRunOut": {
+        "properties": {
+          "considered": {
+            "type": "integer",
+            "title": "Considered"
+          },
+          "sent_email": {
+            "type": "integer",
+            "title": "Sent Email"
+          },
+          "sent_in_app": {
+            "type": "integer",
+            "title": "Sent In App"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "considered",
+          "sent_email",
+          "sent_in_app",
+          "skipped",
+          "failed"
+        ],
+        "title": "CronRunOut"
       },
       "CuratedResourceIn": {
         "properties": {
@@ -12231,6 +12617,177 @@
         ],
         "title": "SaveResponse"
       },
+      "ShareCardOut": {
+        "properties": {
+          "learner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Learner Name"
+          },
+          "goal_title": {
+            "type": "string",
+            "title": "Goal Title"
+          },
+          "progress_percent": {
+            "type": "integer",
+            "title": "Progress Percent"
+          },
+          "topics_completed": {
+            "type": "integer",
+            "title": "Topics Completed"
+          },
+          "topics_total": {
+            "type": "integer",
+            "title": "Topics Total"
+          },
+          "minutes_studied": {
+            "type": "integer",
+            "title": "Minutes Studied"
+          },
+          "streak_days": {
+            "type": "integer",
+            "title": "Streak Days"
+          },
+          "best_streak_days": {
+            "type": "integer",
+            "title": "Best Streak Days"
+          },
+          "mastery": {
+            "$ref": "#/components/schemas/MasteryDistribution"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/ShareModule"
+            },
+            "type": "array",
+            "title": "Modules"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "learner_name",
+          "goal_title",
+          "progress_percent",
+          "topics_completed",
+          "topics_total",
+          "minutes_studied",
+          "streak_days",
+          "best_streak_days",
+          "mastery",
+          "modules",
+          "started_at",
+          "updated_at"
+        ],
+        "title": "ShareCardOut",
+        "description": "What anyone with the link can see. Deliberately small: no email, no quiz answers, no notes."
+      },
+      "ShareLinkCreate": {
+        "properties": {
+          "goal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Goal Id"
+          },
+          "show_name": {
+            "type": "boolean",
+            "title": "Show Name",
+            "description": "Show the learner's first name on the card",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "goal_id"
+        ],
+        "title": "ShareLinkCreate"
+      },
+      "ShareLinkOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "goal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Goal Id"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "show_name": {
+            "type": "boolean",
+            "title": "Show Name"
+          },
+          "view_count": {
+            "type": "integer",
+            "title": "View Count"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "Public page for this card on the web app"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "goal_id",
+          "token",
+          "show_name",
+          "view_count",
+          "created_at",
+          "url"
+        ],
+        "title": "ShareLinkOut"
+      },
+      "ShareModule": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "topics_total": {
+            "type": "integer",
+            "title": "Topics Total"
+          },
+          "topics_completed": {
+            "type": "integer",
+            "title": "Topics Completed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "topics_total",
+          "topics_completed"
+        ],
+        "title": "ShareModule"
+      },
       "SignedUploadOut": {
         "properties": {
           "url": {
@@ -12553,6 +13110,11 @@
           "use_my_documents_in_lessons": {
             "type": "boolean",
             "title": "Use My Documents In Lessons",
+            "default": true
+          },
+          "review_missed_questions": {
+            "type": "boolean",
+            "title": "Review Missed Questions",
             "default": true
           },
           "reminders": {
