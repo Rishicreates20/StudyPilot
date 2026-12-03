@@ -85,8 +85,8 @@ def _extract_pdf(data: bytes) -> Extracted:
         raise ExtractionError("PDF_UNREADABLE", "We couldn't read this PDF. It may be damaged.") from exc
     total = len(pages)
     if total and empty == total:
-        raise ExtractionError("NO_TEXT_FOUND", "This PDF has no selectable text (it may be scanned). "
-                                               "Upload page photos instead so we can read them.")
+        # Scanned notes: extract_file hands these to the vision model (see _ocr_pdf).
+        return Extracted([], page_count=total, metadata={"scanned": True})
     return Extracted([p for p in pages if p.text], page_count=total, partial=empty > 0,
                      metadata={"pages_without_text": empty})
 
@@ -119,9 +119,58 @@ def _extract_text(data: bytes) -> Extracted:
     return Extracted([Page(None, text)])
 
 
+_PAGE_MARK = re.compile(r"^=+\s*Page\s+(\d+)\s*=+\s*$", re.IGNORECASE | re.MULTILINE)
+NO_PDF_TEXT = ("This PDF has no selectable text (it may be scanned). Upload page photos instead so we can read them.")
+
+
+def split_ocr_pages(text: str) -> list[Page]:
+    """Split vision-model output on '=== Page N ===' markers; text without markers is one page."""
+    marks = list(_PAGE_MARK.finditer(text))
+    if not marks:
+        return [Page(1, text.strip())] if text.strip() else []
+    pages = []
+    for i, m in enumerate(marks):
+        body = text[m.end(): marks[i + 1].start() if i + 1 < len(marks) else len(text)].strip()
+        if body:
+            pages.append(Page(int(m.group(1)), body))
+    return pages
+
+
+async def _ocr_pdf(data: bytes, page_count: int | None) -> Extracted:
+    """Read a scanned PDF with the configured vision model. Only text-less PDFs get here, so normal typed PDFs
+    never spend AI credits. Capped by size and page count to keep the call inside the request budget."""
+    from app.ai.provider import PDF_OCR_PROMPT, ProviderError, get_llm
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    if not settings.scanned_pdf_ocr_enabled:
+        raise ExtractionError("NO_TEXT_FOUND", NO_PDF_TEXT)
+    if len(data) > settings.scanned_pdf_ocr_max_bytes or (page_count or 0) > settings.scanned_pdf_ocr_max_pages:
+        raise ExtractionError(
+            "SCAN_TOO_LARGE",
+            f"This PDF is scanned, and we can read scanned PDFs up to {settings.scanned_pdf_ocr_max_pages} pages "
+            f"and {settings.scanned_pdf_ocr_max_bytes // (1024 * 1024)} MB. Split it into smaller parts, or "
+            "export it with selectable text.")
+    try:
+        res = await get_llm().extract_image_text(data, "application/pdf", settings.ai_text_model,
+                                                 prompt=PDF_OCR_PROMPT)
+    except ProviderError as exc:
+        if exc.code == "OCR_UNSUPPORTED":
+            raise ExtractionError("NO_TEXT_FOUND", NO_PDF_TEXT) from exc
+        raise ExtractionError("OCR_FAILED", "We couldn't read the text in this scanned PDF.",
+                              retryable=exc.retryable) from exc
+    pages = split_ocr_pages(res.text)
+    if sum(len(p.text) for p in pages) < 20:
+        raise ExtractionError("NO_TEXT_FOUND", "We couldn't find readable text in this scanned PDF.")
+    return Extracted(pages, page_count=page_count, metadata={"ocr": res.provider, "scanned": True})
+
+
 async def extract_file(source_type: str, data: bytes, mime_type: str) -> Extracted:
     if source_type == "pdf":
-        return await asyncio.to_thread(_extract_pdf, data)
+        extracted = await asyncio.to_thread(_extract_pdf, data)
+        if extracted.metadata.get("scanned"):
+            return await _ocr_pdf(data, extracted.page_count)
+        return extracted
     if source_type == "docx":
         return await asyncio.to_thread(_extract_docx, data)
     if source_type in ("text", "markdown"):

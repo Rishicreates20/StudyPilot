@@ -203,6 +203,31 @@ async def edit_roadmap(db: AsyncSession, user_id: uuid.UUID, roadmap: Roadmap, b
     )
 
 
+NOTES_CHAR_BUDGET = 16000  # what the roadmap prompt sees from the learner's notes, across all selected sources
+NOTES_SAMPLE_CHUNKS = 24
+
+
+async def notes_digest(db: AsyncSession, doc: Document, budget: int) -> str:
+    """A compact view of a whole source for planning: chunks sampled evenly from start to end (so a 200-page PDF
+    shapes the plan by all its chapters, not just the first few pages), each trimmed to share the budget."""
+    rows = (await db.execute(
+        select(DocumentChunk.chunk_index, DocumentChunk.page_number, DocumentChunk.section, DocumentChunk.content)
+        .where(DocumentChunk.document_id == doc.id).order_by(DocumentChunk.chunk_index)
+    )).all()
+    if not rows:
+        return ""
+    if len(rows) > NOTES_SAMPLE_CHUNKS:
+        last, k = len(rows) - 1, NOTES_SAMPLE_CHUNKS - 1
+        rows = [rows[round(i * last / k)] for i in range(NOTES_SAMPLE_CHUNKS)]  # first and last always included
+    per = max(300, budget // len(rows))
+    out = []
+    for r in rows:
+        head = " · ".join(x for x in (f"p.{r.page_number}" if r.page_number else None, r.section) if x)
+        text = r.content.strip()
+        out.append((f"[{head}] " if head else "") + (text if len(text) <= per else text[:per].rsplit(" ", 1)[0] + " …"))
+    return "\n\n".join(out)[:budget]
+
+
 async def generate_for_goal(db: AsyncSession, *, user_id: uuid.UUID, goal_id: uuid.UUID,
                             instructions: str | None, document_ids: list[uuid.UUID]) -> Roadmap:
     """Runs inside the worker with a user-scoped (RLS) session."""
@@ -232,12 +257,9 @@ async def generate_for_goal(db: AsyncSession, *, user_id: uuid.UUID, goal_id: uu
         ))).scalars().all()
         if len(docs) != len(set(document_ids)):
             raise NotFoundError("One of the selected documents is missing or still processing.")
+        budget = max(4000, NOTES_CHAR_BUDGET // len(docs))
         for d in docs:
-            chunks = (await db.execute(
-                select(DocumentChunk.content).where(DocumentChunk.document_id == d.id)
-                .order_by(DocumentChunk.chunk_index).limit(12)
-            )).scalars().all()
-            parts.append(untrusted_block("syllabus_or_notes", "\n\n".join(chunks)[:12000], title=d.title))
+            parts.append(untrusted_block("syllabus_or_notes", await notes_digest(db, d, budget), title=d.title))
     prompt = ROADMAP_V1.render(context="\n".join(parts), language=goal.preferred_language)
     gen = await generate_structured(prompt, RoadmapDraft, user_id=user_id,
                                     context={"title": goal.title, "daily_minutes": goal.daily_minutes})

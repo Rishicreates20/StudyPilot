@@ -9,6 +9,7 @@ import { api, unwrap } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
 import { qk } from "@/lib/api/queries";
 import { ACCEPT, MAX_UPLOAD_MB } from "./sources";
+import { uploadSource } from "./upload";
 
 type Kind = "notes" | "link" | "assignment";
 
@@ -40,19 +41,7 @@ export function AddSourceSheet({ open, onClose, initialKind = "notes" }: { open:
         return unwrap(api.POST("/api/v1/documents/link", { body: { url: url.trim(), title: title.trim() || null } }));
       }
       const docKind = kind === "assignment" ? "assignment" : "note";
-      if (file) {
-        const fd = new FormData();
-        fd.append("file", file);
-        fd.append("kind", docKind);
-        if (title.trim()) fd.append("title", title.trim());
-        if (due) fd.append("due_date", due);
-        return unwrap(
-          api.POST("/api/v1/documents/file", {
-            body: {} as never,
-            bodySerializer: () => fd,
-          }),
-        );
-      }
+      if (file) return uploadSource(file, { kind: docKind, title: title.trim(), dueDate: due });
       return unwrap(api.POST("/api/v1/documents/text", { body: { title: title.trim(), text, kind: docKind, due_date: due || null } }));
     },
     onSuccess: () => {

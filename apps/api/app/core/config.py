@@ -94,6 +94,11 @@ class Settings(BaseSettings):
 
     # --- documents ---
     max_upload_bytes: int = 25 * 1024 * 1024
+    # Scanned (image-only) PDFs are read by the vision model; typed PDFs are parsed locally for free.
+    scanned_pdf_ocr_enabled: bool = True
+    scanned_pdf_ocr_max_pages: int = 20
+    ocr_timeout_seconds: float = 120.0
+    scanned_pdf_ocr_max_bytes: int = 15 * 1024 * 1024
     max_documents_per_user: int = 200
     chunk_max_tokens: int = 512
     chunk_overlap_tokens: int = 64
