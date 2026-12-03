@@ -89,7 +89,6 @@ Tailwind 4 runs through PostCSS (`src/app/globals.css`) without preflight, so it
 class won't compile. Dark mode follows `data-theme` on `<html>`, set before first paint by the inline script in
 `src/app/layout.tsx` (`THEME_BOOT_SCRIPT`).
 
-The display font **Moubaru Bold** is a demo font under the 1001Fonts Free For Personal Use licence and may not be
-redistributed, so it is **not committed** (this repo is public): it's gitignored at `public/fonts/Moubaru-Bold.ttf`.
-Copy it there from the design-system zip to see it locally; everywhere else headings fall back to Noto Sans. Get a
-commercial licence from its author before shipping it or before StudyPilot earns money.
+The display font **Moubaru Bold** (`public/fonts/Moubaru-Bold.ttf`) is a demo font under the 1001Fonts Free For
+Personal Use licence (`public/fonts/MOUBARU-EULA.txt`). Get a commercial licence from its author, or switch to another
+display font, before StudyPilot earns money. Without the file, headings fall back to Noto Sans.

@@ -5,7 +5,3 @@ out/
 .env
 next-env.d.ts
 *.tsbuildinfo
-
-# Moubaru is a personal-use demo font that may not be redistributed; this repo is public, so it stays local only.
-# Headings fall back to Noto Sans where the file is missing (see --font-display in tokens.css).
-public/fonts/Moubaru-Bold.ttf
