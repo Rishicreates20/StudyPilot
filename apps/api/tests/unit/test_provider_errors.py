@@ -29,3 +29,48 @@ def test_openai_error_keeps_status_and_redacts_bearer():
     assert "HTTP 429" in str(err) and "sk-SECRET" not in str(err)
     assert err.status == 429 and err.retryable is True
     assert len(str(_wrap_openai(type("E", (Exception,), {"message": "x" * 5000})()))) < 400
+
+
+class _Flaky:
+    name = "flaky"
+
+    def __init__(self, err):
+        self.err, self.calls = err, 0
+
+    async def complete_json(self, req):
+        self.calls += 1
+        raise self.err
+
+
+def _req():
+    from app.ai.provider import LLMRequest
+    return LLMRequest(system="s", user="u", model="m", schema_name="x", max_output_tokens=10, temperature=0,
+                      context={})
+
+
+async def test_timeouts_are_not_retried_but_overload_is():
+    import time
+
+    import pytest
+
+    from app.ai.provider import ProviderError
+    from app.ai.validators import _call_with_retry
+
+    timeout = _Flaky(ProviderError("504", retryable=True, status=504, timed_out=True))
+    with pytest.raises(ProviderError):
+        await _call_with_retry(timeout, _req())
+    assert timeout.calls == 1
+    busy = _Flaky(ProviderError("503", retryable=True, status=503))
+    with pytest.raises(ProviderError):
+        await _call_with_retry(busy, _req())
+    assert busy.calls == 3
+    late = _Flaky(ProviderError("503", retryable=True, status=503))
+    with pytest.raises(ProviderError):
+        await _call_with_retry(late, _req(), deadline=time.monotonic())
+    assert late.calls == 1
+
+
+def test_gemini_504_is_flagged_as_timeout():
+    class E(Exception):
+        code, message = 504, "Deadline Exceeded"
+    assert _wrap_gemini(E()).timed_out and not _wrap_gemini(FakeGeminiClientError()).timed_out

@@ -68,12 +68,13 @@ class Settings(BaseSettings):
     # --- AI ---
     ai_provider: Literal["gemini", "openai", "fake"] = "gemini"
     ai_fallback_provider: Literal["gemini", "openai", "fake", ""] = ""
-    ai_text_model: str = "gemini-3.8-flash"
+    ai_text_model: str = "gemini-3.5-flash-lite"  # fast on free AI Studio keys; heavier models time out
     ai_fallback_text_model: str = ""
     ai_embedding_provider: Literal["gemini", "openai", "fake", ""] = ""  # defaults to ai_provider
     ai_embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 1536  # must match document_chunks.embedding vector(N)
     ai_request_timeout_seconds: float = 60.0
+    ai_retry_budget_seconds: float = 90.0  # no retry starts after this; timeouts are never retried
     ai_max_output_tokens: int = 8192
     ai_max_repair_attempts: int = 2
     gemini_api_key: SecretStr = SecretStr("")
