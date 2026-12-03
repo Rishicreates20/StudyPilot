@@ -90,7 +90,7 @@ async def generate_structured(
             except ProviderError as exc:
                 last_error = exc
                 await _record(user_id, prompt, provider.name, model, None, None, latency, False, repairs, exc.code)
-                log.warning("provider %s failed for %s: %s", provider.name, prompt.version_tag, exc)
+                log.warning("provider %s (model %s) failed for %s: %s", provider.name, model, prompt.version_tag, exc)
                 break  # try fallback provider
             tokens_in += res.input_tokens or 0
             tokens_out += res.output_tokens or 0

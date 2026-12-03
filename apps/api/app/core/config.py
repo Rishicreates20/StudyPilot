@@ -68,7 +68,7 @@ class Settings(BaseSettings):
     # --- AI ---
     ai_provider: Literal["gemini", "openai", "fake"] = "gemini"
     ai_fallback_provider: Literal["gemini", "openai", "fake", ""] = ""
-    ai_text_model: str = "gemini-2.5-flash"
+    ai_text_model: str = "gemini-3.8-flash"
     ai_fallback_text_model: str = ""
     ai_embedding_provider: Literal["gemini", "openai", "fake", ""] = ""  # defaults to ai_provider
     ai_embedding_model: str = "gemini-embedding-001"
