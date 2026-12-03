@@ -61,6 +61,16 @@ src/
 - **AI writes** (lessons, quizzes, quiz submission) send an `Idempotency-Key`, so a double tap doesn't create two.
 - **Errors** are read from the API's error envelope and shown as the API's message.
 
+## Limits and error tracking
+
+The API caps AI generations and live video searches per learner (see `apps/api/README.md`). The app shows what's
+left today on the Profile screen, shows a used-up daily allowance as a calm notice with no retry button, never
+auto-retries a 429, and explains when video results come from the saved catalogue.
+
+Error tracking is off until `NEXT_PUBLIC_SENTRY_DSN` is set (never in the demo build). The Sentry SDK is then loaded
+lazily, and reports crashes, app bugs and API 5xx errors with the learner's id only: no email, tokens or request
+bodies. Source maps are not uploaded, so stack traces show minified names.
+
 ## Design system and fonts
 
 `design-system-src/` is the StudyPilot design-system package. `scripts/sync-design-system.mjs` turns its

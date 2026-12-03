@@ -161,7 +161,9 @@ with the source and rights shown for each one.
   - Progress never touches `topic_mastery` or topic status. Responses suggest a quiz, lesson recap, flashcards or
     a note instead.
 - **Quota and fallback.**
-  - Live searches are cached for 6 hours and capped at `YOUTUBE_DAILY_SEARCH_BUDGET` per day (default 90).
+  - Live searches are cached for 6 hours and capped at `YOUTUBE_DAILY_SEARCH_BUDGET` per day for the whole app (default 90)
+    and `VIDEO_SEARCH_DAILY_LIMIT_PER_USER` per learner (default 10). Past either cap the catalogue is served with
+    `degraded_reason` `quota_exhausted` or `daily_limit`.
   - When the budget runs out or YouTube fails, results come from the stored catalogue. The response then has
     `degraded: true`, the reason, and `last_refreshed_at`.
   - The worker re-checks stale videos every hour and marks removed or private ones unavailable.
@@ -185,6 +187,27 @@ with the source and rights shown for each one.
   Videos from these channels get the source's trust level and an "Official ..." badge. Other YouTube videos still
   appear, ranked as community content. To change the list, set `YOUTUBE_VERIFIED_CHANNELS` (JSON that maps a
   channel id to a source code).
+
+## Usage limits and error tracking
+
+Gemini's free tier and the YouTube Data API allow very little, so one learner must not be able to use it all up.
+
+| Limit | Env var | Default | When hit |
+| --- | --- | --- | --- |
+| AI generations per learner per minute | `RATE_LIMIT_AI_PER_MINUTE` | 3 | 429 `RATE_LIMITED`, `Retry-After` in seconds |
+| AI generations per learner per day | `AI_DAILY_LIMIT_PER_USER` | 30 | 429 `AI_DAILY_LIMIT`, not retryable, `Retry-After` until midnight |
+| AI generations per day, whole app | `AI_DAILY_LIMIT_GLOBAL` | off | 429 `AI_CAPACITY_REACHED` |
+| Live video searches per learner per day | `VIDEO_SEARCH_DAILY_LIMIT_PER_USER` | 10 | saved catalogue served, `degraded_reason: daily_limit` |
+| Live video searches per day, whole app | `YOUTUBE_DAILY_SEARCH_BUDGET` | 90 | saved catalogue served, `degraded_reason: quota_exhausted` |
+
+AI generations are `POST /roadmaps/generate`, `/lessons/generate`, `/assessments/generate`, `/flashcards/generate`,
+`/ai/ask`, and retrying a failed roadmap job. Days end at midnight in `USAGE_DAY_TIMEZONE` (default `Asia/Kolkata`).
+The counters live in Postgres (`usage_counters`, migration 0003) because serverless instances share no memory; if
+that table can't be reached the request is allowed and the error is reported. `GET /users/me/usage` returns what's
+left today, which the web app shows on the Profile screen.
+
+Error tracking uses Sentry and is off until `SENTRY_DSN` is set. Unhandled errors, 5xx app errors and crashed jobs are
+reported with the learner's id only: auth headers, cookies, request bodies and emails are stripped.
 
 ## Security model
 

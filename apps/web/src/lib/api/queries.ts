@@ -30,12 +30,17 @@ export const qk = {
   exports: ["exports"] as const,
   job: (id: string) => ["job", id] as const,
   resources: (topicId: string, lang: string) => ["resources", topicId, lang] as const,
+  usage: ["usage"] as const,
 };
 
 type Opts<T> = Omit<UseQueryOptions<T>, "queryKey" | "queryFn">;
 
 export const useMe = (o?: Opts<Awaited<ReturnType<typeof fetchMe>>>) => useQuery({ queryKey: qk.me, queryFn: fetchMe, ...o });
 export const fetchMe = () => unwrap(api.GET("/api/v1/users/me"));
+
+/** Today's AI and live video-search allowances (used, limit, remaining) and when they reset. */
+export const useUsage = (enabled = true) =>
+  useQuery({ queryKey: qk.usage, enabled, staleTime: 15_000, queryFn: () => unwrap(api.GET("/api/v1/users/me/usage")) });
 
 export const useGoals = (status?: "active" | "paused" | "archived" | "completed") =>
   useQuery({

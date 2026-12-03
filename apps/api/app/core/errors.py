@@ -28,6 +28,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.context import get_request_id
+from app.core.observability import capture_exception, capture_message
 
 log = logging.getLogger("studypilot.errors")
 
@@ -93,6 +94,15 @@ class RateLimited(AppError):
     code = "RATE_LIMITED"
     message = "Too many requests. Wait a moment and try again."
     retryable = True
+
+
+class DailyLimitReached(AppError):
+    """A per-learner (or app-wide) daily allowance is used up. Not retryable until `Retry-After`."""
+
+    status_code = 429
+    code = "DAILY_LIMIT_REACHED"
+    message = "You've reached today's limit for this. It resets at midnight."
+    retryable = False
 
 
 class QuotaExceeded(AppError):
@@ -176,6 +186,7 @@ def install_error_handlers(app: FastAPI) -> None:
     async def _app_error(_: Request, exc: AppError) -> JSONResponse:
         if exc.status_code >= 500:
             log.warning("app error %s: %s", exc.code, exc.message)
+            capture_message(f"{exc.code}: {exc.message}", level="warning", error_code=exc.code)
         return error_response(
             exc.status_code, exc.code, exc.message, exc.details, exc.retryable, headers=exc.headers
         )
@@ -197,6 +208,7 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def _unhandled(_: Request, exc: Exception) -> JSONResponse:
         log.exception("unhandled error", exc_info=exc)
+        capture_exception(exc)
         return error_response(
             500, "INTERNAL_ERROR", "Something went wrong on our side. Try again.", retryable=True
         )

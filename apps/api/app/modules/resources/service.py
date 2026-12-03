@@ -195,9 +195,11 @@ def _wants_video(filters: ranking.Filters) -> bool:
         (not filters.source_categories or "community" in filters.source_categories)
 
 
+Gathered = tuple[list[tuple[ranking.Candidate, LearningResource, SourceRegistry]], str | None]
+
+
 async def gather(db: AsyncSession, *, query: str, ctx: ranking.Context, filters: ranking.Filters,
-                 topic: RoadmapTopic | None) -> tuple[list[tuple[ranking.Candidate, LearningResource,
-                                                                 SourceRegistry]], str | None]:
+                 topic: RoadmapTopic | None, user_id: uuid.UUID | None = None) -> Gathered:
     """Collect candidates from the curated catalogue, previous topic mappings and a live YouTube search.
     Returns (candidates, degraded_reason)."""
     provider_rank: dict[uuid.UUID, int] = {}
@@ -210,7 +212,7 @@ async def gather(db: AsyncSession, *, query: str, ctx: ranking.Context, filters:
                 only = next(iter(filters.languages))
                 lang = only if only in ranking.LANGUAGE_NAMES else lang
             try:
-                hits = await providers.youtube_search(query, lang)
+                hits = await providers.youtube_search(query, lang, user_id=user_id)
                 ids = await providers.upsert_catalogue(db, yt.id, [h.row for h in hits])
                 provider_rank = {ids[h.row["external_id"]]: h.rank for h in hits if h.row["external_id"] in ids}
             except providers.ProviderUnavailable as exc:
@@ -228,7 +230,7 @@ async def gather(db: AsyncSession, *, query: str, ctx: ranking.Context, filters:
 
 async def recommend(db: AsyncSession, *, user_id: uuid.UUID, query: str, ctx: ranking.Context,
                     filters: ranking.Filters, topic: RoadmapTopic | None, limit: int) -> RecommendationResponse:
-    cands, degraded = await gather(db, query=query, ctx=ctx, filters=filters, topic=topic)
+    cands, degraded = await gather(db, query=query, ctx=ctx, filters=filters, topic=topic, user_id=user_id)
     by_id = {c.id: (r, s) for c, r, s in cands}
     picked = ranking.rank([c for c, _, _ in cands], ctx, filters, limit)
     request_id = uuid.uuid4()

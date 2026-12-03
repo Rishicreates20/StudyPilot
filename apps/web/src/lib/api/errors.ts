@@ -53,6 +53,26 @@ export function isApiError(e: unknown, code?: string): e is ApiError {
   return e instanceof ApiError && (code === undefined || e.code === code);
 }
 
+/** Codes the API uses when a learner (or the whole app) has used up today's allowance. */
+const DAILY_LIMIT_CODES = new Set(["AI_DAILY_LIMIT", "AI_CAPACITY_REACHED", "DAILY_LIMIT_REACHED"]);
+
+/** Today's allowance is used up: trying again before it resets won't help. */
+export function isDailyLimit(e: unknown): e is ApiError {
+  return e instanceof ApiError && DAILY_LIMIT_CODES.has(e.code);
+}
+
+/** Too many requests in a short time: fine again after a short wait. */
+export function isRateLimited(e: unknown): e is ApiError {
+  return e instanceof ApiError && e.status === 429 && !DAILY_LIMIT_CODES.has(e.code);
+}
+
+/** A short heading for an error notice. */
+export function errorTitle(e: unknown, fallback = "That didn't load"): string {
+  if (isDailyLimit(e)) return e.code === "AI_CAPACITY_REACHED" ? "StudyPilot is busy today" : "That's it for today";
+  if (isRateLimited(e)) return "One moment";
+  return fallback;
+}
+
 export function isNotFound(e: unknown): boolean {
   return e instanceof ApiError && e.status === 404;
 }

@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
+import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -22,9 +23,10 @@ from sqlalchemy import func, literal_column, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import quotas
 from app.core.config import get_settings
 from app.core.database import elevated
-from app.core.redis import cache, get_rate_limiter
+from app.core.redis import cache
 from app.models import LearningResource, SourceRegistry
 from app.modules.resources.ranking import tokens
 
@@ -36,7 +38,7 @@ _ISO_DUR = re.compile(r"^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$")
 class ProviderUnavailable(Exception):
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
-        self.reason = reason  # "not_configured" | "quota_exhausted" | "provider_error"
+        self.reason = reason  # "not_configured" | "quota_exhausted" | "daily_limit" | "provider_error"
 
 
 def parse_iso_duration(value: str | None) -> int | None:
@@ -136,8 +138,10 @@ async def youtube_videos(ids: list[str]) -> list[dict[str, Any]]:
     return out
 
 
-async def youtube_search(query: str, language: str | None, max_results: int = 15) -> list[YouTubeHit]:
-    """Live search with a shared result cache and a daily search budget. Raises ProviderUnavailable."""
+async def youtube_search(query: str, language: str | None, max_results: int = 15,
+                         user_id: uuid.UUID | None = None) -> list[YouTubeHit]:
+    """Live search with a shared result cache, a per-learner daily allowance and an app-wide daily budget (both
+    durable, see app.core.quotas). Cached results cost nothing. Raises ProviderUnavailable."""
     settings = get_settings()
     key = settings.youtube_api_key.get_secret_value()
     if not key:
@@ -146,10 +150,9 @@ async def youtube_search(query: str, language: str | None, max_results: int = 15
     cached = await cache.get_json(ck)
     if cached is not None:
         return [YouTubeHit(h["rank"], _revive(h["row"])) for h in cached]
-    allowed, _ = await get_rate_limiter().hit("quota:youtube-search", settings.youtube_daily_search_budget, 86400)
-    if not allowed:
-        log.warning("youtube daily search budget reached; serving catalogue")
-        raise ProviderUnavailable("quota_exhausted")
+    refused = await quotas.take_video_search(user_id)
+    if refused:
+        raise ProviderUnavailable(refused)
     params = {"part": "snippet", "type": "video", "q": query, "maxResults": max_results, "safeSearch": "strict",
               "videoEmbeddable": "any", "key": key}
     if language:
