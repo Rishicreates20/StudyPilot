@@ -1,0 +1,11 @@
+<!-- @dsCard group="Core · Learning" height=368 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { Callout } = StudyPilot;
+render(h('div', { style: { display: 'grid', gap: 12, maxWidth: 480 } },
+  h(Callout, { tone: 'objective' }, h('ul', null, h('li', null, 'Multiply powers with the same base'), h('li', null, 'Simplify a power of a power'))),
+  h(Callout, { tone: 'mistake' }, h('ul', null, h('li', null, 'Avoid: a² × a³ = a⁶'), h('li', null, 'Do: a² × a³ = a⁵ — add the powers'))),
+  h(Callout, { tone: 'tip' }, h('p', { style: { margin: 0 } }, '2x + 5 = 11 → 2x = 6 → x = 3'))));
+</script>

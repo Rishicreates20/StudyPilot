@@ -1,0 +1,8 @@
+<!-- @dsCard group="Core · Learning" height=188 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { RatingDock } = StudyPilot;
+render(h('div', { style: { maxWidth: 420, display: 'grid', gap: 12 } }, h(RatingDock, { interval: 1 }), h(RatingDock, { interval: 10 })));
+</script>

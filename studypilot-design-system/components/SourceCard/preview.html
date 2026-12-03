@@ -1,0 +1,14 @@
+<!-- @dsCard group="Core · Learning" height=672 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { SourceCard, Button, MasteryBadge } = StudyPilot;
+render(h('div', { style: { display: 'grid', gap: 12, maxWidth: 440 } },
+  h(SourceCard, { type: 'note', meta: 'PDF · 3 pages', title: 'Chapter 4 — Index laws (class notes)', detail: 'Added today', status: 'ready', onClick: () => {} }),
+  h(SourceCard, { type: 'quiz', meta: '3 questions', title: 'Solving linear equations', detail: 'Last attempt yesterday', action: h(MasteryBadge, { score: 67 }) }),
+  h(SourceCard, { type: 'video', meta: 'youtube.com', duration: '12:40', title: 'Index laws explained with examples', status: 'ready', onClick: () => {} }),
+  h(SourceCard, { type: 'link', meta: 'khanacademy.org', title: 'Intro to exponents', status: 'processing' }),
+  h(SourceCard, { type: 'assignment', meta: 'Algebra', title: 'Worksheet 3: powers and roots', detail: '12 questions', status: 'due', statusLabel: 'Due Fri' }),
+  h(SourceCard, { type: 'note', placeholder: true })));
+</script>

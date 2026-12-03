@@ -1,0 +1,17 @@
+<!-- @dsCard group="Core · Forms" height=280 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { LanguageSwitcher, Card } = StudyPilot;
+const T = { en: ['Today', 'Continue lesson', 'Cards due'], hi: ['आज', 'पाठ जारी रखें', 'दोहराने के कार्ड'], or: ['ଆଜି', 'ପାଠ ଜାରି ରଖନ୍ତୁ', 'ଦୋହରାଇବା କାର୍ଡ'] };
+function Demo() {
+  const [l, setL] = React.useState('hi');
+  return h('div', { style: { display: 'grid', gap: 16, maxWidth: 420 } },
+    h(LanguageSwitcher, { value: l, onChange: setL, storageKey: null, apply: false, fullWidth: true }),
+    h(Card, { surface: 'outlined', lang: l }, h('p', { className: 'sp-display', style: { margin: 0, fontSize: 28, lineHeight: '36px', textTransform: l === 'en' ? 'uppercase' : 'none' } }, T[l][0]),
+      h('p', { style: { margin: '6px 0 0' } }, T[l][1] + ' · ' + T[l][2])),
+    h(LanguageSwitcher, { compact: true, storageKey: null, apply: false, defaultValue: 'en' }));
+}
+render(h(Demo));
+</script>

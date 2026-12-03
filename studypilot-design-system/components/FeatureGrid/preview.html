@@ -1,0 +1,13 @@
+<!-- @dsCard group="Web · Sections" height=696 width=1280 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { FeatureGrid } = StudyPilot;
+render(h(FeatureGrid, { features: [{ illustration: 'target', title: 'A plan for your goal', body: 'Pick a goal and your daily minutes. We lay out modules and days you can actually keep up with.' },
+  { illustration: 'book', title: 'Short, clear lessons', body: 'Objectives, worked examples and common mistakes — switch between Simpler, Standard and Deep dive.' },
+  { illustration: 'quiz', title: 'Three-question quizzes', body: 'Check yourself after every topic and see your mastery band straight away.' },
+  { illustration: 'cards', title: 'Flashcards that come back', body: 'Rate each card Again, Hard, Good or Easy and it returns when you need it.' },
+  { illustration: 'notebook', title: 'All your sources together', body: 'Keep class notes, videos, links and assignments next to the plan.' },
+  { illustration: 'trophy', title: 'Progress you can see', body: 'Streaks, mastered topics and study time on one calm dashboard.' }] }));
+</script>

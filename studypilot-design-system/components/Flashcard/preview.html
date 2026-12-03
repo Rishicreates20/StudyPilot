@@ -1,0 +1,8 @@
+<!-- @dsCard group="Core · Learning" height=346 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { Flashcard } = StudyPilot;
+render(h('div', { style: { maxWidth: 380 } }, h(Flashcard, { deck: 'Index laws · 3 of 7', front: 'a² × a³ = ?', back: 'a⁵ — when you multiply powers with the same base, add the indices.' })));
+</script>

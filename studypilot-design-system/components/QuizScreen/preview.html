@@ -1,0 +1,19 @@
+<!-- @dsCard group="App · Screens" height=848 page -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+
+const { PortalFrame, TopBar, IconButton, StepProgress, OptionCard, Button, Sheet } = StudyPilot;
+render(h('div', { className: 'sp-grid', style: { padding: 24, borderRadius: 24 } },
+  h(PortalFrame, { height: 760 },
+    h(TopBar, { leading: h(IconButton, { icon: 'x', label: 'Close quiz' }), actions: h('span', { className: 'metric', style: { color: 'var(--ink-muted)' } }, '2 / 3') }),
+    h('div', { style: { padding: '0 16px' } }, h(StepProgress, { steps: 3, current: 2 })),
+    h('main', { style: { flex: 1, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 } },
+      h('p', { className: 'caption', style: { margin: 0, color: 'var(--ink-muted)' } }, 'Index laws'),
+      h('h2', { className: 'title', style: { fontSize: 22, lineHeight: '30px', margin: '0 0 8px' } }, 'Solve 2x + 5 = 11'),
+      h(OptionCard, { letter: 'A', state: 'dimmed' }, 'x = 2'), h(OptionCard, { letter: 'B', state: 'correct' }, 'x = 3'), h(OptionCard, { letter: 'C', state: 'dimmed' }, 'x = 8'), h(OptionCard, { letter: 'D', state: 'dimmed' }, 'x = 16')),
+    h(Sheet, { inline: true, title: 'Correct', footer: [h('span', { key: 's' }), h(Button, { key: 'n', iconEnd: 'chevron-right' }, 'Next question')] },
+      h('p', { style: { margin: 0 } }, 'Subtract 5 from both sides, then divide by 2: x = 3.')))));
+
+</script>

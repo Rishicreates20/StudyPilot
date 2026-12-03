@@ -270,10 +270,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
             variant="secondary"
             fullWidth
             icon="log-out"
-            onClick={async () => {
-              await signOut();
-              router.replace("/sign-in");
-            }}
+            onClick={() => router.push("/signed-out")}
           >
             Sign out
           </Button>

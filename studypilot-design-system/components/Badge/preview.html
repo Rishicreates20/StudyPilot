@@ -1,0 +1,11 @@
+<!-- @dsCard group="Core · Display" height=80 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { Badge } = StudyPilot;
+render(h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
+  h(Badge, { tone: 'mastered', icon: 'trophy' }, 'Mastered'), h(Badge, { tone: 'competent', icon: 'check' }, 'Competent'),
+  h(Badge, { tone: 'developing', icon: 'target' }, 'Developing'), h(Badge, { tone: 'not-assessed' }, 'Not assessed'),
+  h(Badge, { tone: 'primary' }, 'Module 2'), h(Badge, { tone: 'neutral', icon: 'clock' }, '12 min'), h(Badge, { tone: 'danger' }, 'Sync failed'), h(Badge, { tone: 'solid' }, 'v2')));
+</script>

@@ -1,0 +1,13 @@
+<!-- @dsCard group="Web · Pages" height=992 width=1280 page -->
+<div id="root" style="padding:0"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { WebAuthLayout, Button, NoticeBanner, WebFooter } = StudyPilot;
+render(h('div', { style: { background: 'var(--canvas)' } },
+  h('div', { style: { height: 700 } }, h(WebAuthLayout, { scene: 'signout', title: "You're signed out", description: 'Your plan, progress and study time are saved to your account. See you for tomorrow\'s lesson.', quote: 'Rest is part of the plan.', quoteBy: 'StudyPilot' },
+    h(Button, { size: 'lg', fullWidth: true, iconEnd: 'chevron-right' }, 'Sign in again'),
+    h(Button, { size: 'lg', variant: 'secondary', fullWidth: true }, 'Back to homepage'),
+    h(NoticeBanner, { tone: 'info', title: 'On a shared computer?' }, 'Close this browser window to be safe.'))),
+  h(WebFooter, { authorHref: 'https://rishicreates20.github.io/portfolio', columns: [{ title: 'Product', links: [{ label: 'Features' }, { label: 'Pricing' }] }, { title: 'Learn', links: [{ label: 'Help centre' }] }, { title: 'Company', links: [{ label: 'Privacy' }, { label: 'Terms' }] }] })));
+</script>

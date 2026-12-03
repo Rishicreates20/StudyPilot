@@ -1,0 +1,9 @@
+<!-- @dsCard group="Web · Sections" height=560 width=1280 -->
+<div id="root" style="padding:0"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { WebHero, Button } = StudyPilot;
+render(h(WebHero, { eyebrow: 'Your study co-pilot', title: 'Study with a plan you\'ll finish', description: 'Tell StudyPilot what you want to learn and how long you have each day. You get a day-by-day roadmap, short lessons, quick quizzes and flashcards that come back at the right time.',
+  actions: [h(Button, { key: 'a', size: 'lg', iconEnd: 'chevron-right' }, 'Start for free'), h(Button, { key: 'b', size: 'lg', variant: 'secondary', icon: 'play' }, 'See how it works')], note: 'Free while in beta · Works on phone and laptop' }));
+</script>

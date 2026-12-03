@@ -1,0 +1,9 @@
+<!-- @dsCard group="Core · Display" height=80 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { MasteryBadge } = StudyPilot;
+render(h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
+  h(MasteryBadge, { score: 100 }), h(MasteryBadge, { score: 78 }), h(MasteryBadge, { score: 67 }), h(MasteryBadge, { score: 33 }), h(MasteryBadge, { score: 0 })));
+</script>

@@ -1,0 +1,24 @@
+<!-- @dsCard group="Web · Pages" height=708 page -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+
+const { Panel, Card, Chip, Button, Dropzone, Starburst, PersonaTag, Icon } = StudyPilot;
+function Goal() {
+  const [s, set] = React.useState('Upcoming test or exam');
+  const items = [['lightbulb', 'Lesson clarification'], ['book-open', 'Learning new content'], ['calendar-days', 'Upcoming test or exam'], ['notebook-pen', 'Homework help']];
+  return h(Panel, { title: "What's Alex's goal?" }, h('div', { className: 'sp-chips' }, items.map(([i, l]) => h(Chip, { key: l, icon: i, selected: s === l, onClick: () => set(l) }, l))),
+    h('div', { style: { display: 'flex', justifyContent: 'space-between' } }, h(Button, { variant: 'secondary', icon: 'chevron-left' }, 'Back'), h(Button, { iconEnd: 'chevron-right' }, 'Continue')));
+}
+render(h('div', { className: 'sp-grid', style: { padding: 24, borderRadius: 24, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16, alignItems: 'start' } },
+  h('div', { style: { display: 'grid', gap: 16 } },
+    h(Panel, { title: 'Unlock your study plan' },
+      h(Card, null, h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'start' } }, h('div', null, h('p', { className: 'sp-display', style: { fontSize: 20, margin: 0 } }, 'Free'), h('p', { className: 'sp-display', style: { fontSize: 40, lineHeight: '42px', margin: '4px 0 0' } }, '₹0')), h(Starburst, { tone: 'primary', icon: 'graduation-cap', size: 64 })),
+        h('ul', { style: { listStyle: 'none', padding: 0, margin: '16px 0 0', display: 'grid', gap: 10 } },
+          [['book-open', 'Guided lessons', 'lilac'], ['layers', 'Smart flashcards', 'coral'], ['map', 'Day-by-day roadmap', 'sage']].map(([i, l, t]) => h('li', { key: l, style: { display: 'flex', gap: 10, alignItems: 'center' } }, h(Starburst, { tone: t, icon: i, size: 32 }), l)))),
+      h(Button, { size: 'lg', fullWidth: true }, 'Get access')),
+    h('div', null, h(PersonaTag, { pointer: 'right' }, 'Parent'))),
+  h('div', { style: { display: 'grid', gap: 16 } }, h(Panel, { title: 'Upload study notes', description: 'Keep everything from your classes in one place.' }, h(Dropzone, { file: 'the-lesson-name.pdf' })), h(Goal))));
+
+</script>

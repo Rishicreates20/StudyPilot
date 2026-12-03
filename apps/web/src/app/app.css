@@ -52,3 +52,6 @@ a { color: var(--primary-ink); }
 .app-file { display: none; }
 .app-ok { color: var(--mastered); flex: none; }
 .app-bad { color: var(--danger); flex: none; }
+
+/* Website nav on small phones: the drawer holds Sign in / Get started, so the bar keeps just the logo and menu. */
+@media (max-width: 480px) { .sp-wnav__actions > .sp-btn { display: none; } }

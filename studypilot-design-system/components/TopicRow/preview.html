@@ -1,0 +1,10 @@
+<!-- @dsCard group="Core · Learning" height=256 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { TopicRow, Button, MasteryBadge, Panel } = StudyPilot;
+render(h(Panel, { tone: 'sunken' },
+  h(TopicRow, { title: 'Index laws', meta: 'Day 3 of 8 · 12 min', icon: 'book-open', tone: 'lilac', action: h(Button, { variant: 'sun', size: 'sm', iconEnd: 'chevron-right' }, 'Continue lesson') }),
+  h(TopicRow, { title: 'Geometry galaxy', meta: 'Completed yesterday', icon: 'graduation-cap', tone: 'sage', badge: h(MasteryBadge, { score: 100 }) })));
+</script>

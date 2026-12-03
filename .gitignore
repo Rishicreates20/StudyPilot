@@ -15,3 +15,6 @@ build/
 dist/
 node_modules/
 .DS_Store
+
+# Moubaru demo font (personal-use licence, no redistribution): keep it out of this public repo.
+studypilot-design-system/fonts/Moubaru-Bold.ttf

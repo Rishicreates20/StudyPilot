@@ -1,0 +1,10 @@
+<!-- @dsCard group="Web · Shell" height=640 width=1280 -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { WebAuthLayout, Input, Button } = StudyPilot;
+render(h('div', { style: { height: 600, borderRadius: 16, overflow: 'hidden', border: '1px solid var(--border)' } },
+  h(WebAuthLayout, { title: 'Reset password', description: "Enter your email and we'll send you a reset link.", quote: 'Small steps every day add up.', quoteBy: 'StudyPilot' },
+    h(Input, { label: 'Email', type: 'email', icon: 'mail', placeholder: 'name@school.in' }), h(Button, { size: 'lg', fullWidth: true }, 'Send reset link'))));
+</script>

@@ -8,15 +8,19 @@ import { isAuthConfigured } from "@/lib/env";
 import { Frame } from "./frame";
 import { ProfileSync } from "./profile-sync";
 import { ScreenSkeleton } from "./states";
+import { welcomeSeen } from "@/features/auth/welcome";
 
-/** Private routes need a session; without one the learner goes to sign in and comes back afterwards. */
+/** Private routes need a session; without one the learner goes to sign in (via the welcome cards on a first visit). */
 export function AuthGate({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
-    if (session === null && isAuthConfigured) router.replace(`/sign-in?next=${encodeURIComponent(pathname)}`);
+    if (session === null && isAuthConfigured) {
+      // First visit on this device: the welcome cards, then sign in. Afterwards straight to sign in.
+      router.replace(welcomeSeen() ? `/sign-in?next=${encodeURIComponent(pathname)}` : "/welcome");
+    }
   }, [session, router, pathname]);
 
   if (!isAuthConfigured) {

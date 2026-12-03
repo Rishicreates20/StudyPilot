@@ -1,9 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import "@/design-system/tokens.css";
-import "@/design-system/bundle.css";
-import "./app.css";
+import "./globals.css";
 import { Providers } from "@/components/providers";
+import { THEME_BOOT_SCRIPT } from "@/design-system/theme-boot";
 
 export const metadata: Metadata = {
   title: { default: "StudyPilot", template: "%s · StudyPilot" },
@@ -21,14 +20,13 @@ export const viewport: Viewport = {
   ],
 };
 
-// Applies the saved theme and language before first paint so the page never flashes the wrong theme.
-const bootScript = `(function(){try{var m=localStorage.getItem("studypilot-theme")||"system";var t=m==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):m;var e=document.documentElement;e.setAttribute("data-theme",t);e.style.colorScheme=t;var l=localStorage.getItem("studypilot-lang");if(l)e.setAttribute("lang",l);}catch(_){}})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
+        {/* ThemeSwitcher logic, run before React mounts so the page never flashes the wrong theme. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body className="sp-grid">
         <Providers>{children}</Providers>

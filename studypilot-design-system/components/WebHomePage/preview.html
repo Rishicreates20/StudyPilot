@@ -1,0 +1,33 @@
+<!-- @dsCard group="Web · Pages" height=3245 width=1280 page -->
+<div id="root" style="padding:0"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { WebNav, WebHero, FeatureGrid, WebSteps, CtaBand, WebFooter, Button, PortalFrame, TopBar, MobileNav, Panel, Card, ProgressRing, Illustration, Badge, StatCard, CountUp } = StudyPilot;
+const section = (id, eyebrow, title, desc, body, extra) => h('section', Object.assign({ id, className: 'sp-wsection' }, extra || {}), h('div', { className: 'sp-wsection__head' }, h('p', { className: 'sp-wsection__eyebrow' }, eyebrow), h('h2', { className: 'sp-wsection__title' }, title), desc ? h('p', { className: 'sp-wsection__desc' }, desc) : null), body);
+const phone = h(PortalFrame, { height: 560 },
+  h(TopBar, { leading: h(Illustration, { name: 'student', size: 36 }), title: 'Hi, Alex', actions: h(Badge, { tone: 'neutral', icon: 'clock' }, '24m today') }),
+  h('div', { style: { flex: 1, padding: '0 14px', display: 'grid', gap: 12, alignContent: 'start' } },
+    h(Panel, { eyebrow: 'Up next · Day 3 of 8', title: 'Linear equations' }, h(Card, { padding: 'sm' }, h('div', { style: { display: 'flex', gap: 12, alignItems: 'center' } }, h(ProgressRing, { value: 57, size: 52 }), h('strong', null, '4 of 7 sections read'))), h(Button, { fullWidth: true, iconEnd: 'chevron-right' }, 'Continue lesson')),
+    h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 } }, h(StatCard, { illustration: 'clock', size: 40, value: '12 hrs', label: 'This month' }), h(StatCard, { illustration: 'target', size: 40, value: '38%', label: 'Roadmap' }))),
+  h(MobileNav, null));
+render(h('div', { style: { background: 'var(--canvas)' } },
+  h(WebNav, { applyTheme: false, storageKey: null, theme: 'system', links: [{ label: 'Features', href: '#features' }, { label: 'How it works', href: '#how' }, { label: 'For parents' }, { label: 'Pricing' }], actions: [h(Button, { key: 's', variant: 'ghost', size: 'sm' }, 'Sign in'), h(Button, { key: 'g', size: 'sm' }, 'Get started')] }),
+  h('main', null,
+    h(WebHero, { eyebrow: 'Your study co-pilot', title: 'Study with a plan you\'ll finish', description: 'Tell StudyPilot what you want to learn and how long you have each day. You get a day-by-day roadmap, short lessons, quick quizzes and flashcards that come back at the right time.', actions: [h(Button, { key: 'a', size: 'lg', iconEnd: 'chevron-right' }, 'Start for free'), h(Button, { key: 'b', size: 'lg', variant: 'secondary', icon: 'play' }, 'See how it works')], note: 'Free while in beta · Works on phone and laptop' }),
+    section('features', 'What you get', 'Everything for one goal, in one place', null, h(FeatureGrid, { features: [{ illustration: 'target', title: 'A plan for your goal', body: 'Pick a goal and your daily minutes. We lay out modules and days you can actually keep up with.' },
+  { illustration: 'book', title: 'Short, clear lessons', body: 'Objectives, worked examples and common mistakes — switch between Simpler, Standard and Deep dive.' },
+  { illustration: 'quiz', title: 'Three-question quizzes', body: 'Check yourself after every topic and see your mastery band straight away.' },
+  { illustration: 'cards', title: 'Flashcards that come back', body: 'Rate each card Again, Hard, Good or Easy and it returns when you need it.' },
+  { illustration: 'notebook', title: 'All your sources together', body: 'Keep class notes, videos, links and assignments next to the plan.' },
+  { illustration: 'trophy', title: 'Progress you can see', body: 'Streaks, mastered topics and study time on one calm dashboard.' }] })),
+    h('div', { className: 'sp-grid', style: { borderBlock: '1px solid var(--border)' } }, section('how', 'How it works', 'From goal to mastered in four steps', null, h(WebSteps, { steps: [{ title: 'Set your goal', body: 'Type what you want to learn and pick your daily minutes.' }, { title: 'Get your roadmap', body: 'Three modules, one topic a day, sized to your time.' }, { title: 'Learn and check', body: 'Read a short lesson, take a three-question quiz.' }, { title: 'Review and repeat', body: 'Flashcards return on schedule until it sticks.' }] }))),
+    h('section', { className: 'sp-wsection', style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 380px', gap: 64, alignItems: 'center' } },
+      h('div', null, h('p', { className: 'sp-wsection__eyebrow' }, 'On your phone'), h('h2', { className: 'sp-wsection__title' }, 'Your plan fits in your pocket'),
+        h('p', { className: 'sp-wsection__desc' }, 'The app keeps today\'s lesson one tap away, with your streak, due cards and roadmap below it.'),
+        h('ul', { style: { listStyle: 'none', padding: 0, margin: '24px 0 0', display: 'grid', gap: 14 } }, [['clock', 'Lessons sized to your daily minutes'], ['cards', 'Cards come back right on schedule'], ['trophy', 'Streaks and mastery you can see']].map(([i, t]) => h('li', { key: t, style: { display: 'flex', gap: 14, alignItems: 'center', fontWeight: 700 } }, h(Illustration, { name: i, size: 44 }), t))),
+        h('div', { style: { display: 'flex', gap: 12, marginTop: 28 } }, h(Button, { icon: 'download' }, 'Install the app'), h(Button, { variant: 'ghost', iconEnd: 'arrow-up-right' }, 'Open on the web'))),
+      h('div', { style: { padding: 20, borderRadius: 32, background: 'var(--panel-sage)' } }, phone)),
+    h('div', { style: { padding: '0 24px 64px' } }, h(CtaBand, { title: 'Ready for day one?', description: 'It takes a minute to set up your first plan.', actions: [h(Button, { key: 'a', size: 'lg', variant: 'secondary', iconEnd: 'chevron-right' }, 'Start for free')] }))),
+  h(WebFooter, { authorHref: 'https://rishicreates20.github.io/portfolio', columns: [{ title: 'Product', links: [{ label: 'Features' }, { label: 'How it works' }, { label: 'Pricing' }, { label: 'Download app' }] }, { title: 'Learn', links: [{ label: 'Help centre' }, { label: 'Study tips' }, { label: 'For parents' }] }, { title: 'Company', links: [{ label: 'About' }, { label: 'Privacy' }, { label: 'Terms' }, { label: 'GitHub', href: 'https://github.com/Rishicreates20' }] }] })));
+</script>

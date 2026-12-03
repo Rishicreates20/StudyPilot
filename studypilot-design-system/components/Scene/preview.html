@@ -1,0 +1,9 @@
+<!-- @dsCard group="Core · Brand & art" height=630 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { Scene } = StudyPilot;
+render(h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 } },
+  Scene.names.map(n => h('figure', { key: n, className: 'sp-stage', style: { margin: 0, padding: 16 } }, h(Scene, { name: n }), h('figcaption', { className: 'caption', style: { textAlign: 'center', fontWeight: 700 } }, n)))));
+</script>

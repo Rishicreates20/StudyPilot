@@ -1,0 +1,11 @@
+<!-- @dsCard group="Core · Progress" height=160 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { ProgressRing } = StudyPilot;
+render(h('div', { style: { display: 'flex', gap: 24, alignItems: 'center', flexWrap: 'wrap' } },
+  h(ProgressRing, { value: 60, size: 72, label: 'Daily goal' }),
+  h(ProgressRing, { value: 67, size: 104, tone: 'auto', sublabel: 'Developing', label: 'Quiz score' }),
+  h(ProgressRing, { value: 100, size: 104, tone: 'auto', sublabel: 'Mastered', label: 'Quiz score' })));
+</script>

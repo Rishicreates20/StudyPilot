@@ -1,0 +1,19 @@
+<!-- @dsCard group="App · Screens" height=948 page -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { PortalFrame, Scene, Button, Card, Icon, Footer } = StudyPilot;
+render(h('div', { className: 'sp-grid', style: { padding: 24, borderRadius: 24 } },
+  h(PortalFrame, { height: 860 },
+    h('div', { className: 'sp-enter sp-stage', style: { margin: 12, padding: 14 } }, h(Scene, { name: 'signout' })),
+    h('main', { className: 'sp-enter', style: { '--i': 1, flex: 1, padding: '8px 20px', display: 'grid', gap: 14, alignContent: 'start' } },
+      h('h1', { className: 'sp-display', style: { margin: 0, fontSize: 40, lineHeight: '42px' } }, "You're signed out"),
+      h('p', { style: { margin: 0, fontSize: 16, lineHeight: '24px', color: 'var(--ink-muted)' } }, 'See you for tomorrow\'s lesson.'),
+      h(Card, { surface: 'outlined', padding: 'sm' }, h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 10 } },
+        h('li', { style: { display: 'flex', gap: 10 } }, h('span', { style: { color: 'var(--mastered)' } }, h(Icon, { name: 'cloud', size: 18 })), 'Profile and study time are saved to your account.'),
+        h('li', { style: { display: 'flex', gap: 10 } }, h('span', { style: { color: 'var(--developing)' } }, h(Icon, { name: 'smartphone', size: 18 })), 'Notes and roadmaps saved only on this phone stay here.')))),
+    h('div', { style: { padding: '0 20px 8px', display: 'grid', gap: 10 } },
+      h(Button, { size: 'lg', fullWidth: true, iconEnd: 'chevron-right' }, 'Sign in again'), h(Button, { size: 'lg', variant: 'ghost', fullWidth: true }, 'Use without an account')),
+    h(Footer, { authorHref: 'https://rishicreates20.github.io/portfolio' }))));
+</script>

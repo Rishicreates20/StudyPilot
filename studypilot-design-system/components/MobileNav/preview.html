@@ -1,0 +1,8 @@
+<!-- @dsCard group="App · Shell" height=122 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { MobileNav } = StudyPilot;
+render(h('div', { style: { maxWidth: 400, borderRadius: 20, overflow: 'hidden', border: '1px solid var(--border)' } }, h(MobileNav, { defaultActive: 'roadmap' })));
+</script>

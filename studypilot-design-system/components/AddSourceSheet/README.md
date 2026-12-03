@@ -1,0 +1,1 @@
+The "Add source" bottom sheet: one tab per kind of material, each with its own fields and placeholder text — Notes (upload with `Dropzone` or paste into a `multiline` Input), Video or link (URL field), Assignment (title, due date, upload). Quizzes aren't added here: they unlock from finished lessons. The primary button names what it adds.

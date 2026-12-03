@@ -1,0 +1,8 @@
+<!-- @dsCard group="Core · Progress" height=84 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { StepProgress } = StudyPilot;
+render(h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 360 } }, h(StepProgress, { steps: 3, current: 2 }), h(StepProgress, { steps: 2, current: 1, label: 'Step 1 of 2' })));
+</script>

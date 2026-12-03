@@ -1,0 +1,13 @@
+<!-- @dsCard group="Core · Surfaces" height=416 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { Panel, Card, Button } = StudyPilot;
+render(h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 } },
+  h(Panel, { title: "What's your goal?", eyebrow: 'Step 1 of 2', description: 'Pick what you want to get better at.' },
+    h(Card, { padding: 'sm' }, 'Cards sit on the sage ground.'),
+    h('div', { style: { display: 'flex', justifyContent: 'space-between' } }, h(Button, { variant: 'secondary', icon: 'chevron-left', size: 'sm' }, 'Back'), h(Button, { iconEnd: 'chevron-right', size: 'sm' }, 'Continue'))),
+  h(Panel, { tone: 'sunken', title: 'This week' }, h('p', { style: { margin: 0, color: 'var(--ink-muted)' } }, 'Neutral grouping on canvas.')),
+  h(Panel, { tone: 'lilac', title: 'Streak: 5 days', eyebrow: 'Nice work' })));
+</script>

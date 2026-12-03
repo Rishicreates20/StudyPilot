@@ -1,0 +1,10 @@
+<!-- @dsCard group="Core · Feedback" height=278 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { Toast } = StudyPilot;
+render(h('div', { style: { display: 'grid', gap: 10, maxWidth: 420 } },
+  h(Toast, null, 'Dark mode saved on this device'), h(Toast, { actionLabel: 'Undo', onAction: () => {} }, 'Note moved to Library'),
+  h(Toast, { tone: 'info' }, "You're offline. Changes save on this device."), h(Toast, { tone: 'error', actionLabel: 'Retry', onAction: () => {} }, "Couldn't sign in. Try again.")));
+</script>

@@ -6,7 +6,7 @@ export const contentType = "image/png";
 export const alt = "StudyPilot progress card";
 
 // Brand tokens (tokens.css, light theme). Fonts: Moubaru isn't redistributable, so the image uses the default sans.
-const C = { canvas: "#faf9f6", sage: "#d6e1c6", ink: "#111827", muted: "#565c69", primary: "#2563eb", sun: "#f2d36b", track: "#e4e1d8" };
+const C = { canvas: "#faf9f6", sage: "#d6e1c6", ink: "#111827", muted: "#565c69", primary: "#2563eb", sun: "#f7dd78", track: "#e4e1d8" };
 
 export default async function Image({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

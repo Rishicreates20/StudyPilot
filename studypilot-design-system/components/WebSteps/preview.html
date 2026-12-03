@@ -1,0 +1,8 @@
+<!-- @dsCard group="Web · Sections" height=202 width=1280 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { WebSteps } = StudyPilot;
+render(h(WebSteps, { steps: [{ title: 'Set your goal', body: 'Type what you want to learn and pick your daily minutes.' }, { title: 'Get your roadmap', body: 'Three modules, one topic a day, sized to your time.' }, { title: 'Learn and check', body: 'Read a short lesson, take a three-question quiz.' }, { title: 'Review and repeat', body: 'Flashcards return on schedule until it sticks.' }] }));
+</script>

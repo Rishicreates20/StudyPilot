@@ -1,0 +1,22 @@
+<!-- @dsCard group="App · Screens" height=732 page -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { Sheet, SegmentedControl, Input, Dropzone, Button } = StudyPilot;
+function Add() {
+  const [t, setT] = React.useState('notes');
+  const body = {
+    notes: [h(Input, { key: 't', label: 'Title', placeholder: 'e.g. Chapter 4 — Index laws' }), h(Input, { key: 'b', label: 'Your notes', multiline: true, rows: 4, placeholder: 'Paste your class notes here…', hint: 'Or upload a PDF below' }), h(Dropzone, { key: 'd', title: 'Drag a PDF or photo of your notes here' })],
+    link: [h(Input, { key: 'u', label: 'Link', icon: 'link', type: 'url', placeholder: 'https://youtube.com/watch?v=…', hint: 'YouTube, Khan Academy or any article' }), h(Input, { key: 'n', label: 'Which topic is it for?', placeholder: 'e.g. Index laws' })],
+    assignment: [h(Input, { key: 'a', label: 'Assignment', placeholder: 'e.g. Algebra worksheet 3' }), h(Input, { key: 'd', label: 'Due', type: 'date', hint: "Shows what's due first" }), h(Dropzone, { key: 'z', title: 'Drag the worksheet here' })]
+  }[t];
+  const cta = { notes: 'Add notes', link: 'Save link', assignment: 'Add assignment' }[t];
+  return h('div', { className: 'sp-grid', style: { position: 'relative', minHeight: 680, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', borderRadius: 24, overflow: 'hidden', maxWidth: 440, margin: '0 auto' } },
+    h('div', { className: 'sp-scrim' }),
+    h(Sheet, { inline: true, title: 'Add source', onClose: () => {}, footer: [h(Button, { key: 'c', variant: 'secondary' }, 'Cancel'), h(Button, { key: 'a', icon: 'plus' }, cta)] },
+      h(SegmentedControl, { label: 'Kind of source', fullWidth: true, value: t, onChange: setT, options: [{ value: 'notes', label: 'Notes' }, { value: 'link', label: 'Video / link' }, { value: 'assignment', label: 'Assignment' }] }),
+      body));
+}
+render(h(Add));
+</script>

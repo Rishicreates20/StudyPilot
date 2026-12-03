@@ -1,0 +1,10 @@
+<!-- @dsCard group="Core · Brand & art" height=678 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { Icon } = StudyPilot;
+render(h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(112px, 1fr))', gap: 8 } },
+  Icon.names.map(n => h('div', { key: n, style: { display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border)', fontSize: 12, color: 'var(--ink-muted)' } },
+    h('span', { style: { color: 'var(--ink)' } }, h(Icon, { name: n, size: 20 })), n))));
+</script>
