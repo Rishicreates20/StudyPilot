@@ -1,0 +1,32 @@
+<!-- @dsCard group="App · Screens" height=1988 page -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { LanguageSwitcher, PortalFrame, TopBar, MobileNav, ProfileCard, Panel, Card, Input, ThemeSwitcher, Switch, SaveBar, Button, Footer, Toast } = StudyPilot;
+function Profile() {
+  const [state, setState] = React.useState('idle');
+  const dirty = () => state !== 'dirty' && setState('dirty');
+  const save = () => { setState('saving'); setTimeout(() => { setState('saved'); setTimeout(() => setState('idle'), 1800); }, 1100); };
+  const group = (title, body, i) => h('section', { className: 'sp-enter', style: { '--i': i, display: 'grid', gap: 8 } }, h('h2', { className: 'sp-display', style: { margin: '8px 4px 0', fontSize: 20, lineHeight: '24px' } }, title), h(Card, { surface: 'outlined' }, body));
+  return h('div', { className: 'sp-grid', style: { padding: 24, borderRadius: 24 } },
+    h(PortalFrame, { height: 1900 },
+      h(TopBar, { title: 'Profile' }),
+      h('main', { style: { flex: 1, overflow: 'auto', padding: '0 16px', display: 'grid', gap: 16, alignContent: 'start' } },
+        h('div', { className: 'sp-enter' }, h(ProfileCard, { onEditPhoto: () => {}, user: { name: 'Alex Rao', email: 'alex.rao@school.in', avatar: 'student', role: 'Class 10 student', plan: 'Free', synced: true,
+          details: [['Goal', 'Algebra for boards'], ['Daily time', '45 min'], ['Language', 'English, हिन्दी'], ['Joined', 'Nov 2026']], stats: [[7, 'Lessons done'], [5, 'Day streak'], [42, 'Cards learned']] } })),
+        group('Your details', h('div', { style: { display: 'grid', gap: 14 } },
+          h(Input, { label: 'Name', defaultValue: 'Alex Rao', onInput: dirty }), h(Input, { label: 'Email', type: 'email', icon: 'mail', defaultValue: 'alex.rao@school.in', onInput: dirty, hint: 'Used to sign in' }),
+          h(Input, { label: 'Class or course', defaultValue: 'Class 10 · CBSE', placeholder: 'e.g. Class 10 · CBSE', onInput: dirty }), h(Input, { label: 'Minutes a day', type: 'number', defaultValue: '45', onInput: dirty, hint: 'Sets the length of each roadmap day' })), 1),
+        group('Appearance', h('div', { style: { display: 'grid', gap: 8 } }, h(ThemeSwitcher, { fullWidth: true, storageKey: null, defaultValue: document.documentElement.getAttribute('data-theme') || 'light' }), h('p', { className: 'caption', style: { margin: 0, color: 'var(--ink-muted)' } }, 'System follows your phone or computer setting.'), h('span', { className: 'sp-field__label', style: { marginTop: 8 } }, 'Language'), h(LanguageSwitcher, { fullWidth: true, storageKey: null, apply: false, defaultValue: 'en', onChange: dirty })), 2),
+        group('Study preferences', h('div', null,
+          h(Switch, { label: 'Daily reminder', description: "A nudge at 7:00 pm if you haven't studied", defaultChecked: true, onChange: dirty }),
+          h(Switch, { label: 'Sounds and vibration', description: 'On quiz answers and card flips', onChange: dirty }),
+          h(Switch, { label: 'Simpler lessons by default', description: 'Start every lesson at the Simpler depth', onChange: dirty })), 3),
+        group('Account', h('div', { style: { display: 'grid', gap: 10 } }, h(Button, { variant: 'secondary', fullWidth: true, icon: 'log-out' }, 'Sign out'), h(Button, { variant: 'ghost', fullWidth: true }, 'Delete my data on this device')), 4),
+        h(Footer, { authorHref: 'https://rishicreates20.github.io/portfolio', links: [{ label: 'Privacy' }, { label: 'Terms' }, { label: 'Help' }] })),
+      state !== 'idle' ? h('div', { style: { padding: '0 12px 10px' } }, h(SaveBar, { state, onSave: save, onDiscard: () => setState('idle') })) : null,
+      h(MobileNav, { defaultActive: 'vault' })));
+}
+render(h(Profile));
+</script>

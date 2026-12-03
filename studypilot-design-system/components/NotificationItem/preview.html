@@ -1,0 +1,12 @@
+<!-- @dsCard group="Core · Learning" height=450 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { NotificationItem, Button } = StudyPilot;
+render(h('div', { style: { display: 'grid', gap: 10, maxWidth: 440 } },
+  h(NotificationItem, { unread: true, illustration: 'clock', title: 'Time for today\'s lesson', body: 'Solving linear equations · about 8 min left', time: 'Now', onClick: () => {} }),
+  h(NotificationItem, { unread: true, illustration: 'cards', title: '7 cards are due', body: 'About 2 minutes of recall keeps them fresh.', time: '2h ago', action: h(Button, { variant: 'sun', size: 'sm' }, 'Review') }),
+  h(NotificationItem, { illustration: 'trophy', title: 'Index laws mastered', body: 'You scored 100% on the quiz.', time: 'Yesterday' }),
+  h(NotificationItem, { illustration: 'assignment', title: 'Worksheet 3 is due Friday', body: 'Algebra · 12 questions', time: 'Mon' })));
+</script>

@@ -1,0 +1,9 @@
+<!-- @dsCard group="Core · Brand & art" height=108 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { PersonaTag } = StudyPilot;
+render(h('div', { style: { display: 'flex', gap: 24, paddingTop: 12 } },
+  h(PersonaTag, { pointer: 'right' }, 'Parent'), h(PersonaTag, { tone: 'primary', pointer: 'left' }, 'Student'), h(PersonaTag, null, 'Tutor')));
+</script>

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Core · Forms" height=346 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { Input } = StudyPilot;
+render(h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 20 } },
+  h(Input, { label: 'Email', placeholder: 'name@school.in', hint: "We'll send the invite here." }),
+  h(Input, { label: 'Link', icon: 'link', placeholder: 'https://youtube.com/watch?v=…', hint: 'YouTube, Khan Academy or any article' }),
+  h(Input, { label: 'Email', defaultValue: 'alex@', error: 'Enter an email like name@school.in' }),
+  h(Input, { label: 'Your notes', multiline: true, placeholder: 'Paste your class notes here…', hint: 'Plain text or Markdown' })));
+</script>

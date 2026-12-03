@@ -1,0 +1,10 @@
+<!-- @dsCard group="Core · Feedback" height=748 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { EmptyState } = StudyPilot;
+render(h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16 } },
+  h(EmptyState, { kind: 'notes', onAction: () => {} }), h(EmptyState, { kind: 'quizzes', onAction: () => {}, animated: false }),
+  h(EmptyState, { kind: 'sources', onAction: () => {}, animated: false }), h(EmptyState, { kind: 'assignments', onAction: () => {}, animated: false })));
+</script>

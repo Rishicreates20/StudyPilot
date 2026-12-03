@@ -1,0 +1,135 @@
+/*
+ * Global styles. Order matters:
+ *   1. Tailwind 4 (theme + utilities only; preflight is left out so it doesn't reset the sp- component styles)
+ *   2. StudyPilot tokens (light + dark), then the sp- component classes
+ *   3. App layout helpers
+ * Every Tailwind colour, radius, spacing, font and shadow below points at a design-system token, so
+ * `bg-primary`, `text-ink-muted`, `rounded-2xl`, `p-4` and `shadow-float` follow the theme. No raw values.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@import "../design-system/tokens.css";
+@import "../design-system/components.css";
+@import "./app.css";
+
+/* Dark mode is driven by data-theme on <html> (set before first paint), not by the media query alone. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* `reference`: emit no CSS variables (tokens.css already defines them, several under the same names); `inline`: utilities use the token directly. */
+@theme inline reference {
+  /* Drop Tailwind's default palette, radii, shadows and fonts: only tokens exist. */
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --breakpoint-*: initial;
+
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Grounds and surfaces */
+  --color-canvas: var(--canvas);
+  --color-grid-line: var(--grid-line);
+  --color-panel-sage: var(--panel-sage);
+  --color-panel-sage-strong: var(--panel-sage-strong);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-scrim: var(--scrim);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-focus-ring: var(--focus-ring);
+
+  /* Text */
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+
+  /* Action and accents */
+  --color-primary: var(--primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-ink: var(--primary-ink);
+  --color-on-primary: var(--on-primary);
+  --color-sun: var(--sun);
+  --color-on-sun: var(--on-sun);
+  --color-lilac: var(--lilac);
+  --color-on-lilac: var(--on-lilac);
+  --color-coral: var(--coral);
+  --color-on-coral: var(--on-coral);
+
+  /* Mastery bands and danger */
+  --color-mastered: var(--mastered);
+  --color-mastered-soft: var(--mastered-soft);
+  --color-mastered-ink: var(--mastered-ink);
+  --color-competent: var(--competent);
+  --color-competent-soft: var(--competent-soft);
+  --color-competent-ink: var(--competent-ink);
+  --color-developing: var(--developing);
+  --color-developing-soft: var(--developing-soft);
+  --color-developing-ink: var(--developing-ink);
+  --color-not-assessed: var(--not-assessed);
+  --color-not-assessed-soft: var(--not-assessed-soft);
+  --color-not-assessed-ink: var(--not-assessed-ink);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+
+  /* Code */
+  --color-code-bg: var(--code-bg);
+  --color-code-ink: var(--code-ink);
+
+  /* Art stage (stays light in dark mode) */
+  --color-art-stage: var(--art-stage);
+
+  /* Spacing: the 4px base, so p-4 = space-4 (16px), gap-6 = space-6 (24px), py-16 = space-16 (64px). */
+  --spacing: var(--space-1);
+  --spacing-control-sm: var(--control-sm);
+  --spacing-control-md: var(--control-md);
+  --spacing-control-lg: var(--control-lg);
+  --spacing-option-min: var(--option-min);
+  --spacing-nav-height: var(--nav-height);
+  --spacing-web-nav-height: var(--web-nav-height);
+
+  /* Widths */
+  --container-portal: var(--portal-width);
+  --container-content: var(--content-max);
+  --container-reading: var(--reading-max);
+
+  /* Radii */
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+  --radius-full: var(--radius-full);
+
+  /* Depth */
+  --shadow-sm: var(--shadow-sm);
+  --shadow-float: var(--shadow-float);
+  --shadow-frame: var(--shadow-frame);
+
+  /* Type families */
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  /* Breakpoints used by the system: portal frame from 640px, web drawer under 860px. */
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 860px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+}
+
+/* Type styles from tokens.json as utilities: `display-lg`, `body-lg`, `caption`, … are already plain classes
+   in tokens.css; these make them usable with Tailwind variants (e.g. md:display-hero). */
+@utility type-display-hero { font-family: var(--font-display); font-size: 72px; line-height: 70px; font-weight: 700; text-transform: uppercase; }
+@utility type-display-xl { font-family: var(--font-display); font-size: 56px; line-height: 56px; font-weight: 700; text-transform: uppercase; }
+@utility type-display-lg { font-family: var(--font-display); font-size: 40px; line-height: 42px; font-weight: 700; text-transform: uppercase; }
+@utility type-display-md { font-family: var(--font-display); font-size: 28px; line-height: 32px; font-weight: 700; text-transform: uppercase; }
+@utility type-display-sm { font-family: var(--font-display); font-size: 20px; line-height: 24px; font-weight: 700; letter-spacing: 0.01em; text-transform: uppercase; }
+@utility type-title { font-family: var(--font-sans); font-size: 18px; line-height: 26px; font-weight: 700; }
+@utility type-body-lg { font-family: var(--font-sans); font-size: 16px; line-height: 26px; font-weight: 400; }
+@utility type-body { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+@utility type-label { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 700; }
+@utility type-caption { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; }

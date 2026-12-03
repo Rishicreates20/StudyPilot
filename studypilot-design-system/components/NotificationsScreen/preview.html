@@ -1,0 +1,35 @@
+<!-- @dsCard group="App · Screens" height=1208 page -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { PortalFrame, TopBar, MobileNav, Card, Switch, Input, Chip, NotificationItem, Button, EmptyState, Illustration } = StudyPilot;
+function Centre() {
+  const [days, setDays] = React.useState([0, 1, 2, 3, 4]);
+  const [read, setRead] = React.useState(false);
+  const [cleared, setCleared] = React.useState(false);
+  const D = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  const head = (t, extra) => h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '8px 4px 0' } }, h('h2', { className: 'sp-display', style: { margin: 0, fontSize: 20, lineHeight: '24px' } }, t), extra || null);
+  return h('div', { className: 'sp-grid', style: { padding: 24, borderRadius: 24 } },
+    h(PortalFrame, { height: 1120 },
+      h(TopBar, { title: 'Notifications', actions: cleared ? null : h(Button, { variant: 'ghost', size: 'sm', onClick: () => setCleared(true) }, 'Clear all') }),
+      h('main', { style: { flex: 1, overflow: 'auto', padding: '0 16px 16px', display: 'grid', gap: 12, alignContent: 'start' } },
+        h(Card, { surface: 'outlined', className: 'sp-enter' },
+          h('div', { style: { display: 'flex', gap: 12, alignItems: 'center' } }, h(Illustration, { name: 'bell', size: 56, animated: true }),
+            h('div', { style: { flex: 1 } }, h(Switch, { label: 'Study reminder', description: 'A nudge on the days you pick', defaultChecked: true }))),
+          h('div', { style: { display: 'grid', gap: 12, marginTop: 8 } },
+            h(Input, { label: 'Time', type: 'time', defaultValue: '19:00' }),
+            h('div', { role: 'group', 'aria-label': 'Days', style: { display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 } },
+              D.map((d, i) => h(Chip, { key: i, selected: days.includes(i), 'aria-label': ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i], onClick: () => setDays(days.includes(i) ? days.filter(x => x !== i) : [...days, i]), style: { justifyContent: 'center', padding: 0 } }, d))))),
+        cleared ? h(EmptyState, { illustration: 'bell', title: "You're all caught up", description: "We'll let you know when cards are due or a lesson is waiting." }) : [
+          head('Today', h(Button, { key: 'm', variant: 'ghost', size: 'sm', onClick: () => setRead(true) }, 'Mark all as read')),
+          h(NotificationItem, { key: 1, unread: !read, illustration: 'clock', title: "Time for today's lesson", body: 'Solving linear equations · about 8 min left', time: 'Now', onClick: () => {} }),
+          h(NotificationItem, { key: 2, unread: !read, illustration: 'cards', title: '7 cards are due', body: 'About 2 minutes of recall keeps them fresh.', time: '2h ago', onClick: () => {} }),
+          head('Earlier'),
+          h(NotificationItem, { key: 3, illustration: 'trophy', title: 'Index laws mastered', body: 'You scored 100% on the quiz.', time: 'Yesterday' }),
+          h(NotificationItem, { key: 4, illustration: 'assignment', title: 'Worksheet 3 is due Friday', body: 'Algebra · 12 questions', time: 'Mon' }),
+          h(NotificationItem, { key: 5, illustration: 'notebook', title: 'Your notes are saved', body: 'Chapter 4 — Index laws (class notes)', time: 'Sun' })]),
+      h(MobileNav, { defaultActive: 'today' })));
+}
+render(h(Centre));
+</script>

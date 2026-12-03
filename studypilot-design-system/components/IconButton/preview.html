@@ -1,0 +1,11 @@
+<!-- @dsCard group="Core · Actions" height=100 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { IconButton } = StudyPilot;
+render(h('div', { style: { display: 'flex', gap: 12, alignItems: 'center' } },
+  h(IconButton, { icon: 'chevron-left', label: 'Back' }), h(IconButton, { icon: 'x', label: 'Close' }),
+  h(IconButton, { icon: 'rotate-ccw', label: 'Regenerate', variant: 'secondary' }), h(IconButton, { icon: 'arrow-right', label: 'Send', variant: 'primary' }),
+  h(IconButton, { icon: 'search', label: 'Search', size: 'sm', variant: 'secondary' })));
+</script>

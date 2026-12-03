@@ -1,0 +1,10 @@
+<!-- @dsCard group="Core · Learning" height=600 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { Roadmap, Card, Button } = StudyPilot;
+render(h('div', { style: { maxWidth: 420 } }, h(Roadmap, { modules: [
+  { title: 'Algebra basics', topics: [{ title: 'Variables and expressions', status: 'completed', minutes: 15, score: 100 }, { title: 'Index laws', status: 'completed', minutes: 15, score: 67 }, { title: 'Solving linear equations', status: 'active', minutes: 20, action: h(Card, { surface: 'outlined', padding: 'sm' }, h('p', { style: { margin: '0 0 12px' } }, '4 of 7 sections read'), h(Button, { variant: 'sun', size: 'sm', iconEnd: 'chevron-right' }, 'Resume reading')) }] },
+  { title: 'Practice', topics: [{ title: 'Word problems', minutes: 20 }, { title: 'Mixed review', minutes: 25 }] }] })));
+</script>

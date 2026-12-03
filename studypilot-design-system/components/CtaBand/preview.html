@@ -1,0 +1,8 @@
+<!-- @dsCard group="Web · Sections" height=260 width=1280 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { CtaBand, Button } = StudyPilot;
+render(h(CtaBand, { title: 'Ready for day one?', description: 'It takes a minute to set up your first plan.', actions: [h(Button, { key: 'a', size: 'lg', variant: 'secondary', iconEnd: 'chevron-right' }, 'Start for free')] }));
+</script>

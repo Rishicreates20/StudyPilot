@@ -175,6 +175,10 @@ function Results({ result, questions, topicId, onClose }: { result: AttemptResul
   const [review, setReview] = useState<number | null>(null);
   const score = Math.round(result.score);
   const next = result.next_step;
+  // CelebrationScreen: a short haptic when a topic reaches Mastered, where supported.
+  useEffect(() => {
+    if (mastered) navigator.vibrate?.([10, 40, 10]);
+  }, [mastered]);
   const nextHref =
     next?.action === "review_flashcards" ? "/review" : next?.topic_id ? `/learn/${next.topic_id}` : "/roadmap";
 
@@ -182,10 +186,7 @@ function Results({ result, questions, topicId, onClose }: { result: AttemptResul
     <Frame>
       <TopBar leading={<IconButton icon="x" label="Close" onClick={onClose} />} title="Results" />
       <main className="app-main">
-        <section
-          className="sp-enter"
-          style={{ position: "relative", overflow: "hidden", borderRadius: 32, background: "var(--panel-sage)", padding: "28px 20px", display: "grid", justifyItems: "center", gap: 8, textAlign: "center" }}
-        >
+        <section className="sp-enter relative grid justify-items-center gap-2 overflow-hidden rounded-2xl bg-panel-sage px-5 py-7 text-center">
           {mastered ? <Confetti /> : null}
           <Illustration name={mastered ? "trophy" : score >= 70 ? "target" : "bulb"} size={mastered ? 130 : 100} animated={mastered} float={mastered} />
           <h1 className="sp-display app-h1">{mastered ? "Topic mastered" : score >= 70 ? "Nearly there" : "Keep going"}</h1>

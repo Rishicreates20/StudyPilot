@@ -1,0 +1,11 @@
+<!-- @dsCard group="Core · Display" height=160 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { StatCard } = StudyPilot;
+render(h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 } },
+  h(StatCard, { value: '7 lessons', label: 'Completed', icon: 'book-open', tone: 'lilac' }),
+  h(StatCard, { value: '12 hours', label: 'Total time spent', icon: 'clock', tone: 'sun' }),
+  h(StatCard, { value: '3 topics', label: 'In progress', icon: 'flame', tone: 'coral' })));
+</script>

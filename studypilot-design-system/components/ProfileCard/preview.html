@@ -1,0 +1,11 @@
+<!-- @dsCard group="Core · Display" height=433 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { ProfileCard } = StudyPilot;
+render(h('div', { style: { maxWidth: 440 } }, h(ProfileCard, { onEdit: () => {}, onEditPhoto: () => {}, user: {
+  name: 'Alex Rao', email: 'alex.rao@school.in', avatar: 'student', role: 'Class 10 student', plan: 'Free', synced: true,
+  details: [['Goal', 'Algebra for boards'], ['Daily time', '45 min'], ['Language', 'English, हिन्दी'], ['Joined', 'Nov 2026']],
+  stats: [[7, 'Lessons done'], [5, 'Day streak'], [42, 'Cards learned']] } })));
+</script>

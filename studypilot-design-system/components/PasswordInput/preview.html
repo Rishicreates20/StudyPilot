@@ -1,0 +1,11 @@
+<!-- @dsCard group="Core · Forms" height=260 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { PasswordInput } = StudyPilot;
+render(h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 20 } },
+  h(PasswordInput, { label: 'Password', placeholder: 'Your password', defaultValue: 'studypilot' }),
+  h(PasswordInput, { label: 'Create a password', autoComplete: 'new-password', placeholder: 'At least 8 characters', strength: 2, defaultValue: 'study123' }),
+  h(PasswordInput, { label: 'Password', defaultValue: 'abc', error: 'Use at least 8 characters' })));
+</script>

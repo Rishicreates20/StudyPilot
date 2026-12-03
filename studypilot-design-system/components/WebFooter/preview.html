@@ -1,0 +1,8 @@
+<!-- @dsCard group="Web · Shell" height=355 width=1280 -->
+<div id="root" style="padding:0"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { WebFooter } = StudyPilot;
+render(h(WebFooter, { authorHref: 'https://rishicreates20.github.io/portfolio', columns: [{ title: 'Product', links: [{ label: 'Features' }, { label: 'How it works' }, { label: 'Pricing' }, { label: 'Download app' }] }, { title: 'Learn', links: [{ label: 'Help centre' }, { label: 'Study tips' }, { label: 'For parents' }] }, { title: 'Company', links: [{ label: 'About' }, { label: 'Privacy' }, { label: 'Terms' }, { label: 'GitHub', href: 'https://github.com/Rishicreates20' }] }] }));
+</script>

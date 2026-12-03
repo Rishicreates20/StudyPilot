@@ -1,0 +1,16 @@
+<!-- @dsCard group="Core · Feedback" height=248 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { SaveBar, Button } = StudyPilot;
+function Demo() {
+  const [s, set] = React.useState('dirty');
+  const save = () => { set('saving'); setTimeout(() => set('saved'), 1200); };
+  return h('div', { style: { display: 'grid', gap: 12, maxWidth: 440 } },
+    h(SaveBar, { state: s, onSave: save, onDiscard: () => set('idle') }),
+    s === 'idle' || s === 'saved' ? h(Button, { variant: 'secondary', size: 'sm', onClick: () => set('dirty') }, 'Make a change') : null,
+    h(SaveBar, { state: 'saved' }), h(SaveBar, { state: 'error', onSave: () => {} }));
+}
+render(h(Demo));
+</script>

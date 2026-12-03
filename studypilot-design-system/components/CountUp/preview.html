@@ -1,0 +1,15 @@
+<!-- @dsCard group="Core · Display" height=98 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { CountUp, Button } = StudyPilot;
+function Demo() {
+  const [k, setK] = React.useState(0);
+  return h('div', { style: { display: 'flex', gap: 32, alignItems: 'center', flexWrap: 'wrap' } },
+    h('span', { className: 'display-lg sp-display', key: 'a' + k }, h(CountUp, { value: 12, suffix: ' hours' })),
+    h('span', { className: 'display-lg sp-display', key: 'b' + k }, h(CountUp, { value: 67, suffix: '%' })),
+    h(Button, { variant: 'secondary', size: 'sm', icon: 'rotate-ccw', onClick: () => setK(k + 1) }, 'Replay'));
+}
+render(h(Demo));
+</script>

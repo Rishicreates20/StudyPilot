@@ -1,0 +1,36 @@
+<!-- @dsCard group="App · Screens" height=1028 page -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { PortalFrame, TopBar, MobileNav, Panel, Card, Button, ProgressRing, StatCard, TopicRow, Badge, Illustration, CountUp, Icon } = StudyPilot;
+const enter = (i, el) => h('div', { className: 'sp-enter', style: { '--i': i } }, el);
+const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+function Home() {
+  return h('div', { className: 'sp-grid', style: { padding: 24, borderRadius: 24 } },
+    h(PortalFrame, { height: 940 },
+      h(TopBar, { leading: h(Illustration, { name: 'student', size: 40, label: 'Alex' }), title: 'Hi, Alex', actions: h(Badge, { tone: 'neutral', icon: 'clock' }, '24m today') }),
+      h('main', { style: { flex: 1, overflow: 'auto', padding: '4px 16px 20px', display: 'flex', flexDirection: 'column', gap: 16 } },
+        enter(0, h(Panel, { eyebrow: 'Up next · Module 1 · Day 3 of 8', title: h('span', { style: { display: 'block', maxWidth: '62%' } }, 'Solving linear equations'), style: { position: 'relative', overflow: 'visible' } },
+          h('div', { style: { position: 'absolute', top: -14, right: 8 } }, h(Illustration, { name: 'plane', size: 120, animated: true, float: true })),
+          h(Card, { padding: 'sm' }, h('div', { style: { display: 'flex', gap: 16, alignItems: 'center' } },
+            h(ProgressRing, { value: 57, size: 64, label: 'Lesson progress' }),
+            h('div', { style: { flex: 1 } }, h('strong', null, '4 of 7 sections read'), h('p', { style: { margin: '2px 0 0', color: 'var(--ink-muted)' } }, 'About 8 min left')))),
+          h(Button, { size: 'lg', fullWidth: true, iconEnd: 'chevron-right' }, 'Continue lesson'))),
+        enter(1, h(Card, { surface: 'outlined' },
+          h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 } },
+            h('h2', { className: 'sp-display', style: { margin: 0, fontSize: 20, lineHeight: '24px' } }, h(CountUp, { value: 5 }), '-day streak'),
+            h('span', { className: 'caption', style: { color: 'var(--ink-muted)' } }, 'Best: 9 days')),
+          h('div', { className: 'sp-week' }, days.map((d, i) => h('div', { key: i, className: 'sp-week__day' },
+            h('span', { className: 'sp-week__dot', 'data-done': i < 5 ? 'true' : undefined, 'data-today': i === 4 ? 'true' : undefined, style: { '--i': i } }, i < 5 ? h(Icon, { name: 'check', size: 16, strokeWidth: 2.5, label: 'Studied' }) : null), d))))),
+        enter(2, h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 } },
+          h(StatCard, { illustration: 'clock', animated: true, size: 56, value: h(CountUp, { value: 12, suffix: ' hrs' }), label: 'This month' }),
+          h(StatCard, { illustration: 'target', size: 56, value: h(CountUp, { value: 38, suffix: '%' }), label: 'Roadmap done' }))),
+        enter(3, h(TopicRow, { title: '7 cards due', meta: 'About 2 min of recall', illustration: 'cards', action: h(Button, { variant: 'sun', size: 'sm' }, 'Review') })),
+        enter(4, h(Card, { surface: 'outlined', padding: 'sm' }, h('div', { style: { display: 'flex', gap: 14, alignItems: 'center' } },
+          h(Illustration, { name: 'bulb', size: 48 }),
+          h('p', { style: { margin: 0 } }, h('strong', null, 'Tip: '), 'Say each step out loud before you check the worked example.'))))),
+      h(MobileNav, null)));
+}
+render(h(Home));
+</script>

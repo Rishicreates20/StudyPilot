@@ -1,0 +1,8 @@
+<!-- @dsCard group="Web · Shell" height=118 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { AppHeader, Button } = StudyPilot;
+render(h(AppHeader, { links: [{ label: 'My lessons', current: true }, { label: 'File library' }, { label: 'Settings' }], actions: h(Button, { size: 'sm', icon: 'plus' }, 'New lesson') }));
+</script>

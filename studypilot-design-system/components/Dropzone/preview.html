@@ -1,0 +1,8 @@
+<!-- @dsCard group="Core · Forms" height=300 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { Dropzone } = StudyPilot;
+render(h('div', { style: { maxWidth: 460 } }, h(Dropzone, { file: 'index-laws-notes.pdf', hint: 'PDF, DOCX or images up to 20 MB' })));
+</script>

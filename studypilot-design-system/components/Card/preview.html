@@ -1,0 +1,11 @@
+<!-- @dsCard group="Core · Surfaces" height=188 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { Card, Panel } = StudyPilot;
+render(h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, alignItems: 'start' } },
+  h(Panel, { tone: 'sage' }, h(Card, null, h('strong', null, 'Flat'), h('p', { style: { margin: '4px 0 0', color: 'var(--ink-muted)' } }, 'On a sage panel.'))),
+  h(Card, { surface: 'outlined' }, h('strong', null, 'Outlined'), h('p', { style: { margin: '4px 0 0', color: 'var(--ink-muted)' } }, 'On canvas.')),
+  h(Card, { surface: 'elevated' }, h('strong', null, 'Elevated'), h('p', { style: { margin: '4px 0 0', color: 'var(--ink-muted)' } }, 'Floating summary.'))));
+</script>

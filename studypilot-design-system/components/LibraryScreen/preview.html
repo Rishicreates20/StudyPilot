@@ -1,0 +1,32 @@
+<!-- @dsCard group="App · Screens" height=990 page -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { PortalFrame, TopBar, MobileNav, Input, Chip, SourceCard, EmptyState, Button, MasteryBadge, IconButton } = StudyPilot;
+const ITEMS = [
+  { f: 'notes', type: 'note', meta: 'PDF · 3 pages', title: 'Chapter 4 — Index laws (class notes)', detail: 'Added today', status: 'ready' },
+  { f: 'sources', type: 'video', meta: 'youtube.com', duration: '12:40', title: 'Index laws explained with examples', status: 'ready' },
+  { f: 'quizzes', type: 'quiz', meta: '3 questions', title: 'Solving linear equations', detail: 'Last attempt yesterday', badge: 67 },
+  { f: 'sources', type: 'link', meta: 'khanacademy.org', title: 'Intro to exponents', status: 'processing' },
+  { f: 'notes', type: 'note', meta: 'Pasted text', title: 'Teacher tips before the unit test', detail: '2 days ago', status: 'ready' }];
+const FILTERS = [['all', 'All'], ['notes', 'Notes'], ['quizzes', 'Quizzes'], ['sources', 'Videos & links'], ['assignments', 'Assignments']];
+function Library() {
+  const [f, setF] = React.useState('all');
+  const list = ITEMS.filter(i => f === 'all' || i.f === f);
+  return h('div', { className: 'sp-grid', style: { padding: 24, borderRadius: 24 } },
+    h(PortalFrame, { height: 900 },
+      h(TopBar, { title: 'Library', actions: h(IconButton, { icon: 'filter', label: 'Sort', variant: 'secondary' }) }),
+      h('div', { style: { padding: '0 16px 12px', display: 'grid', gap: 12 } },
+        h(Input, { icon: 'search', placeholder: 'Search notes, quizzes and links', 'aria-label': 'Search library' }),
+        h('div', { className: 'sp-scroll-x', role: 'group', 'aria-label': 'Filter' }, FILTERS.map(([id, l]) => h(Chip, { key: id, selected: f === id, onClick: () => setF(id) }, l)))),
+      h('main', { style: { flex: 1, overflow: 'auto', padding: '0 16px 16px', display: 'grid', gap: 12, alignContent: 'start' } },
+        list.length ? list.map((i, n) => h('div', { key: i.title, className: 'sp-enter', style: { '--i': n } },
+          h(SourceCard, Object.assign({}, i, { onClick: () => {}, action: i.badge ? h(MasteryBadge, { score: i.badge }) : undefined }))))
+          : h(EmptyState, { kind: f, onAction: () => {} }),
+        f === 'all' ? h(SourceCard, { type: 'assignment', placeholder: true }) : null),
+      h('div', { style: { padding: '0 16px 12px' } }, h(Button, { size: 'lg', fullWidth: true, icon: 'plus' }, 'Add source')),
+      h(MobileNav, { defaultActive: 'vault' })));
+}
+render(h(Library));
+</script>

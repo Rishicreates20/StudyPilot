@@ -1,0 +1,1 @@
+The Library (Vault › Sources) at phone size: search, filter chips for All, Notes, Quizzes, Videos & links and Assignments, then `SourceCard`s — including one still being read and one loading placeholder — with the "Add source" button in the thumb zone. Tap a chip to see each filter; Assignments is empty here, so it shows the `assignments` placeholder.

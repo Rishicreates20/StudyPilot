@@ -1,0 +1,25 @@
+<!-- @dsCard group="Web · Pages" height=1112 width=1280 page -->
+<div id="root" style="padding:0"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { WebAuthLayout, SegmentedControl, Button, Input, PasswordInput, WebFooter, ThemeSwitcher } = StudyPilot;
+function SignIn() {
+  const [mode, setMode] = React.useState('signin');
+  const up = mode === 'signup';
+  return h('div', { style: { background: 'var(--canvas)' } },
+    h('div', { style: { height: 820 } }, h(WebAuthLayout, { title: up ? 'Create your account' : 'Welcome back', description: up ? 'Your first plan is a minute away.' : 'Sign in to pick up where you left off.',
+      topRight: h(ThemeSwitcher, { compact: true, storageKey: null, apply: false, defaultValue: 'system' }), quote: 'A little every day beats a lot once a week.', quoteBy: 'The StudyPilot way',
+      footer: h('p', { className: 'caption', style: { margin: 0, color: 'var(--ink-muted)', textAlign: 'center' } }, h('a', { href: '#', style: { color: 'var(--primary-ink)', fontWeight: 700 } }, '← Back to the homepage')) },
+      h(SegmentedControl, { label: 'Account', fullWidth: true, value: mode, onChange: setMode, options: [{ value: 'signin', label: 'Sign in' }, { value: 'signup', label: 'Create account' }] }),
+      h(Button, { variant: 'secondary', size: 'lg', fullWidth: true, icon: 'globe' }, 'Continue with Google'),
+      h('div', { className: 'sp-divider' }, 'or with email'),
+      up ? h(Input, { label: 'Your name', placeholder: 'e.g. Alex Rao', autoComplete: 'name' }) : null,
+      h(Input, { label: 'Email', type: 'email', icon: 'mail', placeholder: 'name@school.in' }),
+      h(PasswordInput, up ? { label: 'Create a password', autoComplete: 'new-password', placeholder: 'At least 8 characters', strength: 0 } : { label: 'Password', placeholder: 'Your password' }),
+      up ? null : h('a', { href: '#', style: { alignSelf: 'flex-end', color: 'var(--primary-ink)', fontWeight: 700, fontSize: 13 } }, 'Forgot password?'),
+      h(Button, { size: 'lg', fullWidth: true, iconEnd: 'chevron-right' }, up ? 'Create account' : 'Sign in'))),
+    h(WebFooter, { authorHref: 'https://rishicreates20.github.io/portfolio', columns: [{ title: 'Product', links: [{ label: 'Features' }, { label: 'Pricing' }] }, { title: 'Learn', links: [{ label: 'Help centre' }] }, { title: 'Company', links: [{ label: 'Privacy' }, { label: 'Terms' }] }] }));
+}
+render(h(SignIn));
+</script>

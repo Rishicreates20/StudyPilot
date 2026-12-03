@@ -1,0 +1,25 @@
+<!-- @dsCard group="App · Screens" height=908 page -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { PortalFrame, Scene, Logo, Button, ThemeSwitcher } = StudyPilot;
+const CARDS = [['home', 'Study with a plan', 'Tell us your goal and daily minutes — we build the day-by-day route.'], ['signin', 'Learn in short steps', 'A lesson, a three-question quiz, done. Then on to the next day.'], ['signout', 'Remember what you learn', 'Flashcards come back right when you\'re about to forget.']];
+function Welcome() {
+  const [i, setI] = React.useState(0);
+  const c = CARDS[i];
+  return h('div', { className: 'sp-grid', style: { padding: 24, borderRadius: 24 } },
+    h(PortalFrame, { height: 820 },
+      h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px 4px' } }, h(Logo, { size: 'sm' }), h(ThemeSwitcher, { compact: true, storageKey: null, apply: false, defaultValue: 'system' })),
+      h('div', { className: 'sp-stage', style: { margin: '8px 12px 0', padding: '10px 10px 4px' } },
+        h('div', { key: i, className: 'sp-enter' }, h(Scene, { name: c[0] }))),
+      h('main', { key: 'm' + i, className: 'sp-enter', style: { flex: 1, padding: '12px 24px', display: 'grid', gap: 12, alignContent: 'start', '--i': 1 } },
+        h('h1', { className: 'sp-display', style: { margin: 0, fontSize: 40, lineHeight: '42px' } }, c[1]),
+        h('p', { style: { margin: 0, fontSize: 16, lineHeight: '24px', color: 'var(--ink-muted)' } }, c[2]),
+        h('div', { role: 'tablist', 'aria-label': 'Welcome cards', style: { display: 'flex', gap: 8, marginTop: 8 } }, CARDS.map((_, n) => h('button', { key: n, role: 'tab', 'aria-selected': n === i, 'aria-label': 'Card ' + (n + 1), onClick: () => setI(n), className: 'sp-focus', style: { width: n === i ? 28 : 10, height: 10, border: 0, borderRadius: 999, background: n === i ? 'var(--primary)' : 'var(--border-strong)', cursor: 'pointer', transition: 'width .2s' } })))),
+      h('div', { style: { padding: '0 20px 24px', display: 'grid', gap: 10 } },
+        h(Button, { size: 'lg', fullWidth: true, iconEnd: 'chevron-right', onClick: () => setI((i + 1) % 3) }, i < 2 ? 'Next' : 'Get started'),
+        h(Button, { size: 'lg', variant: 'secondary', fullWidth: true }, 'I already have an account'))));
+}
+render(h(Welcome));
+</script>

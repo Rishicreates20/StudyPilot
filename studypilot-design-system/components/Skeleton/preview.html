@@ -1,0 +1,9 @@
+<!-- @dsCard group="Core · Feedback" height=132 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { Skeleton } = StudyPilot;
+render(h('div', { style: { display: 'flex', gap: 16, alignItems: 'center', maxWidth: 420, padding: 16, background: 'var(--surface)', borderRadius: 16 } },
+  h(Skeleton, { width: 44, height: 44, radius: 999 }), h('div', { style: { flex: 1, display: 'grid', gap: 8 } }, h(Skeleton, { width: '60%', height: 18 }), h(Skeleton, { width: '35%', height: 12 }))));
+</script>

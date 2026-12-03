@@ -1,0 +1,34 @@
+<!-- @dsCard group="App · Screens" height=928 page -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { PortalFrame, TopBar, IconButton, StepProgress, Input, Chip, MinutesPicker, Button, Illustration, Card, LanguageSwitcher, CountUp, planDays } = StudyPilot;
+function Wizard() {
+  const [step, setStep] = React.useState(1);
+  const [goal, setGoal] = React.useState('Algebra for my board exams');
+  const [mins, setMins] = React.useState(30);
+  const topics = ['Algebra', 'Geometry', 'Physics', 'Python', 'English grammar', 'Chemistry'];
+  const titles = ['What are you learning?', 'Daily commitment', 'Your plan is ready'];
+  const body = step === 1 ? [
+      h(Input, { key: 'g', label: 'Your goal', value: goal, onChange: e => setGoal(e.target.value), placeholder: 'e.g. Algebra for my board exams' }),
+      h('div', { key: 'c', className: 'sp-chips' }, topics.map(t => h(Chip, { key: t, selected: goal.startsWith(t), onClick: () => setGoal(t) }, t))),
+      h('div', { key: 'l', style: { display: 'grid', gap: 8 } }, h('span', { className: 'sp-field__label' }, 'Language'), h(LanguageSwitcher, { storageKey: null, apply: false, defaultValue: 'en', fullWidth: true }))]
+    : step === 2 ? [h('p', { key: 'p', style: { margin: 0, color: 'var(--ink-muted)' } }, 'How long can you study on a normal day? You can change this any time.'), h(MinutesPicker, { key: 'm', value: mins, onChange: setMins })]
+    : [h('div', { key: 'a', style: { display: 'grid', placeItems: 'center', padding: '8px 0' } }, h(Illustration, { name: 'plane', size: 150, animated: true, float: true })),
+       h(Card, { key: 's', surface: 'outlined' }, h('p', { className: 'caption', style: { margin: 0, color: 'var(--ink-muted)', fontWeight: 700 } }, 'Goal'), h('p', { style: { margin: '2px 0 12px', fontWeight: 700 } }, goal),
+         h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 } },
+           h('div', null, h('p', { className: 'sp-display', style: { margin: 0, fontSize: 28, lineHeight: '32px' } }, h(CountUp, { value: planDays(mins) }), ' days'), h('span', { className: 'caption', style: { color: 'var(--ink-muted)' } }, 'Stated plan length')),
+           h('div', null, h('p', { className: 'sp-display', style: { margin: 0, fontSize: 28, lineHeight: '32px' } }, mins, ' min'), h('span', { className: 'caption', style: { color: 'var(--ink-muted)' } }, 'Each day'))))];
+  return h('div', { className: 'sp-grid', style: { padding: 24, borderRadius: 24 } },
+    h(PortalFrame, { height: 840 },
+      h(TopBar, { onBack: step > 1 ? () => setStep(step - 1) : undefined, leading: step === 1 ? h(IconButton, { icon: 'x', label: 'Close' }) : null, actions: h('span', { className: 'metric', style: { color: 'var(--ink-muted)' } }, step + ' / 3') }),
+      h('div', { style: { padding: '0 16px' } }, h(StepProgress, { steps: 3, current: step, label: 'Step ' + step + ' of 3' })),
+      h('main', { key: step, className: 'sp-enter', style: { flex: 1, overflow: 'auto', padding: '20px 16px', display: 'grid', gap: 16, alignContent: 'start' } },
+        h('h1', { className: 'sp-display', style: { margin: 0, fontSize: 40, lineHeight: '42px' } }, titles[step - 1]), body),
+      h('div', { style: { padding: '0 16px 20px', display: 'flex', gap: 12 } },
+        step > 1 ? h(Button, { variant: 'secondary', size: 'lg', icon: 'chevron-left', onClick: () => setStep(step - 1) }, 'Back') : null,
+        h(Button, { size: 'lg', fullWidth: true, iconEnd: 'chevron-right', disabled: step === 1 && !goal.trim(), onClick: () => setStep(Math.min(3, step + 1)) }, step === 3 ? 'Start day 1' : 'Continue'))));
+}
+render(h(Wizard));
+</script>

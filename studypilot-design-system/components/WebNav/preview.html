@@ -1,0 +1,9 @@
+<!-- @dsCard group="Web · Shell" height=115 width=1280 -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { WebNav, Button } = StudyPilot;
+render(h('div', { style: { borderRadius: 16, overflow: 'hidden', border: '1px solid var(--border)' } },
+  h(WebNav, { applyTheme: false, storageKey: null, theme: 'system', links: [{ label: 'Features', href: '#features' }, { label: 'How it works', href: '#how' }, { label: 'For parents' }, { label: 'Pricing' }], actions: [h(Button, { key: 's', variant: 'ghost', size: 'sm' }, 'Sign in'), h(Button, { key: 'g', size: 'sm' }, 'Get started')] })));
+</script>

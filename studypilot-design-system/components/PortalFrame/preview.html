@@ -1,0 +1,8 @@
+<!-- @dsCard group="App · Shell" height=288 -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { PortalFrame, TopBar, MobileNav } = StudyPilot;
+render(h('div', { className: 'sp-grid', style: { padding: 24, borderRadius: 24 } }, h(PortalFrame, { height: 200 }, h(TopBar, { title: 'Today' }), h('div', { style: { flex: 1 } }), h(MobileNav, null))));
+</script>

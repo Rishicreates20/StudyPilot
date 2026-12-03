@@ -1,0 +1,9 @@
+<!-- @dsCard group="App · Shell" height=432 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { InstallPrompt } = StudyPilot;
+render(h('div', { style: { display: 'grid', gap: 16, maxWidth: 460 } },
+  h(InstallPrompt, { onInstall: () => {}, onDismiss: () => {} }), h(InstallPrompt, { platform: 'ios', onDismiss: () => {} })));
+</script>

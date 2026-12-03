@@ -1,0 +1,32 @@
+<!-- @dsCard group="App · Screens" height=1218 page -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { PortalFrame, Logo, Scene, SegmentedControl, Button, Input, PasswordInput, ThemeSwitcher, Footer } = StudyPilot;
+function Auth() {
+  const [mode, setMode] = React.useState('signin');
+  const up = mode === 'signup';
+  return h('div', { className: 'sp-grid', style: { padding: 24, borderRadius: 24 } },
+    h(PortalFrame, { height: 1130 },
+      h('div', { style: { flex: 1, overflow: 'auto' } },
+        h('section', { className: 'sp-enter', style: { position: 'relative', padding: '14px 16px 4px' } },
+          h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, h(Logo, { size: 'sm' }), h(ThemeSwitcher, { compact: true, storageKey: null, apply: false, defaultValue: 'system' })),
+          h('div', { className: 'sp-stage', style: { margin: '10px -4px 12px', padding: '10px 10px 4px' } }, h(Scene, { name: 'signin' })),
+          h('h1', { className: 'sp-display', style: { fontSize: 40, lineHeight: '42px', margin: '4px 0 6px' } }, up ? 'Start your study plan' : 'Welcome back'),
+          h('p', { style: { margin: 0, color: 'var(--ink-muted)' } }, up ? 'A day-by-day roadmap, lessons, quizzes and flashcards — free.' : 'Pick up right where you left off.')),
+        h('main', { className: 'sp-enter', style: { '--i': 1, padding: '8px 16px', display: 'grid', gap: 16 } },
+          h(SegmentedControl, { label: 'Account', fullWidth: true, value: mode, onChange: setMode, options: [{ value: 'signin', label: 'Sign in' }, { value: 'signup', label: 'Create account' }] }),
+          h(Button, { variant: 'secondary', size: 'lg', fullWidth: true, icon: 'globe' }, 'Continue with Google'),
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, color: 'var(--ink-muted)', fontSize: 12 } }, h('span', { style: { flex: 1, height: 1, background: 'var(--border)' } }), 'or with email', h('span', { style: { flex: 1, height: 1, background: 'var(--border)' } })),
+          up ? h(Input, { label: 'Your name', placeholder: 'e.g. Alex Rao', autoComplete: 'name' }) : null,
+          h(Input, { label: 'Email', type: 'email', icon: 'mail', placeholder: 'name@school.in', autoComplete: 'email' }),
+          h(PasswordInput, up ? { label: 'Create a password', autoComplete: 'new-password', placeholder: 'At least 8 characters', strength: 0 } : { label: 'Password', placeholder: 'Your password' }),
+          up ? null : h('a', { href: '#', style: { justifySelf: 'end', color: 'var(--primary-ink)', fontWeight: 700, fontSize: 13 } }, 'Forgot password?'),
+          h(Button, { size: 'lg', fullWidth: true, iconEnd: 'chevron-right' }, up ? 'Create account' : 'Sign in'),
+          h(Button, { variant: 'ghost', fullWidth: true }, 'Try the demo first'),
+          up ? h('p', { className: 'caption', style: { margin: 0, textAlign: 'center', color: 'var(--ink-muted)' } }, 'By creating an account you agree to the Terms and Privacy Policy.') : null),
+        h(Footer, { authorHref: 'https://rishicreates20.github.io/portfolio', links: [{ label: 'Privacy' }, { label: 'Terms' }, { label: 'Help' }] }))));
+}
+render(h(Auth));
+</script>

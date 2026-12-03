@@ -1,0 +1,9 @@
+<!-- @dsCard group="Core · Brand & art" height=104 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { Logo } = StudyPilot;
+render(h('div', { style: { display: 'flex', gap: 32, alignItems: 'center', flexWrap: 'wrap' } },
+  h(Logo, { size: 'lg' }), h(Logo, { size: 'md' }), h(Logo, { size: 'sm' }), h(Logo, { size: 'lg', wordmark: false })));
+</script>

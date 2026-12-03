@@ -1,0 +1,8 @@
+<!-- @dsCard group="Core · Learning" height=175 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { CodeBlock } = StudyPilot;
+render(h('div', { style: { maxWidth: 480 } }, h(CodeBlock, { language: 'typescript', code: 'const days = Math.min(60, Math.max(10, Math.round(900 / minutes)));\nconsole.log(`${days} days`);' })));
+</script>

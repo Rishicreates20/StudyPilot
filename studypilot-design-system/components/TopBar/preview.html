@@ -1,0 +1,10 @@
+<!-- @dsCard group="App · Shell" height=160 -->
+<div id="root" style="padding:12px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { TopBar, FocusPill, IconButton } = StudyPilot;
+render(h('div', { style: { maxWidth: 420, display: 'grid', gap: 8 } },
+  h(TopBar, { title: 'Index laws', onBack: () => {}, actions: h(FocusPill, { time: '04:12' }) }),
+  h(TopBar, { title: 'Roadmap', actions: [h(IconButton, { key: 'a', icon: 'plus', label: 'New goal', variant: 'secondary' })] })));
+</script>

@@ -1,0 +1,168 @@
+/* StudyPilot — generated from tokens.json */
+:root, [data-theme="light"] {
+  --canvas: #faf9f6;
+  --grid-line: #ebe8e0;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-sunken: #f1f0ec;
+  --border: #e4e1d8;
+  --border-strong: #8a8f99;
+  --ink: #111827;
+  --ink-muted: #565c69;
+  --primary: #2563eb;
+  --on-primary: #ffffff;
+  --primary-soft: #e3ebfd;
+  --primary-ink: #1d4ed8;
+  --panel-sage: #d6e1c6;
+  --panel-sage-strong: #b9cba1;
+  --sun: #f7dd78;
+  --on-sun: #1f1a05;
+  --lilac: #cfc5ef;
+  --on-lilac: #1e1640;
+  --coral: #f2a59a;
+  --on-coral: #3d0f09;
+  --mastered: #0f9f6e;
+  --mastered-soft: #d5f5e6;
+  --mastered-ink: #065f46;
+  --competent: #0891b2;
+  --competent-soft: #d4f4fa;
+  --competent-ink: #155e75;
+  --developing: #d97706;
+  --developing-soft: #fdf0c9;
+  --developing-ink: #92400e;
+  --not-assessed: #9ca3af;
+  --not-assessed-soft: #eeeeeb;
+  --not-assessed-ink: #4b5563;
+  --danger: #dc2626;
+  --danger-soft: #fde3e1;
+  --danger-ink: #991b1b;
+  --focus-ring: #2563eb;
+  --scrim: rgba(11, 13, 17, 0.45);
+  --code-bg: #161a22;
+  --code-ink: #e6e8ee;
+  --art-stage: #d6e1c6;
+  --art-stage-grid: #c6d4b2;
+  --art-line: #1b1e2b;
+  --art-paper: #fffdf7;
+  --art-cobalt: #4f7cf0;
+  --art-sky: #cfdcff;
+  --art-sun: #f7d55c;
+  --art-lilac: #c8b8f2;
+  --art-coral: #f29a8a;
+  --art-sage: #b5cc98;
+  --art-mint: #9fe0c0;
+  --art-skin: #e2ab80;
+  --art-skin-deep: #9a6141;
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.06);
+  --shadow-float: 0 12px 32px rgba(17, 24, 39, 0.12), 0 2px 6px rgba(17, 24, 39, 0.06);
+  --shadow-frame: 0 24px 60px rgba(17, 24, 39, 0.18);
+}
+[data-theme="dark"] {
+  --canvas: #0b0d11;
+  --grid-line: #161a22;
+  --surface: #14171f;
+  --surface-elevated: #1c202b;
+  --surface-sunken: #10131a;
+  --border: #262a35;
+  --border-strong: #6b7180;
+  --ink: #f3f1ec;
+  --ink-muted: #a5abb8;
+  --primary: #7ea6ff;
+  --on-primary: #0b0d11;
+  --primary-soft: #1b2644;
+  --primary-ink: #bcd0ff;
+  --panel-sage: #1e2a1c;
+  --panel-sage-strong: #33452e;
+  --sun: #f2d36b;
+  --on-sun: #1f1a05;
+  --lilac: #3b3263;
+  --on-lilac: #ece8ff;
+  --coral: #5a2620;
+  --on-coral: #ffe4df;
+  --mastered: #34d399;
+  --mastered-soft: #0f2e24;
+  --mastered-ink: #a7f3d0;
+  --competent: #22d3ee;
+  --competent-soft: #0c2b33;
+  --competent-ink: #a5f3fc;
+  --developing: #fbbf24;
+  --developing-soft: #33270a;
+  --developing-ink: #fde68a;
+  --not-assessed: #6b7280;
+  --not-assessed-soft: #1f232c;
+  --not-assessed-ink: #d1d5db;
+  --danger: #f87171;
+  --danger-soft: #3a1513;
+  --danger-ink: #fecaca;
+  --focus-ring: #9dbbff;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --code-bg: #0e1117;
+  --code-ink: #e6e8ee;
+  --art-stage: #c4d2b0;
+  --art-stage-grid: #b3c39d;
+  --art-line: #1b1e2b;
+  --art-paper: #fffdf7;
+  --art-cobalt: #4f7cf0;
+  --art-sky: #cfdcff;
+  --art-sun: #f7d55c;
+  --art-lilac: #c8b8f2;
+  --art-coral: #f29a8a;
+  --art-sage: #b5cc98;
+  --art-mint: #9fe0c0;
+  --art-skin: #e2ab80;
+  --art-skin-deep: #9a6141;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --shadow-frame: 0 24px 60px rgba(0, 0, 0, 0.7);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+  --radius-full: 999px;
+  --control-sm: 36px;
+  --control-md: 44px;
+  --control-lg: 52px;
+  --option-min: 56px;
+  --nav-height: 64px;
+  --reading-max: 42rem;
+  --portal-width: 440px;
+  --content-max: 1200px;
+  --web-nav-height: 72px;
+  --font-display: Moubaru, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Oriya", sans-serif;
+  --font-sans: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Oriya", system-ui, sans-serif;
+  --font-mono: "Noto Sans Mono", ui-monospace, monospace;
+}
+.display-hero { font-family: var(--font-display); font-size: 72px; line-height: 70px; font-weight: 700; letter-spacing: 0px; }
+.display-xl { font-family: var(--font-display); font-size: 56px; line-height: 56px; font-weight: 700; letter-spacing: 0px; }
+.display-lg { font-family: var(--font-display); font-size: 40px; line-height: 42px; font-weight: 700; letter-spacing: 0px; }
+.display-md { font-family: var(--font-display); font-size: 28px; line-height: 32px; font-weight: 700; letter-spacing: 0px; }
+.display-sm { font-family: var(--font-display); font-size: 20px; line-height: 24px; font-weight: 700; letter-spacing: 0.01em; }
+.title { font-family: var(--font-sans); font-size: 18px; line-height: 26px; font-weight: 700; }
+.body-lg { font-family: var(--font-sans); font-size: 16px; line-height: 26px; font-weight: 400; }
+.body { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+.label { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 700; }
+.caption { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; }
+.code { font-family: var(--font-mono); font-size: 13px; line-height: 20px; font-weight: 400; }
+.metric { font-family: var(--font-mono); font-size: 13px; line-height: 16px; font-weight: 400; }
+@font-face { font-family: "Moubaru"; src: url("fonts/Moubaru-Bold.ttf"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Noto Sans"; src: url("fonts/NotoSans-Regular.ttf"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Noto Sans"; src: url("fonts/NotoSans-Italic.ttf"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Noto Sans"; src: url("fonts/NotoSans-Bold.ttf"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Noto Sans Devanagari"; src: url("fonts/NotoSansDevanagari-Regular.ttf"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Noto Sans Devanagari"; src: url("fonts/NotoSansDevanagari-Bold.ttf"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Noto Sans Oriya"; src: url("fonts/NotoSansOriya-Regular.ttf"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Noto Sans Oriya"; src: url("fonts/NotoSansOriya-Bold.ttf"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Noto Sans Mono"; src: url("fonts/NotoSansMono-Regular.ttf"); font-weight: 400; font-style: normal; font-display: swap; }

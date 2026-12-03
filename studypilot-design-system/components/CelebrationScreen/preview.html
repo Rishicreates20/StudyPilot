@@ -1,0 +1,29 @@
+<!-- @dsCard group="App · Screens" height=908 page -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { PortalFrame, TopBar, IconButton, Confetti, Illustration, ProgressRing, MasteryBadge, Button, Card, CountUp } = StudyPilot;
+function Celebrate() {
+  const [k, setK] = React.useState(0);
+  return h('div', { className: 'sp-grid', style: { padding: 24, borderRadius: 24 } },
+    h(PortalFrame, { height: 820, key: k },
+      h(TopBar, { leading: h(IconButton, { icon: 'x', label: 'Close' }), actions: h(Button, { variant: 'ghost', size: 'sm', icon: 'rotate-ccw', onClick: () => setK(k + 1) }, 'Celebrate again') }),
+      h('main', { style: { flex: 1, padding: '0 16px', display: 'grid', gap: 16, alignContent: 'start' } },
+        h('section', { style: { position: 'relative', overflow: 'hidden', borderRadius: 32, background: 'var(--panel-sage)', padding: '28px 20px', display: 'grid', justifyItems: 'center', gap: 8, textAlign: 'center' } },
+          h(Confetti, null),
+          h(Illustration, { name: 'trophy', size: 130, animated: true, float: true }),
+          h('p', { className: 'caption', style: { margin: '8px 0 0', fontWeight: 700, color: 'var(--ink-muted)' } }, 'Module 1 · Day 2'),
+          h('h1', { className: 'sp-display', style: { margin: 0, fontSize: 40, lineHeight: '42px' } }, 'Index laws mastered'),
+          h('p', { style: { margin: 0 } }, 'Three out of three — you\'re ready for the next topic.')),
+        h(Card, { surface: 'outlined' }, h('div', { style: { display: 'flex', alignItems: 'center', gap: 16 } },
+          h(ProgressRing, { value: 100, size: 88, tone: 'auto', label: 'Quiz score' }),
+          h('div', { style: { display: 'grid', gap: 6 } }, h(MasteryBadge, { score: 100 }), h('span', { style: { color: 'var(--ink-muted)' } }, h('strong', { style: { color: 'var(--ink)' } }, h(CountUp, { value: 4 }), ' new flashcards'), ' added to your review')))),
+        h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 } },
+          h(Card, { surface: 'outlined', padding: 'sm' }, h('p', { className: 'sp-display', style: { margin: 0, fontSize: 28, lineHeight: '32px' } }, h(CountUp, { value: 2 }), ' / 8'), h('span', { className: 'caption', style: { color: 'var(--ink-muted)' } }, 'Topics mastered')),
+          h(Card, { surface: 'outlined', padding: 'sm' }, h('p', { className: 'sp-display', style: { margin: 0, fontSize: 28, lineHeight: '32px' } }, h(CountUp, { value: 6 }), ' days'), h('span', { className: 'caption', style: { color: 'var(--ink-muted)' } }, 'Streak')))),
+      h('div', { style: { padding: '0 16px 20px', display: 'grid', gap: 10 } },
+        h(Button, { size: 'lg', fullWidth: true, iconEnd: 'chevron-right' }, 'Next topic'), h(Button, { variant: 'secondary', fullWidth: true, icon: 'layers' }, 'Review cards'))));
+}
+render(h(Celebrate));
+</script>

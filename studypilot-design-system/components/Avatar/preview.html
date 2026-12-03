@@ -1,0 +1,10 @@
+<!-- @dsCard group="Core · Brand & art" height=130 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { Avatar } = StudyPilot;
+render(h('div', { style: { display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' } },
+  h(Avatar, { name: 'Alex Rao', illustration: 'student', size: 72, onEdit: () => {} }), h(Avatar, { name: 'Meera Das', illustration: 'mentor', size: 56, status: true }),
+  h(Avatar, { name: 'Alex Rao', size: 48 }), h(Avatar, { name: 'Priya S', tone: 'sun', size: 40 }), h(Avatar, { name: 'Rishi', tone: 'primary', size: 32 })));
+</script>
