@@ -9,7 +9,6 @@ import base64
 import hashlib
 import hmac
 import json
-import logging
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,8 +23,6 @@ from app.core.errors import NotConfigured, UpstreamUnavailable
 class StorageNotFound(Exception):
     pass
 
-
-log = logging.getLogger("studypilot.storage")
 
 @dataclass(slots=True)
 class SignedUpload:
@@ -59,8 +56,6 @@ class SupabaseStorage(Storage):
         if not settings.supabase_url or not key:
             raise NotConfigured("Supabase Storage is not configured.", code="STORAGE_NOT_CONFIGURED")
         self.base = settings.supabase_url.rstrip("/") + "/storage/v1"
-        if key.startswith("sb_publishable_"):
-            log.error("SUPABASE_SERVICE_ROLE_KEY is a publishable key; storage needs the sb_secret_ key")
         self.headers = {"Authorization": f"Bearer {key}", "apikey": key}
         self.ttl = settings.signed_url_ttl_seconds
 
@@ -74,10 +69,6 @@ class SupabaseStorage(Storage):
         if resp.status_code in (400, 404) and "not found" in resp.text.lower():
             raise StorageNotFound(url)
         if resp.status_code >= 400:
-            # Storage error bodies carry a code and message (e.g. an RLS denial when the key isn't the secret
-            # key), never the key itself.
-            log.warning("storage %s %s -> %s %s", method, url.split("/storage/v1", 1)[-1].split("?", 1)[0],
-                        resp.status_code, resp.text[:300])
             raise UpstreamUnavailable("File storage rejected the request.", code="STORAGE_ERROR",
                                       retryable=resp.status_code >= 500)
         return resp
