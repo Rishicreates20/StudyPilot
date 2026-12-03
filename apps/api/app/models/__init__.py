@@ -1,6 +1,7 @@
 from app.models.assessment import AnswerResponse, Assessment, Question, QuestionAnswerKey, QuizAttempt
 from app.models.base import Base
 from app.models.documents import Document, DocumentChunk
+from app.models.engagement import ReminderDelivery, ShareLink
 from app.models.learning import Goal, Lesson, Roadmap, RoadmapModule, RoadmapTopic, StudySession
 from app.models.ops import (
     AIGeneration,
@@ -30,5 +31,5 @@ __all__ = [
     "PromptInjectionLog", "Question", "QuestionAnswerKey", "QuizAttempt", "Recommendation",
     "Roadmap", "RoadmapModule", "RoadmapTopic", "StudySession", "TopicMastery",
     "LearningResource", "ResourceFeedback", "ResourceNote", "ResourceRecommendationEvent", "ResourceTopicMap",
-    "SourceRegistry", "UserResourceSave", "VideoProgress",
+    "SourceRegistry", "UserResourceSave", "VideoProgress", "ReminderDelivery", "ShareLink",
 ]

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -220,6 +221,13 @@ function Results({ result, questions, topicId, onClose }: { result: AttemptResul
               ))}
             </ul>
           </Callout>
+        ) : null}
+        {result.review_cards_added ? (
+          <NoticeBanner tone="info" title={`${plural(result.review_cards_added, "question")} added to Review`}>
+            {result.review_cards_added === 1 ? "It comes back as a review card" : "They come back as review cards"}, spaced out so you remember{" "}
+            {result.review_cards_added === 1 ? "it" : "them"}.{" "}
+            <Link href="/review">Review now</Link>
+          </NoticeBanner>
         ) : null}
         {next ? <NoticeBanner tone="info" title="Suggested next step">{next.reason}</NoticeBanner> : null}
 

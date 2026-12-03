@@ -35,6 +35,9 @@ export const mutations = {
   generateCards: (body: { topic_id?: string | null; lesson_id?: string | null; document_id?: string | null; count?: number }) =>
     unwrap(api.POST("/api/v1/flashcards/generate", { body })),
   nextStep: (goalId: string) => unwrap(api.POST("/api/v1/goals/{goal_id}/next-step", { params: { path: { goal_id: goalId } } })),
+  shareGoal: (goalId: string, showName: boolean) =>
+    unwrap(api.POST("/api/v1/share-links", { body: { goal_id: goalId, show_name: showName } })),
+  stopSharing: (linkId: string) => unwrap(api.DELETE("/api/v1/share-links/{link_id}", { params: { path: { link_id: linkId } } })),
   updateRecommendation: (id: string, status: "accepted" | "dismissed" | "done") =>
     unwrap(api.PATCH("/api/v1/recommendations/{rec_id}", { params: { path: { rec_id: id } }, body: { status } })),
 };

@@ -118,6 +118,24 @@ class Settings(BaseSettings):
     worker_visibility_timeout_seconds: int = 900
     worker_concurrency: int = 2
 
+    # --- engagement: reminders and share cards ---
+    # Shared secret for the scheduled reminder run (GET/POST /api/v1/cron/reminders, sent as a Bearer token).
+    # Also signs one-click unsubscribe links. Unset = the cron endpoint answers 503.
+    cron_secret: SecretStr = SecretStr("")
+    # "none" keeps reminders in-app only. "resend" uses the Resend HTTP API; "smtp" any SMTP server
+    # (e.g. a Gmail account with an app password, or Brevo).
+    email_provider: Literal["none", "resend", "smtp"] = "none"
+    email_from: str = "StudyPilot <onboarding@resend.dev>"
+    email_reply_to: str = ""
+    resend_api_key: SecretStr = SecretStr("")
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    public_web_base_url: str = "http://localhost:3000"  # links in emails and share cards point here
+    reminder_window_hours: int = 4  # a missed cron run still sends up to this long after the learner's time
+    reminder_batch_limit: int = 300  # learners considered per run; stays under serverless time limits
+
     # --- flashcards ---
     flashcard_scheduler: Literal["fsrs", "sm2"] = "fsrs"
     fsrs_desired_retention: float = 0.9

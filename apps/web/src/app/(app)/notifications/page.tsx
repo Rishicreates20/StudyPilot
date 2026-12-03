@@ -25,6 +25,7 @@ const ART: Record<string, IllustrationName> = {
   roadmap_ready: "plane",
   export_ready: "book",
   cards_due: "cards",
+  reminder: "clock",
   streak: "trophy",
   recommendation: "bulb",
   system: "bell",
@@ -33,6 +34,7 @@ const ART: Record<string, IllustrationName> = {
 function hrefFor(n: Notification): string | null {
   const d = n.data as Record<string, string | undefined>;
   if (n.kind === "cards_due") return "/review";
+  if (n.kind === "reminder") return d.topic_id ? `/learn/${d.topic_id}` : "/today";
   if (n.kind === "roadmap_ready") return d.goal_id ? `/roadmap?goal=${d.goal_id}` : "/roadmap";
   if (n.kind.startsWith("document")) return "/vault";
   if (n.kind === "export_ready") return "/profile";
@@ -151,12 +153,6 @@ function ReminderCard() {
   }
 
   async function toggle(on: boolean) {
-    // Ask for notification permission only when the learner turns the reminder on.
-    if (on && typeof Notification !== "undefined" && Notification.permission === "default") {
-      try {
-        await Notification.requestPermission();
-      } catch {}
-    }
     setEnabled(on);
     save({ enabled: on }, on ? "Reminder on" : "Reminder off");
   }
@@ -166,7 +162,7 @@ function ReminderCard() {
       <div className="app-row" style={{ gap: 12 }}>
         <Illustration name="bell" size={56} animated />
         <div style={{ flex: 1 }}>
-          <Switch label="Study reminder" description="A nudge on the days you pick" checked={enabled} disabled={!me.data} onChange={toggle} />
+          <Switch label="Study reminder" description={me.data?.email ? `An email to ${me.data.email} on the days you pick. Skipped once you've studied that day.` : "A nudge here on the days you pick. Skipped once you've studied that day."} checked={enabled} disabled={!me.data} onChange={toggle} />
         </div>
       </div>
       {enabled ? (

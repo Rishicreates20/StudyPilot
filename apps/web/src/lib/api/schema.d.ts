@@ -1313,6 +1313,82 @@ export interface paths {
         patch: operations["update_source_api_v1_admin_sources__provider_code__patch"];
         trace?: never;
     };
+    "/api/v1/cron/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send due study reminders (scheduler only)
+         * @description Called hourly by a scheduler with `Authorization: Bearer $CRON_SECRET`. Idempotent: each learner gets at
+         *     most one reminder per local day however often this runs.
+         */
+        post: operations["cron_reminders_api_v1_cron_reminders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/share-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Share Links */
+        get: operations["list_share_links_api_v1_share_links_get"];
+        put?: never;
+        /**
+         * Create Share Link
+         * @description Returns the goal's existing active link (updating show_name) or creates one.
+         */
+        post: operations["create_share_link_api_v1_share_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/share-links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Share Link */
+        delete: operations["revoke_share_link_api_v1_share_links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/share/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A public progress card (no sign-in) */
+        get: operations["public_share_card_api_v1_public_share__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -1371,6 +1447,16 @@ export interface components {
             daily_goal_minutes: number;
             /** Streak Days */
             streak_days: number;
+            /**
+             * Best Streak Days
+             * @default 0
+             */
+            best_streak_days?: number;
+            /**
+             * Studied Today
+             * @default false
+             */
+            studied_today?: boolean;
             /** Week */
             week: components["schemas"]["DayActivity"][];
             /** Lessons Completed */
@@ -1569,6 +1655,12 @@ export interface components {
             weak_concepts: components["schemas"]["WeakConceptOut"][];
             mastery: components["schemas"]["MasteryUpdateOut"] | null;
             next_step: components["schemas"]["NextStepOut"] | null;
+            /**
+             * Review Cards Added
+             * @description Missed questions now waiting in Review (deck 'Missed questions'); 0 when the learner turned this off
+             * @default 0
+             */
+            review_cards_added?: number;
         };
         /** AttemptStartOut */
         AttemptStartOut: {
@@ -1634,6 +1726,19 @@ export interface components {
             snippet: string;
             /** Url */
             url?: string | null;
+        };
+        /** CronRunOut */
+        CronRunOut: {
+            /** Considered */
+            considered: number;
+            /** Sent Email */
+            sent_email: number;
+            /** Sent In App */
+            sent_in_app: number;
+            /** Skipped */
+            skipped: number;
+            /** Failed */
+            failed: number;
         };
         /** CuratedResourceIn */
         CuratedResourceIn: {
@@ -3217,6 +3322,93 @@ export interface components {
             /** Collections */
             collections: string[];
         };
+        /**
+         * ShareCardOut
+         * @description What anyone with the link can see. Deliberately small: no email, no quiz answers, no notes.
+         */
+        ShareCardOut: {
+            /** Learner Name */
+            learner_name: string | null;
+            /** Goal Title */
+            goal_title: string;
+            /** Progress Percent */
+            progress_percent: number;
+            /** Topics Completed */
+            topics_completed: number;
+            /** Topics Total */
+            topics_total: number;
+            /** Minutes Studied */
+            minutes_studied: number;
+            /** Streak Days */
+            streak_days: number;
+            /** Best Streak Days */
+            best_streak_days: number;
+            mastery: components["schemas"]["MasteryDistribution"];
+            /** Modules */
+            modules: components["schemas"]["ShareModule"][];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ShareLinkCreate */
+        ShareLinkCreate: {
+            /**
+             * Goal Id
+             * Format: uuid
+             */
+            goal_id: string;
+            /**
+             * Show Name
+             * @description Show the learner's first name on the card
+             * @default true
+             */
+            show_name?: boolean;
+        };
+        /** ShareLinkOut */
+        ShareLinkOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Goal Id
+             * Format: uuid
+             */
+            goal_id: string;
+            /** Token */
+            token: string;
+            /** Show Name */
+            show_name: boolean;
+            /** View Count */
+            view_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Url
+             * @description Public page for this card on the web app
+             */
+            url: string;
+        };
+        /** ShareModule */
+        ShareModule: {
+            /** Title */
+            title: string;
+            /** Topics Total */
+            topics_total: number;
+            /** Topics Completed */
+            topics_completed: number;
+        };
         /** SignedUploadOut */
         SignedUploadOut: {
             /** Url */
@@ -3325,6 +3517,11 @@ export interface components {
              * @default true
              */
             use_my_documents_in_lessons?: boolean;
+            /**
+             * Review Missed Questions
+             * @default true
+             */
+            review_missed_questions?: boolean;
             reminders?: components["schemas"]["ReminderSettings"];
         };
         /** StudySessionCreate */
@@ -7874,6 +8071,251 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    cron_reminders_api_v1_cron_reminders_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CronRunOut"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_share_links_api_v1_share_links_get: {
+        parameters: {
+            query?: {
+                goal_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLinkOut"][];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_share_link_api_v1_share_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareLinkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLinkOut"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    revoke_share_link_api_v1_share_links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    public_share_card_api_v1_public_share__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareCardOut"];
                 };
             };
             /** @description Missing or invalid session */

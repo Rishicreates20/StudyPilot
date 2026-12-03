@@ -108,7 +108,7 @@ async def test_full_learning_loop(make_user):
     wrong = [{"question_id": q["id"], "answer": {"option_id": "a" if i == 0 else "b"}}
              for i, q in enumerate(quiz2["questions"])]
     res2 = (await u.post(f"/api/v1/assessments/{quiz2['id']}/submit", json={"responses": wrong})).json()
-    assert round(res2["score"], 2) == 66.67
+    assert round(res2["score"], 2) == 66.67 and res2["review_cards_added"] == 1
     assert res2["weak_concepts"] and res2["weak_concepts"][0]["missed"] == 1
     assert 80 < res2["mastery"]["mastery_score"] < 85
 
@@ -147,7 +147,7 @@ async def test_full_learning_loop(make_user):
     cards = r.json()
     assert len(cards) == 4 and cards[0]["next_intervals"]["again"] == "< 1 hr"
     due = (await u.get("/api/v1/flashcards/due")).json()
-    assert due["new_count"] == 4
+    assert due["new_count"] == 5  # 4 lesson cards + 1 from the question missed in the second quiz
     r = await u.post(f"/api/v1/flashcards/{cards[0]['id']}/review", json={"rating": "good"})
     assert r.status_code == 200, r.text
     assert r.json()["interval_days"] >= 1 and r.json()["card"]["state"] == "review"
@@ -156,7 +156,7 @@ async def test_full_learning_loop(make_user):
     hist = (await u.get(f"/api/v1/flashcards/{cards[0]['id']}/reviews")).json()
     assert len(hist) == 1 and hist[0]["rating"] == "good"
     due = (await u.get("/api/v1/flashcards/due")).json()
-    assert due["new_count"] == 2 and cards[0]["id"] not in [c["id"] for c in due["items"]]
+    assert due["new_count"] == 3 and cards[0]["id"] not in [c["id"] for c in due["items"]]
 
     # Roadmap edit creates a new version and carries progress/mastery over
     rm = (await u.get(f"/api/v1/goals/{goal['id']}/roadmap")).json()

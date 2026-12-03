@@ -30,6 +30,7 @@ export const qk = {
   exports: ["exports"] as const,
   job: (id: string) => ["job", id] as const,
   resources: (topicId: string, lang: string) => ["resources", topicId, lang] as const,
+  shareLinks: (goalId: string) => ["share-links", goalId] as const,
   usage: ["usage"] as const,
 };
 
@@ -182,4 +183,13 @@ export const useJob = (id?: string | null) =>
     enabled: !!id,
     queryFn: () => unwrap(api.GET("/api/v1/jobs/{job_id}", { params: { path: { job_id: id! } } })),
     refetchInterval: (q) => (q.state.data && TERMINAL_JOB.includes(q.state.data.status) ? false : 1500),
+  });
+
+/** The goal's active share link, or null when it isn't shared. */
+export const useShareLink = (goalId?: string) =>
+  useQuery({
+    queryKey: qk.shareLinks(goalId ?? ""),
+    enabled: !!goalId,
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/share-links", { params: { query: { goal_id: goalId! } } })).then((l) => l[0] ?? null),
   });
