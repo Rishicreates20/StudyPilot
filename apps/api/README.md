@@ -123,7 +123,7 @@ and the sign-up trigger that creates profiles.
 | `CORS_ORIGINS` | `["https://studypilot-web.vercel.app"]` (a JSON list; add your custom domain later) |
 | `PUBLIC_API_BASE_URL` | The API's own URL, e.g. `https://studypilot-api.vercel.app` |
 | `AI_PROVIDER` | `gemini` |
-| `AI_TEXT_MODEL` | `gemini-3.8-flash` |
+| `AI_TEXT_MODEL` | `gemini-3.5-flash-lite` (fast on free AI Studio keys; optional fallback `AI_FALLBACK_PROVIDER=gemini`, `AI_FALLBACK_TEXT_MODEL=gemini-3.8-flash`) |
 | `AI_EMBEDDING_MODEL` | `gemini-embedding-001` (with `EMBEDDING_DIMENSIONS=1536`, the default) |
 | `GEMINI_API_KEY` | **Secret.** |
 | `YOUTUBE_API_KEY` | Optional. **Secret.** Without it, video lists come from the curated catalogue only. |

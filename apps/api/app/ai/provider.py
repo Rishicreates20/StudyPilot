@@ -24,11 +24,18 @@ class ProviderError(Exception):
     """A provider call failed. `retryable` separates transient failures from terminal ones."""
 
     def __init__(self, message: str, *, retryable: bool, code: str = "PROVIDER_ERROR",
-                 status: int | None = None) -> None:
+                 status: int | None = None, timed_out: bool = False) -> None:
         super().__init__(message)
         self.retryable = retryable
         self.code = code
         self.status = status
+        # A timeout already cost a full ai_request_timeout_seconds; callers move to the fallback instead of
+        # retrying the same slow model (with JOBS_INLINE the whole chain runs inside one HTTP request).
+        self.timed_out = timed_out
+
+
+def _is_timeout(exc: Exception, status: int | None) -> bool:
+    return status in (408, 504) or "timeout" in type(exc).__name__.lower()
 
 
 _SECRETISH = re.compile(r"(key=|api[_-]?key[\"':= ]+|Bearer )[^\s&\"',]+", re.IGNORECASE)
@@ -182,7 +189,7 @@ def _wrap_gemini(exc: Exception) -> ProviderError:
     status = status if isinstance(status, int) else None
     detail = getattr(exc, "message", None) or str(exc)
     return ProviderError(_describe("Gemini", exc, status, detail), retryable=_classify_http_status(status),
-                         status=status)
+                         status=status, timed_out=_is_timeout(exc, status))
 
 
 # --------------------------------------------------------------------------------------------------------
@@ -261,7 +268,8 @@ def _wrap_openai(exc: Exception) -> ProviderError:
         transient = transient or status == 429 or status >= 500
     detail = getattr(exc, "message", None) or str(exc)
     return ProviderError(_describe("OpenAI", exc, status, detail), retryable=transient,
-                         status=status if isinstance(status, int) else None)
+                         status=status if isinstance(status, int) else None,
+                         timed_out=_is_timeout(exc, status if isinstance(status, int) else None))
 
 
 # --------------------------------------------------------------------------------------------------------
