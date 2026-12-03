@@ -133,6 +133,19 @@ Set the function's max duration as high as the plan allows (Settings > Functions
 can take 20 to 60 seconds. Check `/readyz` after deploying. It reports the database, Redis and embedding
 dimensions.
 
+## Uploaded notes (PDF, Word, text, photos)
+
+- The web app uploads files **straight to the private `documents` bucket** with a signed URL
+  (`POST /documents/upload`, then `POST /documents/{id}/complete`). Vercel functions reject request bodies over
+  about 4.5 MB, so `POST /documents/file` is only for small files and tests.
+- Typed PDFs, Word, text and Markdown are parsed on the server (pypdf, python-docx), which costs no AI credits.
+  Only photos and **scanned** PDFs (no selectable text) go to the vision model. Scanned PDFs are capped by
+  `SCANNED_PDF_OCR_MAX_PAGES` (20) and `SCANNED_PDF_OCR_MAX_BYTES` (15 MB), `OCR_TIMEOUT_SECONDS` (120);
+  `SCANNED_PDF_OCR_ENABLED=false` turns it off.
+- Roadmaps built from notes see chunks sampled evenly across the whole source (up to 16,000 characters), so a
+  long PDF shapes the plan by all its chapters. Lessons pull matching passages from the learner's notes, and
+  quizzes can be written from a source alone (`document_ids` with no `topic_id`).
+
 ## Streaks, reminders, missed-question review and share cards
 
 - **Streaks.** A day counts when the learner logs a study session, reviews a card or submits a quiz, in their own

@@ -81,16 +81,39 @@ async def test_multipart_upload_validation(make_user):
     await drain_jobs()
 
 
-async def test_scanned_pdf_fails_with_clear_message(make_user):
+def _scanned_pdf(pages: int = 1) -> bytes:
     from fpdf import FPDF
 
     pdf = FPDF()
-    pdf.add_page()
-    pdf.rect(10, 10, 50, 50)  # a page with no text at all
-    data = bytes(pdf.output())
-    r = await u_post_file(make_user(), data)
+    for _ in range(pages):
+        pdf.add_page()
+        pdf.rect(10, 10, 50, 50)  # a page with no text at all, like a scan
+    return bytes(pdf.output())
+
+
+async def test_scanned_pdf_is_read_by_the_vision_model(make_user):
+    u = make_user()
+    r = await u_post_file(u, _scanned_pdf())
+    assert r[0] == "ready", r[1]
+    assert r[1]["chunk_count"] >= 1 and r[1]["page_count"] == 1
+
+
+async def test_scanned_pdf_fails_with_clear_message_when_ocr_off(make_user, monkeypatch):
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "scanned_pdf_ocr_enabled", False)
+    r = await u_post_file(make_user(), _scanned_pdf())
     assert r[0] == "failed"
     assert r[1]["failure_code"] == "NO_TEXT_FOUND"
+
+
+async def test_long_scanned_pdf_is_refused_before_spending_ai(make_user, monkeypatch):
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "scanned_pdf_ocr_max_pages", 2)
+    r = await u_post_file(make_user(), _scanned_pdf(3))
+    assert r[0] == "failed"
+    assert r[1]["failure_code"] == "SCAN_TOO_LARGE"
 
 
 async def u_post_file(u, data):
@@ -108,3 +131,32 @@ async def test_link_rejects_private_addresses(make_user):
     await drain_jobs()
     doc = (await u.get(f"/api/v1/documents/{r.json()['document']['id']}")).json()
     assert doc["status"] == "failed" and doc["failure_code"] == "UNSAFE_URL"
+
+
+async def test_roadmap_from_notes_sees_the_whole_document(make_user):
+    from sqlalchemy import select
+
+    from app.core.database import service_session
+    from app.models import Document
+    from app.modules.roadmaps.service import notes_digest
+
+    u = make_user()
+    chapters = "\n\n".join(f"# Chapter {i}\n\n" + (f"Chapter {i} covers orthographic projection part {i}. " * 40)
+                           for i in range(1, 41))
+    r = await u.post("/api/v1/documents/text", json={"title": "Engineering Drawing", "text": chapters})
+    doc_id = r.json()["document"]["id"]
+    await drain_jobs()
+    assert (await u.get(f"/api/v1/documents/{doc_id}")).json()["status"] == "ready"
+
+    async with service_session() as s:
+        doc = (await s.execute(select(Document).where(Document.id == doc_id))).scalar_one()
+        digest = await notes_digest(s, doc, 16000)
+    assert "Chapter 1 " in digest and "Chapter 40" in digest  # sampled start to end, not just the first pages
+    assert len(digest) <= 16000
+
+    g = (await u.post("/api/v1/goals", json={"title": "Engineering Drawing"})).json()
+    r = await u.post("/api/v1/roadmaps/generate", json={"goal_id": g["id"], "document_ids": [doc_id]})
+    assert r.status_code == 202, r.text
+    await drain_jobs()
+    job = (await u.get(f"/api/v1/jobs/{r.json()['job_id']}")).json()
+    assert job["status"] == "completed", job

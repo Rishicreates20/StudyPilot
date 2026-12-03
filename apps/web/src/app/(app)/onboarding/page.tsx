@@ -28,9 +28,12 @@ function Wizard() {
   const me = useMe();
   const { session } = useAuth();
   const isNewGoal = params.get("new") === "1";
+  // "Make a study plan" from a Vault source: the roadmap is built from those notes.
+  const fromDoc = params.get("doc");
+  const documentIds = fromDoc ? [fromDoc] : [];
 
   const [step, setStep] = useState(1);
-  const [goalText, setGoalText] = useState("");
+  const [goalText, setGoalText] = useState(() => (params.get("title") ?? "").slice(0, 200));
   const [level, setLevel] = useState<Level>("beginner");
   const [language, setLanguage] = useState<Language>("en");
   const [minutes, setMinutes] = useState(30);
@@ -75,7 +78,7 @@ function Wizard() {
           ...(fullName && !me.data?.display_name ? { display_name: fullName.slice(0, 80) } : {}),
         });
       }
-      const accepted = await mutations.generateRoadmap(g.id);
+      const accepted = await mutations.generateRoadmap(g.id, undefined, documentIds);
       setJobId(accepted.job_id);
       setStep(3);
       qc.invalidateQueries({ queryKey: ["goals"] });
@@ -90,7 +93,7 @@ function Wizard() {
     if (!goal) return buildPlan();
     setError(null);
     try {
-      const accepted = await mutations.generateRoadmap(goal.id);
+      const accepted = await mutations.generateRoadmap(goal.id, undefined, documentIds);
       setJobId(accepted.job_id);
     } catch (e) {
       setError(e);
@@ -126,6 +129,9 @@ function Wizard() {
           hint="A subject, an exam or a skill"
           maxLength={200}
         />
+        {fromDoc ? (
+          <NoticeBanner tone="info">We&apos;ll build the plan from your notes, so lessons and quizzes follow what you uploaded.</NoticeBanner>
+        ) : null}
         <div className="sp-chips" role="group" aria-label="Popular topics">
           {TOPICS.map((t) => (
             <Chip key={t} selected={goalText.startsWith(t)} onClick={() => setGoalText(t)}>

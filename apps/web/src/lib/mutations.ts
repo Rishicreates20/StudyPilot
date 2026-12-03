@@ -11,8 +11,8 @@ export const mutations = {
   updateGoal: (id: string, body: GoalUpdate) =>
     unwrap(api.PATCH("/api/v1/goals/{goal_id}", { params: { path: { goal_id: id } }, body })),
   deleteGoal: (id: string) => unwrap(api.DELETE("/api/v1/goals/{goal_id}", { params: { path: { goal_id: id } } })),
-  generateRoadmap: (goalId: string, instructions?: string) =>
-    unwrap(api.POST("/api/v1/roadmaps/generate", { body: { goal_id: goalId, instructions: instructions || null } })),
+  generateRoadmap: (goalId: string, instructions?: string, documentIds: string[] = []) =>
+    unwrap(api.POST("/api/v1/roadmaps/generate", { body: { goal_id: goalId, instructions: instructions || null, document_ids: documentIds } })),
   activateRoadmap: (id: string) => unwrap(api.POST("/api/v1/roadmaps/{roadmap_id}/activate", { params: { path: { roadmap_id: id } } })),
   setTopicStatus: (id: string, status: "active" | "completed") =>
     unwrap(api.PATCH("/api/v1/topics/{topic_id}/progress", { params: { path: { topic_id: id } }, body: { status } })),
@@ -30,6 +30,14 @@ export const mutations = {
       api.POST("/api/v1/assessments/generate", {
         params: { header: { "Idempotency-Key": idempotencyKey() } },
         body: { topic_id: topicId, question_count: 5, difficulty: "mixed" },
+      }),
+    ),
+  /** A quiz written only from the learner's own notes (no topic needed). */
+  quizFromDocuments: (documentIds: string[], questionCount = 5) =>
+    unwrap(
+      api.POST("/api/v1/assessments/generate", {
+        params: { header: { "Idempotency-Key": idempotencyKey() } },
+        body: { document_ids: documentIds, question_count: questionCount, difficulty: "mixed" },
       }),
     ),
   generateCards: (body: { topic_id?: string | null; lesson_id?: string | null; document_id?: string | null; count?: number }) =>

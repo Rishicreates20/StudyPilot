@@ -174,6 +174,15 @@ function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => voi
     onSuccess: (d) => window.open(d.url, "_blank", "noopener"),
     onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
   });
+  const quiz = useMutation({
+    mutationFn: () => mutations.quizFromDocuments([doc.id]),
+    onSuccess: (a) => {
+      qc.invalidateQueries({ queryKey: qk.assessments });
+      router.push(`/quiz/${a.id}`);
+    },
+    onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
+  });
+  const planFromNotes = () => router.push(`/onboarding?new=1&doc=${doc.id}&title=${encodeURIComponent(doc.title)}`);
   const cards = useMutation({
     mutationFn: () => mutations.generateCards({ document_id: doc.id, count: 8 }),
     onSuccess: (list) => {
@@ -213,7 +222,9 @@ function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => voi
           </NoticeBanner>
         ) : (
           <div className="app-stack app-stack--sm">
-            {ready ? <Button fullWidth icon="sparkles" onClick={() => setAsk(true)}>Ask about this</Button> : null}
+            {ready && doc.kind !== "assignment" ? <Button fullWidth icon="map" onClick={planFromNotes}>Make a study plan from this</Button> : null}
+            {ready ? <Button fullWidth variant="secondary" icon="circle-check" loading={quiz.isPending} onClick={() => quiz.mutate()}>Quiz me on this</Button> : null}
+            {ready ? <Button fullWidth variant="secondary" icon="sparkles" onClick={() => setAsk(true)}>Ask about this</Button> : null}
             {ready ? <Button fullWidth variant="secondary" icon="layers" loading={cards.isPending} onClick={() => cards.mutate()}>Make flashcards</Button> : null}
             {doc.status === "failed" ? <Button fullWidth variant="secondary" icon="refresh-cw" loading={retry.isPending} onClick={() => retry.mutate()}>Try again</Button> : null}
             {doc.external_url ? (
