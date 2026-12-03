@@ -62,8 +62,19 @@ class Settings(BaseSettings):
     # --- Redis / rate limits ---
     redis_url: str = ""
     rate_limit_default_per_minute: int = 120
-    rate_limit_ai_per_minute: int = 12
+    rate_limit_ai_per_minute: int = 3  # per learner; Gemini's free tier allows only a handful a minute in total
     rate_limit_upload_per_minute: int = 10
+
+    # --- per-learner daily limits (stored in Postgres so they hold across serverless instances; 0 = off) ---
+    ai_daily_limit_per_user: int = 30  # roadmaps, lessons, quizzes, flashcards, tutor answers, job retries
+    ai_daily_limit_global: int = 0  # whole-app cap to stay under the provider's daily quota
+    video_search_daily_limit_per_user: int = 10  # live YouTube searches; cached results don't count
+    usage_day_timezone: str = "Asia/Kolkata"  # daily limits reset at midnight here
+
+    # --- error tracking (Sentry). Off unless SENTRY_DSN is set. ---
+    sentry_dsn: SecretStr = SecretStr("")
+    sentry_traces_sample_rate: float = 0.0
+    sentry_release: str = ""
 
     # --- AI ---
     ai_provider: Literal["gemini", "openai", "fake"] = "gemini"

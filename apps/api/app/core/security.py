@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.database import user_session
 from app.core.errors import AuthError, NotFoundError, RateLimited
+from app.core.observability import set_user
 from app.core.redis import get_rate_limiter
 
 log = logging.getLogger("studypilot.security")
@@ -141,6 +142,7 @@ async def get_current_user(
         raise AuthError("Sign in to continue.", code="UNAUTHENTICATED", headers={"WWW-Authenticate": "Bearer"})
     user = await verify_token(creds.credentials)
     request.state.user_id = user.id
+    set_user(str(user.id))
     await _rate_limit(user.id, "default", get_settings().rate_limit_default_per_minute)
     return user
 
@@ -185,7 +187,11 @@ def rate_limit(bucket: str, per_minute: Callable[[Settings], int]) -> Callable:
     return _dep
 
 
-ai_rate_limit = rate_limit("ai", lambda s: s.rate_limit_ai_per_minute)
+async def ai_rate_limit(user: CurrentUser = Depends(get_current_user)) -> None:
+    """AI generation: per-minute, per-day and app-wide limits, counted in Postgres (see app.core.quotas)."""
+    from app.core import quotas
+
+    await quotas.check_ai(user.id)
 upload_rate_limit = rate_limit("upload", lambda s: s.rate_limit_upload_per_minute)
 
 

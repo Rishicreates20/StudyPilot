@@ -80,7 +80,9 @@ class RecommendationResponse(Output):
     results: list[RankedResource]
     next_actions: list[NextAction]
     degraded: bool = Field(description="True when live providers were skipped (quota, outage or not configured).")
-    degraded_reason: str | None = None
+    degraded_reason: str | None = Field(
+        default=None, description="not_configured, provider_error, quota_exhausted (app-wide daily budget) or "
+                                  "daily_limit (this learner used today's live video searches)")
     last_refreshed_at: datetime | None = Field(description="Newest provider check among the returned results.")
 
 

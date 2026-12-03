@@ -16,6 +16,7 @@ from sqlalchemy import text
 
 from app.core.config import get_settings
 from app.core.database import service_session
+from app.core.observability import capture_exception
 from app.core.redis import get_rate_limiter
 from app.models import Job
 from app.workers.task_runner import recover_stale, run_job
@@ -59,8 +60,9 @@ async def maintenance() -> None:
         await recover_stale()
         async with service_session() as s:
             await refresh_catalogue(s, batch=25)
-    except Exception:  # noqa: BLE001 - upkeep must never break the poll that carries it
+    except Exception as exc:  # noqa: BLE001 - upkeep must never break the poll that carries it
         log.exception("inline maintenance failed")
+        capture_exception(exc)
 
 
 async def tick(user_id: uuid.UUID, job_id: uuid.UUID | None = None) -> str | None:
@@ -74,6 +76,7 @@ async def tick(user_id: uuid.UUID, job_id: uuid.UUID | None = None) -> str | Non
         if job is None:
             return None
         return await run_job(job)
-    except Exception:  # noqa: BLE001 - the poll still answers with the job's current state
+    except Exception as exc:  # noqa: BLE001 - the poll still answers with the job's current state
         log.exception("inline job run failed")
+        capture_exception(exc)
         return None

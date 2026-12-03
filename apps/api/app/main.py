@@ -16,6 +16,7 @@ from app.core.config import get_settings
 from app.core.context import RequestContextMiddleware
 from app.core.database import dispose_engine, get_engine
 from app.core.errors import error_response, install_error_handlers
+from app.core.observability import init_sentry
 from app.core.redis import close_redis, get_redis
 from app.modules.analytics.router import router as analytics_router
 from app.modules.assessments.router import router as assessments_router
@@ -52,6 +53,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    init_sentry()  # no-op without SENTRY_DSN
     app = FastAPI(
         title="StudyPilot API",
         version="1.0.0",

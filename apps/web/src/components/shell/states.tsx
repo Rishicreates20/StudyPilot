@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Card, NoticeBanner, Skeleton, SourceCard } from "@/components/ds";
-import { errorMessage } from "@/lib/api/errors";
+import { errorMessage, errorTitle, isDailyLimit } from "@/lib/api/errors";
 
 /** Skeleton blocks in the shape of a screen: never a spinner over content. */
 export function ScreenSkeleton({ rows = 3, hero = true }: { rows?: number; hero?: boolean }) {
@@ -30,13 +30,15 @@ export function SourceSkeletons({ count = 3, type = "note" as const }: { count?:
   );
 }
 
-/** An error that interrupts (role="alert"), saying what failed and offering a retry. */
+/** An error that interrupts (role="alert"), saying what failed and offering a retry. A used-up daily allowance
+ * is shown calmly (info, no retry button), because trying again before it resets can't work. */
 export function ErrorNotice({ error, title, onRetry }: { error: unknown; title?: string; onRetry?: () => void }) {
+  const limit = isDailyLimit(error);
   return (
-    <NoticeBanner tone="error" title={title ?? "That didn't load"}>
+    <NoticeBanner tone={limit ? "info" : "error"} title={limit ? errorTitle(error) : (title ?? errorTitle(error))}>
       <div className="app-stack app-stack--sm">
         <span>{errorMessage(error)}</span>
-        {onRetry ? (
+        {onRetry && !limit ? (
           <div>
             <Button size="sm" variant="secondary" icon="refresh-cw" onClick={onRetry}>
               Try again

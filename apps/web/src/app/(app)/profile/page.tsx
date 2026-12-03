@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Button, Card, Footer, Illustration, Input, LanguageSwitcher, NoticeBanner, ProfileCard, SaveBar, SegmentedControl,
+  Button, Card, Footer, Illustration, Input, LanguageSwitcher, NoticeBanner, ProfileCard, ProgressBar, SaveBar, SegmentedControl,
   Switch, ThemeSwitcher, TopBar, TopicRow,
 } from "@/components/ds";
 import type { IllustrationName, ThemeMode } from "@/components/ds";
@@ -15,7 +15,8 @@ import { AppSheet } from "@/components/shell/sheet";
 import { ErrorNotice, ScreenSkeleton } from "@/components/shell/states";
 import { ExportButton } from "@/features/export-button";
 import { errorMessage } from "@/lib/api/errors";
-import { qk, useExports, useMe, useOverview } from "@/lib/api/queries";
+import { qk, useExports, useMe, useOverview, useUsage } from "@/lib/api/queries";
+import { allowanceLabel, allowanceLeft, resetLabel } from "@/lib/limits";
 import type { Profile, ProfileUpdate, StudyPreferences } from "@/lib/api/types";
 import { LANGUAGE_LABELS, minutesLabel, relativeTime } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
@@ -43,6 +44,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
   const { signOut, isPreview, session } = useAuth();
   const overview = useOverview();
   const exportsList = useExports(true);
+  const usage = useUsage();
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -217,6 +219,31 @@ function ProfileBody({ profile }: { profile: Profile }) {
         3,
       )}
 
+      {usage.data && (usage.data.ai_generations.limit || usage.data.video_searches.limit)
+        ? group(
+            "Today's allowance",
+            <div className="app-stack app-stack--sm">
+              <ProgressBar
+                value={allowanceLeft(usage.data.ai_generations) * 100}
+                label={`AI generations · ${allowanceLabel(usage.data.ai_generations)}`}
+                showValue={false}
+                tone={allowanceLeft(usage.data.ai_generations) > 0.2 ? "primary" : "sun"}
+              />
+              <ProgressBar
+                value={allowanceLeft(usage.data.video_searches) * 100}
+                label={`Live video searches · ${allowanceLabel(usage.data.video_searches)}`}
+                showValue={false}
+                tone={allowanceLeft(usage.data.video_searches) > 0.2 ? "primary" : "sun"}
+              />
+              <p className="app-caption app-muted app-p">
+                New roadmaps, lessons, quizzes, flashcards and tutor answers each use one AI generation. Studying what you
+                already have is always free. {resetLabel(usage.data.resets_at)}.
+              </p>
+            </div>,
+            4,
+          )
+        : null}
+
       {group(
         "Your data",
         <div className="app-stack app-stack--sm">
@@ -232,7 +259,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
             </div>
           ) : null}
         </div>,
-        4,
+        5,
       )}
 
       {group(
@@ -263,7 +290,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
             <Button variant="ghost" fullWidth onClick={() => setConfirmDelete(true)}>Delete my account</Button>
           )}
         </div>,
-        5,
+        6,
       )}
 
       <Footer authorHref="https://rishicreates20.github.io/portfolio" />
