@@ -10,14 +10,25 @@ from app.models.ops import (
     Job,
     Notification,
     PromptInjectionLog,
-    Resource,
 )
 from app.models.profile import Profile
 from app.models.progress import Flashcard, FlashcardReview, Recommendation, TopicMastery
+from app.models.resources import (
+    LearningResource,
+    ResourceFeedback,
+    ResourceNote,
+    ResourceRecommendationEvent,
+    ResourceTopicMap,
+    SourceRegistry,
+    UserResourceSave,
+    VideoProgress,
+)
 
 __all__ = [
     "AIGeneration", "AnswerResponse", "Assessment", "AuditLog", "Base", "Document", "DocumentChunk", "Export",
     "Flashcard", "FlashcardReview", "Goal", "IdempotencyKey", "Job", "Lesson", "Notification", "Profile",
-    "PromptInjectionLog", "Question", "QuestionAnswerKey", "QuizAttempt", "Recommendation", "Resource",
+    "PromptInjectionLog", "Question", "QuestionAnswerKey", "QuizAttempt", "Recommendation",
     "Roadmap", "RoadmapModule", "RoadmapTopic", "StudySession", "TopicMastery",
+    "LearningResource", "ResourceFeedback", "ResourceNote", "ResourceRecommendationEvent", "ResourceTopicMap",
+    "SourceRegistry", "UserResourceSave", "VideoProgress",
 ]

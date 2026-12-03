@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.database import user_session
-from app.core.errors import AuthError, RateLimited
+from app.core.errors import AuthError, NotFoundError, RateLimited
 from app.core.redis import get_rate_limiter
 
 log = logging.getLogger("studypilot.security")
@@ -38,6 +38,8 @@ class CurrentUser:
     id: uuid.UUID
     email: str | None
     role: str
+    # From Supabase `app_metadata.studypilot_role`, which only the service role can set (users can't edit it).
+    is_moderator: bool = False
 
 
 class JWKSCache:
@@ -124,7 +126,9 @@ async def verify_token(token: str, settings: Settings | None = None) -> CurrentU
         uid = uuid.UUID(str(claims["sub"]))
     except ValueError as exc:
         raise AuthError("Your session token is invalid.", code="INVALID_TOKEN") from exc
-    return CurrentUser(id=uid, email=claims.get("email"), role="authenticated")
+    app_meta = claims.get("app_metadata") if isinstance(claims.get("app_metadata"), dict) else {}
+    return CurrentUser(id=uid, email=claims.get("email"), role="authenticated",
+                       is_moderator=app_meta.get("studypilot_role") in ("moderator", "admin"))
 
 
 _provisioned: dict[uuid.UUID, float] = {}
@@ -141,8 +145,7 @@ async def get_current_user(
     return user
 
 
-async def get_db(user: CurrentUser = Depends(get_current_user)) -> AsyncIterator[AsyncSession]:
-    """A per-request transaction scoped to the authenticated user (RLS-enforced when enabled)."""
+async def ensure_profile(user: CurrentUser) -> None:
     if user.id not in _provisioned:
         # First request from this identity: make sure a profile row exists. Committed in its own transaction so
         # that side-channel writes (AI usage logs etc.) referencing the profile never wait on this request.
@@ -157,6 +160,11 @@ async def get_db(user: CurrentUser = Depends(get_current_user)) -> AsyncIterator
         if len(_provisioned) > 50_000:
             _provisioned.clear()
         _provisioned[user.id] = time.time()
+
+
+async def get_db(user: CurrentUser = Depends(get_current_user)) -> AsyncIterator[AsyncSession]:
+    """A per-request transaction scoped to the authenticated user (RLS-enforced when enabled)."""
+    await ensure_profile(user)
     async with user_session(user.id) as session:
         yield session
 
@@ -179,3 +187,11 @@ def rate_limit(bucket: str, per_minute: Callable[[Settings], int]) -> Callable:
 
 ai_rate_limit = rate_limit("ai", lambda s: s.rate_limit_ai_per_minute)
 upload_rate_limit = rate_limit("upload", lambda s: s.rate_limit_upload_per_minute)
+
+
+async def require_moderator(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+    """Moderation endpoints. Non-moderators get 404 so the admin surface isn't advertised."""
+    if not user.is_moderator:
+        raise NotFoundError()
+    await ensure_profile(user)  # audit rows reference the moderator's profile
+    return user

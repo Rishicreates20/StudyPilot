@@ -31,6 +31,7 @@ from app.schemas.documents import (
 )
 from app.services.extraction import ALLOWED_MIME, EXTENSIONS, sniff_matches, youtube_video_id
 from app.services.storage import LocalStorage, StorageNotFound, get_storage
+from app.workers import inline
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -244,6 +245,9 @@ async def document_status(document_id: uuid.UUID, user: CurrentUser = Depends(ge
         Job.user_id == user.id, Job.job_type == "document_ingest",
         Job.payload["document_id"].astext == str(doc.id)
     ).order_by(Job.created_at.desc()).limit(1))).scalar_one_or_none()
+    if job is not None and job.status == "queued" and await inline.tick(user.id, job.id):  # serverless mode only
+        await db.refresh(doc)
+        await db.refresh(job)
     return DocumentStatusOut(
         id=doc.id, status=doc.status, failure_code=doc.failure_code, failure_message=doc.failure_message,
         chunk_count=doc.chunk_count, page_count=doc.page_count, job_id=job.id if job else None,

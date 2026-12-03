@@ -1,0 +1,21 @@
+# Runtime dependencies for hosts that read requirements.txt (e.g. Vercel). Kept in sync with
+# pyproject.toml by tests/unit/test_deploy.py.
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.8
+pydantic-settings>=2.4
+sqlalchemy[asyncio]>=2.0.30
+asyncpg>=0.29
+alembic>=1.13
+pgvector>=0.3
+httpx>=0.27
+pyjwt[crypto]>=2.9
+redis>=5.0
+google-genai>=1.0
+openai>=1.40
+pypdf>=4.3
+python-docx>=1.1
+fpdf2>=2.8
+uharfbuzz>=0.39
+python-multipart>=0.0.9
+youtube-transcript-api>=0.6

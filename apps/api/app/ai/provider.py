@@ -6,6 +6,7 @@ from __future__ import annotations
 import abc
 import base64
 import hashlib
+import logging
 import math
 import re
 import time
@@ -16,15 +17,43 @@ from app.core.config import Settings, get_settings
 from app.core.errors import NotConfigured
 
 EmbedTask = Literal["document", "query"]
+log = logging.getLogger("studypilot.ai")
 
 
 class ProviderError(Exception):
     """A provider call failed. `retryable` separates transient failures from terminal ones."""
 
-    def __init__(self, message: str, *, retryable: bool, code: str = "PROVIDER_ERROR") -> None:
+    def __init__(self, message: str, *, retryable: bool, code: str = "PROVIDER_ERROR",
+                 status: int | None = None, timed_out: bool = False) -> None:
         super().__init__(message)
         self.retryable = retryable
         self.code = code
+        self.status = status
+        # A timeout already cost a full ai_request_timeout_seconds; callers move to the fallback instead of
+        # retrying the same slow model (with JOBS_INLINE the whole chain runs inside one HTTP request).
+        self.timed_out = timed_out
+
+
+def _is_timeout(exc: Exception, status: int | None) -> bool:
+    return status in (408, 504) or "timeout" in type(exc).__name__.lower()
+
+
+_SECRETISH = re.compile(r"(key=|api[_-]?key[\"':= ]+|Bearer )[^\s&\"',]+", re.IGNORECASE)
+
+
+def _describe(vendor: str, exc: Exception, status: int | None, detail: Any) -> str:
+    """One log-friendly line: vendor, exception type, HTTP status and a short, key-redacted provider message.
+    It goes to server logs only; learners see a generic message (see app.ai.validators)."""
+    text = " ".join(str(detail or "").split())
+    text = _SECRETISH.sub(lambda m: m.group(1) + "[redacted]", text)[:300]
+    parts = [f"{vendor} error: {type(exc).__name__}"]
+    if status is not None:
+        parts.append(f"HTTP {status}")
+    if text:
+        parts.append(text)
+    line = " - ".join(parts)
+    log.warning("%s", line)  # every vendor failure, including embeddings and OCR, lands in the logs once
+    return line
 
 
 @dataclass(slots=True)
@@ -158,7 +187,9 @@ class GeminiProvider(LLMProvider, EmbeddingProvider):
 def _wrap_gemini(exc: Exception) -> ProviderError:
     status = getattr(exc, "code", None) or getattr(exc, "status_code", None)
     status = status if isinstance(status, int) else None
-    return ProviderError(f"Gemini error: {type(exc).__name__}", retryable=_classify_http_status(status))
+    detail = getattr(exc, "message", None) or str(exc)
+    return ProviderError(_describe("Gemini", exc, status, detail), retryable=_classify_http_status(status),
+                         status=status, timed_out=_is_timeout(exc, status))
 
 
 # --------------------------------------------------------------------------------------------------------
@@ -235,7 +266,10 @@ def _wrap_openai(exc: Exception) -> ProviderError:
     transient = name in ("APITimeoutError", "APIConnectionError", "RateLimitError", "InternalServerError")
     if status is not None:
         transient = transient or status == 429 or status >= 500
-    return ProviderError(f"OpenAI error: {name}", retryable=transient)
+    detail = getattr(exc, "message", None) or str(exc)
+    return ProviderError(_describe("OpenAI", exc, status, detail), retryable=transient,
+                         status=status if isinstance(status, int) else None,
+                         timed_out=_is_timeout(exc, status if isinstance(status, int) else None))
 
 
 # --------------------------------------------------------------------------------------------------------

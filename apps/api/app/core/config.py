@@ -4,12 +4,24 @@ from __future__ import annotations
 
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Language = Literal["en", "hi", "or"]
 SUPPORTED_LANGUAGES: tuple[str, ...] = ("en", "hi", "or")
+
+
+# Shortlisted official YouTube channels for learners aged 13 to 40s (school, university, career skills). Ids taken
+# from the channels' public pages; re-check them with videos.list once YOUTUBE_API_KEY is set.
+DEFAULT_VERIFIED_CHANNELS: dict[str, str] = {
+    "UC640y4UvDAlya_WOj5U4pfA": "nptel",             # NPTEL (IITs/IISc): university and engineering courses
+    "UC4a-Gbdw7vOaccHmFo40b9g": "khan_academy",      # Khan Academy: school maths, science, computing
+    "UCT0s92hGjqLX6p7qY9BBrSA": "ncert_epathshala",  # NCERT OFFICIAL: Indian school curriculum, English + Hindi
+    "UCEBb1b_L6zDS3xTUrIALZOw": "mit_ocw",           # MIT OpenCourseWare: full university lectures
+    "UC8butISFwT-Wl7EV0hUK0BQ": "freecodecamp",      # freeCodeCamp.org: programming and career skills
+}
 
 
 class Settings(BaseSettings):
@@ -26,7 +38,10 @@ class Settings(BaseSettings):
     db_pool_size: int = 5
     db_max_overflow: int = 5
     # Use NullPool + no prepared-statement cache when connecting through Supabase's transaction pooler (6543).
-    db_use_transaction_pooler: bool = False
+    db_use_transaction_pooler: bool = False  # forced on automatically for port 6543 (Supabase transaction pooler)
+    # TLS to Postgres. "auto" requires it for Supabase hosts (or when the URL says sslmode=require) and skips it
+    # for localhost.
+    db_ssl: Literal["auto", "require", "disable"] = "auto"
     # Run user-scoped transactions as the `authenticated` role with the JWT sub set, so Postgres RLS is
     # enforced in addition to explicit user_id filters (defence in depth).
     db_enforce_rls: bool = True
@@ -53,12 +68,13 @@ class Settings(BaseSettings):
     # --- AI ---
     ai_provider: Literal["gemini", "openai", "fake"] = "gemini"
     ai_fallback_provider: Literal["gemini", "openai", "fake", ""] = ""
-    ai_text_model: str = "gemini-2.5-flash"
+    ai_text_model: str = "gemini-3.5-flash-lite"  # fast on free AI Studio keys; heavier models time out
     ai_fallback_text_model: str = ""
     ai_embedding_provider: Literal["gemini", "openai", "fake", ""] = ""  # defaults to ai_provider
     ai_embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 1536  # must match document_chunks.embedding vector(N)
     ai_request_timeout_seconds: float = 60.0
+    ai_retry_budget_seconds: float = 90.0  # no retry starts after this; timeouts are never retried
     ai_max_output_tokens: int = 8192
     ai_max_repair_attempts: int = 2
     gemini_api_key: SecretStr = SecretStr("")
@@ -74,9 +90,19 @@ class Settings(BaseSettings):
 
     # --- external ---
     youtube_api_key: SecretStr = SecretStr("")
-    resource_cache_seconds: int = 3600
+    resource_cache_seconds: int = 6 * 3600  # search results are cached; search.list is expensive in quota
+    # Google's default search.list bucket is small (~100/day). Stop live searches below it and serve the catalogue.
+    youtube_daily_search_budget: int = 90
+    # Channel id -> source_registry.provider_code for channels verified as an official source (e.g. NPTEL's own
+    # channel). Only these get "Official ..." badges and the source's trust tier. JSON in the env var.
+    youtube_verified_channels: dict[str, str] = Field(default_factory=lambda: dict(DEFAULT_VERIFIED_CHANNELS))
+    resource_recheck_days: int = 7
+    resource_report_suppress_threshold: int = 3  # distinct learners reporting a problem -> hidden pending review
 
     # --- worker ---
+    # Serverless mode (e.g. Vercel): no long-lived worker. A queued job is claimed and run inside the request
+    # that polls it (GET /jobs/{id}, document status, export status), and periodic upkeep runs opportunistically.
+    jobs_inline: bool = False
     worker_poll_interval_seconds: float = 1.0
     worker_visibility_timeout_seconds: int = 900
     worker_concurrency: int = 2
@@ -84,6 +110,40 @@ class Settings(BaseSettings):
     # --- flashcards ---
     flashcard_scheduler: Literal["fsrs", "sm2"] = "fsrs"
     fsrs_desired_retention: float = 0.9
+
+    @field_validator("database_url")
+    @classmethod
+    def _asyncpg_url(cls, v: str) -> str:
+        """Accept Supabase's connection strings as pasted (postgres:// or postgresql://) and keep only query
+        options asyncpg understands; sslmode is handled through db_ssl."""
+        v = v.strip()
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                v = "postgresql+asyncpg://" + v[len(prefix):]
+        parts = urlsplit(v)
+        query = [(k, val) for k, val in parse_qsl(parts.query) if k not in ("sslmode", "pgbouncer", "supa")]
+        return urlunsplit(parts._replace(query=urlencode(query)))
+
+    @property
+    def db_host(self) -> str:
+        return urlsplit(self.database_url).hostname or ""
+
+    @property
+    def db_port(self) -> int | None:
+        try:
+            return urlsplit(self.database_url).port
+        except ValueError:
+            return None
+
+    @property
+    def db_pooled(self) -> bool:
+        return self.db_use_transaction_pooler or self.db_port == 6543
+
+    @property
+    def db_tls(self) -> bool:
+        if self.db_ssl != "auto":
+            return self.db_ssl == "require"
+        return self.db_host.endswith((".supabase.co", ".supabase.com"))
 
     @property
     def embedding_provider_name(self) -> str:

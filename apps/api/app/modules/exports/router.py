@@ -12,6 +12,7 @@ from app.models import Export, Goal, Roadmap, RoadmapTopic
 from app.modules.common import enqueue_job, get_owned
 from app.schemas.misc import ExportCreate, ExportOut
 from app.services.storage import get_storage
+from app.workers import inline
 
 router = APIRouter(prefix="/exports", tags=["exports"])
 export_rate_limit = rate_limit("exports", lambda s: 10)
@@ -61,4 +62,8 @@ async def list_exports(limit: int = Query(default=20, ge=1, le=100), user: Curre
 @router.get("/{export_id}", response_model=ExportOut)
 async def get_export(export_id: uuid.UUID, user: CurrentUser = Depends(get_current_user),
                      db: AsyncSession = Depends(get_db)) -> ExportOut:
-    return await _out(await get_owned(db, Export, export_id, user.id, what="export"), with_url=True)
+    e = await get_owned(db, Export, export_id, user.id, what="export")
+    if e.job_id and e.status not in ("completed", "failed"):
+        await inline.tick(user.id, e.job_id)  # serverless mode only
+        await db.refresh(e)
+    return await _out(e, with_url=True)

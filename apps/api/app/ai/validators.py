@@ -10,6 +10,7 @@ import json
 import logging
 import random
 import re
+import time
 import uuid
 from dataclasses import dataclass
 from typing import Any, TypeVar
@@ -46,13 +47,18 @@ def parse_json_object(text: str) -> Any:
         raise
 
 
-async def _call_with_retry(provider: LLMProvider, req: LLMRequest, attempts: int = 3) -> LLMResult:
+async def _call_with_retry(provider: LLMProvider, req: LLMRequest, attempts: int = 3,
+                           deadline: float | None = None) -> LLMResult:
+    """Retry transient failures with jittered backoff, but never retry a timeout and never start a retry
+    past `deadline` (monotonic seconds): both hand over to the fallback model instead."""
     delay = 0.5
     for i in range(attempts):
         try:
             return await provider.complete_json(req)
         except ProviderError as exc:
-            if not exc.retryable or i == attempts - 1:
+            if not exc.retryable or exc.timed_out or i == attempts - 1:
+                raise
+            if deadline is not None and time.monotonic() + delay >= deadline:
                 raise
             await asyncio.sleep(delay + random.uniform(0, delay))  # noqa: S311 - jitter
             delay *= 2
@@ -75,6 +81,7 @@ async def generate_structured(
         candidates.append(fb)
 
     last_error: Exception | None = None
+    deadline = time.monotonic() + settings.ai_retry_budget_seconds
     for provider, model in candidates:
         messages_user = prompt.user
         repairs = 0
@@ -86,11 +93,11 @@ async def generate_structured(
                 max_output_tokens=settings.ai_max_output_tokens, temperature=temperature, context=context or {},
             )
             try:
-                res = await _call_with_retry(provider, req)
+                res = await _call_with_retry(provider, req, deadline=deadline)
             except ProviderError as exc:
                 last_error = exc
                 await _record(user_id, prompt, provider.name, model, None, None, latency, False, repairs, exc.code)
-                log.warning("provider %s failed for %s: %s", provider.name, prompt.version_tag, exc)
+                log.warning("provider %s (model %s) failed for %s: %s", provider.name, model, prompt.version_tag, exc)
                 break  # try fallback provider
             tokens_in += res.input_tokens or 0
             tokens_out += res.output_tokens or 0

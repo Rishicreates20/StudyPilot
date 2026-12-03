@@ -1,6 +1,6 @@
 """Async SQLAlchemy engine and session management.
 
-Transaction-pooler safe: when DB_USE_TRANSACTION_POOLER=true (Supabase port 6543 / PgBouncer transaction mode)
+Transaction-pooler safe: when DB_USE_TRANSACTION_POOLER=true or the port is 6543 (Supabase transaction pooler)
 we use NullPool and disable asyncpg's prepared-statement cache, and every per-user setting is applied with
 SET LOCAL semantics (set_config(..., true)) so nothing leaks across pooled connections.
 """
@@ -28,10 +28,14 @@ def get_engine() -> AsyncEngine:
         settings = get_settings()
         kwargs: dict = {"pool_pre_ping": True}
         connect_args: dict = {"server_settings": {"application_name": "studypilot-api"}}
-        if settings.db_use_transaction_pooler:
+        if settings.db_tls:
+            connect_args["ssl"] = "require"
+        if settings.db_pooled:
             kwargs["poolclass"] = NullPool
             connect_args["statement_cache_size"] = 0
             connect_args["prepared_statement_cache_size"] = 0
+            # Unique names so a statement prepared on one pooled backend never collides on another.
+            connect_args["prepared_statement_name_func"] = lambda: f"__sp_{uuid.uuid4().hex}__"
         else:
             kwargs["pool_size"] = settings.db_pool_size
             kwargs["max_overflow"] = settings.db_max_overflow
@@ -97,7 +101,11 @@ async def elevated(session: AsyncSession) -> AsyncIterator[AsyncSession]:
     if not get_settings().db_enforce_rls:
         yield session
         return
-    sub = (await session.execute(text("select current_setting('request.jwt.claim.sub', true)"))).scalar()
+    role, sub = (await session.execute(text(
+        "select current_user, current_setting('request.jwt.claim.sub', true)"))).one()
+    if role != "authenticated":  # already privileged (service session): nothing to switch
+        yield session
+        return
     await session.execute(text("set local role none"))
     yield session
     # Only reached on success; on error the transaction is rolled back, which discards SET LOCAL anyway.

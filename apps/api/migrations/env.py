@@ -30,11 +30,11 @@ def _do_run(connection) -> None:  # type: ignore[no-untyped-def]
 
 
 async def run_migrations_online() -> None:
-    engine = create_async_engine(
-        get_settings().database_url,
-        poolclass=NullPool,
-        connect_args={"statement_cache_size": 0, "prepared_statement_cache_size": 0},
-    )
+    settings = get_settings()
+    connect_args: dict = {"statement_cache_size": 0, "prepared_statement_cache_size": 0}
+    if settings.db_tls:
+        connect_args["ssl"] = "require"
+    engine = create_async_engine(settings.database_url, poolclass=NullPool, connect_args=connect_args)
     async with engine.connect() as connection:
         await connection.run_sync(_do_run)
     await engine.dispose()
