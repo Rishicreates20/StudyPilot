@@ -38,6 +38,14 @@ function SignIn() {
   const next = safeNext(params.get("next"));
   const up = mode === "signup";
 
+  // Coming back from Google with the browser's Back button restores this page from cache with the
+  // button still spinning; clear it so the learner can try again or use email.
+  useEffect(() => {
+    const reset = (e: PageTransitionEvent) => { if (e.persisted) setBusy(""); };
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+
   // A signed-in (non-preview) learner has nothing to do here.
   useEffect(() => {
     if (session && (!isPreview || isDemo)) router.replace(next);
