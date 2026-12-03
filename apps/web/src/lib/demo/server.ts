@@ -31,6 +31,7 @@ interface Db {
   sessions: { date: string; minutes: number; topic_id?: string | null }[];
   exports: S["ExportOut"][];
   jobs: S["JobOut"][];
+  shares?: S["ShareLinkOut"][];
 }
 
 function fresh(): Db {
@@ -369,6 +370,28 @@ on("POST", "/assessments/{id}/submit", (m, b) => {
     mastery: { topic_id: tid, mastery_score: mastery, band: band(mastery), confidence: 0.6, previous_score: prev ?? null },
     next_step: recommend(d, tid, r.goal_id, mastery),
   };
+  // Missed questions come back as review cards (one per question), like the real API.
+  const prefs = d.profile.preferences as { review_missed_questions?: boolean };
+  let added = 0;
+  if (prefs.review_missed_questions !== false) {
+    for (const r of results.filter((x) => !x.is_correct)) {
+      const q = a.questions.find((x) => x.id === r.question_id)!;
+      const existing = d.cards.find((c) => (c as { source_question_id?: string }).source_question_id === q.id);
+      if (existing) {
+        existing.due_at = now();
+      } else {
+        const opts = (q.options ?? []) as { id: string; text: string }[];
+        const letter = (i: number) => "ABCDEFGHIJ"[i];
+        const front = opts.length ? `${q.prompt}\n\n${opts.map((o, i) => `${letter(i)}. ${o.text}`).join("\n")}` : `${q.prompt}\n\nTrue or false?`;
+        const k = d.keys[q.id].key;
+        const ci = opts.findIndex((o) => o.id === k.option_id);
+        const answer = ci >= 0 ? `${letter(ci)}. ${opts[ci].text}` : k.value ? "True" : "False";
+        d.cards.push({ ...newCard(front, `Answer: ${answer}\n\n${d.keys[q.id].explanation}`, { deck: "Missed questions", origin: "quiz_miss", topic_id: tid }), source_question_id: q.id } as S["FlashcardOut"]);
+      }
+      added++;
+    }
+  }
+  result.review_cards_added = added;
   if (att) att.result = result;
   return result;
 });
@@ -386,13 +409,21 @@ on("GET", "/analytics/overview", () => {
     const minutes = d.sessions.filter((s) => s.date === date).reduce((n, s) => n + s.minutes, 0);
     return { date, minutes, active: minutes > 0 };
   });
+  const days = new Set(d.sessions.filter((x) => x.minutes > 0).map((x) => x.date));
+  const studiedToday = days.has(week[6].date);
   let streak = 0;
-  for (let i = week.length - 1; i >= 0 && week[i].active; i--) streak++;
+  for (let t = Date.now() - (studiedToday ? 0 : 86400000); days.has(new Date(t).toISOString().slice(0, 10)); t -= 86400000) streak++;
+  let best = 0;
+  for (const day of days) {
+    let n = 0;
+    for (let t = Date.parse(day); days.has(new Date(t).toISOString().slice(0, 10)); t -= 86400000) n++;
+    best = Math.max(best, n);
+  }
   const active = d.roadmaps.filter((r) => r.status === "active").flatMap((r) => r.modules.flatMap((m) => m.topics));
   const attempts = Object.values(d.attempts).filter((x) => x.result);
   return {
     has_data: d.sessions.length > 0 || attempts.length > 0, active_goals: d.goals.filter((g) => g.status === "active").length,
-    study_minutes_today: week[6].minutes, study_minutes_7d: week.reduce((n, w) => n + w.minutes, 0), daily_goal_minutes: d.profile.daily_minutes, streak_days: streak, week,
+    study_minutes_today: week[6].minutes, study_minutes_7d: week.reduce((n, w) => n + w.minutes, 0), daily_goal_minutes: d.profile.daily_minutes, streak_days: streak, best_streak_days: best, studied_today: studiedToday, week,
     lessons_completed: active.filter((t) => t.status === "completed").length, topics_total: active.length, quizzes_taken: attempts.length,
     average_quiz_score: attempts.length ? attempts.reduce((n, x) => n + x.result!.score, 0) / attempts.length : null,
     cards_due: d.cards.filter((c) => Date.parse(c.due_at) <= Date.now()).length,
@@ -539,6 +570,49 @@ on("GET", "/jobs/{id}", (m) => {
   const j = load().jobs.find((x) => x.id === m[1]);
   if (!j) throw notFound("Job");
   return j;
+});
+
+const shareCard = (d: Db, link: S["ShareLinkOut"]): S["ShareCardOut"] => {
+  const g = goal(link.goal_id);
+  const r = d.roadmaps.find((x) => x.id === g.active_roadmap_id);
+  const ts = r ? r.modules.flatMap((mm) => mm.topics) : [];
+  const done = ts.filter((t) => t.status === "completed").length;
+  const days = new Set(d.sessions.map((x) => x.date));
+  let streak = 0;
+  for (let t = Date.now() - (days.has(today()) ? 0 : 86400000); days.has(new Date(t).toISOString().slice(0, 10)); t -= 86400000) streak++;
+  return {
+    learner_name: link.show_name ? (d.profile.display_name ?? "").split(" ")[0] || null : null, goal_title: g.title,
+    progress_percent: ts.length ? Math.round((100 * done) / ts.length) : 0, topics_completed: done, topics_total: ts.length,
+    minutes_studied: d.sessions.reduce((n, x) => n + x.minutes, 0), streak_days: streak, best_streak_days: Math.max(streak, 1),
+    mastery: distribution(ts.map((t) => t.mastery_score)),
+    modules: (r?.modules ?? []).map((mm) => ({ title: mm.title, topics_total: mm.topics.length, topics_completed: mm.topics.filter((t) => t.status === "completed").length })),
+    started_at: g.created_at, updated_at: g.updated_at,
+  };
+};
+on("GET", "/share-links", (_m, _b, q) => (load().shares ?? []).filter((x) => !q.get("goal_id") || x.goal_id === q.get("goal_id")));
+on("POST", "/share-links", (_m, b) => {
+  const d = load();
+  d.shares ??= [];
+  goal(String(b.goal_id));
+  let link = d.shares.find((x) => x.goal_id === b.goal_id);
+  if (!link) {
+    const token = uid().replace(/-/g, "").slice(0, 22);
+    link = { id: uid(), goal_id: String(b.goal_id), token, show_name: b.show_name !== false, view_count: 0, created_at: now(), url: `${location.origin}/s/${token}` };
+    d.shares.push(link);
+  }
+  link.show_name = b.show_name !== false;
+  return link;
+});
+on("DELETE", "/share-links/{id}", (m) => {
+  const d = load();
+  d.shares = (d.shares ?? []).filter((x) => x.id !== m[1]);
+  return null;
+});
+on("GET", "/public/share/{token}", (m) => {
+  const d = load();
+  const link = (d.shares ?? []).find((x) => x.token === m[1]);
+  if (!link) throw notFound("Progress card");
+  return shareCard(d, link);
 });
 
 on("GET", "/notifications", () => ({ items: load().notifications, next_cursor: null }));

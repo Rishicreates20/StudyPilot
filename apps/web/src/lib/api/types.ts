@@ -34,6 +34,8 @@ export type ResourceRecommendations = S["RecommendationResponse"];
 export type ExportItem = S["ExportOut"];
 export type ExportType = S["ExportCreate"]["export_type"];
 export type Notification = S["NotificationOut"];
+export type ShareLink = S["ShareLinkOut"];
+export type ShareCard = S["ShareCardOut"];
 export type Language = "en" | "hi" | "or";
 
 /** Shape of LessonOut.content (lesson.v1 in apps/api/app/ai/schemas.py). */

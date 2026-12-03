@@ -12,6 +12,7 @@ import { Frame, Nav } from "@/components/shell/frame";
 import { AppSheet } from "@/components/shell/sheet";
 import { ErrorNotice, ScreenSkeleton } from "@/components/shell/states";
 import { ExportButton } from "@/features/export-button";
+import { ShareSheet } from "@/features/share-sheet";
 import { errorMessage } from "@/lib/api/errors";
 import { useCurrentRoadmap, useGoalProgress, useGoals, useJob, useRoadmapVersions } from "@/lib/api/queries";
 import type { Goal, Roadmap as RoadmapT, Topic } from "@/lib/api/types";
@@ -26,6 +27,7 @@ function RoadmapScreen() {
   const goalId = params.get("goal") ?? visible.find((g) => g.status === "active")?.id ?? visible[0]?.id;
   const goal = goals.data?.find((g) => g.id === goalId);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   return (
     <Frame>
@@ -33,6 +35,7 @@ function RoadmapScreen() {
         title="Roadmap"
         actions={
           <div className="app-row" style={{ gap: 8 }}>
+            {goal?.active_roadmap_id ? <IconButton icon="share" label="Share progress" variant="secondary" onClick={() => setShareOpen(true)} /> : null}
             {goal ? <IconButton icon="settings" label="Goal settings" variant="secondary" onClick={() => setSettingsOpen(true)} /> : null}
             <IconButton icon="plus" label="New goal" variant="secondary" onClick={() => router.push("/onboarding?new=1")} />
           </div>
@@ -68,6 +71,7 @@ function RoadmapScreen() {
       </main>
       <Nav />
       {goal ? <GoalSettings goal={goal} open={settingsOpen} onClose={() => setSettingsOpen(false)} /> : null}
+      {goal?.active_roadmap_id ? <ShareSheet goal={goal} open={shareOpen} onClose={() => setShareOpen(false)} /> : null}
     </Frame>
   );
 }

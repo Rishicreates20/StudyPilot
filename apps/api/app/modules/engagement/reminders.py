@@ -129,7 +129,7 @@ def render_email(ctx: ReminderContext, to: str, user_id: uuid.UUID) -> Email:
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;background:#ffffff;
 border:1px solid #e4e1d8;border-radius:20px"><tr><td style="padding:28px">
 <p style="margin:0 0 20px;font:700 18px/22px Arial,sans-serif;letter-spacing:.06em;color:#111827">
-&#9992;&#65039; STUDYPILOT</p>
+STUDYPILOT</p>
 {streak_html}
 <h1 style="margin:0 0 12px;font:700 24px/30px Arial,sans-serif;color:#111827">{e(title)}</h1>
 <p style="margin:0 0 8px;font:400 16px/26px Arial,sans-serif;color:#111827">{e(hi)}</p>

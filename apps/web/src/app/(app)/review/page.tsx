@@ -37,6 +37,16 @@ function Dock({ card, onRate, disabled }: { card: Card_; onRate: (r: Rating) => 
   );
 }
 
+/** Cards with several lines (missed quiz questions list their options) keep their line breaks, in sentence case. */
+function multiline(text: string, front: boolean) {
+  if (!text.includes("\n")) return text;
+  return (
+    <span style={{ display: "block", whiteSpace: "pre-line", textAlign: "left", textTransform: "none", font: front ? "var(--text-title)" : undefined }}>
+      {text}
+    </span>
+  );
+}
+
 export default function ReviewPage() {
   const router = useRouter();
   const qc = useQueryClient();
@@ -109,8 +119,8 @@ export default function ReviewPage() {
             <ProgressBar value={total ? (reviewed / total) * 100 : 0} label={`${reviewed} of ${plural(total, "card")}`} showValue={false} />
             <div key={card.id + reviewed} className="sp-enter" lang={card.language}>
               <Flashcard
-                front={card.front}
-                back={card.back}
+                front={multiline(card.front, true)}
+                back={multiline(card.back, false)}
                 deck={card.deck !== "default" ? card.deck : undefined}
                 flipped={flipped}
                 onFlip={(f) => {

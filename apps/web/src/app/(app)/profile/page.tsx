@@ -211,6 +211,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
         <div>
           <Switch label="Show my streak" description="On the Today screen" checked={prefs.show_streak ?? true} onChange={(on) => setPref({ show_streak: on }, on ? "Streak shown" : "Streak hidden")} />
           <Switch label="Sounds and vibration" description="On quiz answers and card flips" checked={prefs.sound_effects ?? false} onChange={(on) => setPref({ sound_effects: on }, on ? "Sounds on" : "Sounds off")} />
+          <Switch label="Review questions I miss" description="Missed quiz questions come back as review cards" checked={prefs.review_missed_questions ?? true} onChange={(on) => setPref({ review_missed_questions: on }, on ? "Missed questions go to Review" : "Missed questions won't be added")} />
           <Switch label="Use my notes in lessons" description="Ground new lessons in the notes in your Vault" checked={prefs.use_my_documents_in_lessons ?? true} onChange={(on) => setPref({ use_my_documents_in_lessons: on }, "Preference saved")} />
           <TopicRow title="Study reminders" meta={prefs.reminders?.enabled ? `On · ${prefs.reminders.time ?? "19:00"}` : "Off"} icon="bell" tone="sun" action={<Button size="sm" variant="secondary" onClick={() => router.push("/notifications")}>Edit</Button>} />
         </div>,

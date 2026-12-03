@@ -50,7 +50,7 @@ def _page(title: str, body: str, form: str = "") -> HTMLResponse:
 <title>{e(title)} · StudyPilot</title></head>
 <body style="margin:0;background:#faf9f6;font:16px/26px Arial,sans-serif;color:#111827">
 <main style="max-width:420px;margin:48px auto;padding:28px;background:#fff;border:1px solid #e4e1d8;border-radius:20px">
-<p style="margin:0 0 16px;font-weight:700;letter-spacing:.06em">&#9992;&#65039; STUDYPILOT</p>
+<p style="margin:0 0 16px;font-weight:700;letter-spacing:.06em">STUDYPILOT</p>
 <h1 style="font-size:22px;line-height:28px;margin:0 0 8px">{e(title)}</h1><p style="margin:0 0 20px">{e(body)}</p>
 {form}</main></body></html>""")
 

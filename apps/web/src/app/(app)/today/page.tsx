@@ -117,6 +117,7 @@ export default function TodayPage() {
                     </h2>
                     <span className="app-caption app-muted">{minutesLabel(o.study_minutes_7d)} this week</span>
                   </div>
+                  <StreakNote streak={o.streak_days} best={o.best_streak_days ?? 0} studiedToday={!!o.studied_today} />
                   <div className="sp-week">
                     {o.week.map((d, i) => {
                       const today = i === o.week.length - 1;
@@ -231,6 +232,22 @@ function RecommendationRow({ rec, index }: { rec: Recommendation; index: number 
           </div>
         </div>
       </Card>
+    </div>
+  );
+}
+
+/** One line under the streak heading: a nudge before today's session, then the learner's best run. */
+function StreakNote({ streak, best, studiedToday }: { streak: number; best: number; studiedToday: boolean }) {
+  let text: string;
+  if (!studiedToday && streak > 0) text = `Study today to make it ${streak + 1}.`;
+  else if (!studiedToday) text = "Study today to start a new streak.";
+  else if (streak >= best && streak > 1) text = "Your best streak yet. Come back tomorrow to keep it going.";
+  else text = "Done for today. Come back tomorrow to keep it going.";
+  return (
+    <div className="app-row" style={{ gap: 8, marginBottom: 14, alignItems: "center" }}>
+      <Icon name={studiedToday ? "circle-check" : "flame"} size={18} className={studiedToday ? "app-ok" : undefined} />
+      <span className="app-caption" style={{ flex: 1 }}>{text}</span>
+      {best > streak ? <Badge tone="neutral" icon="trophy">{`Best ${plural(best, "day")}`}</Badge> : null}
     </div>
   );
 }
