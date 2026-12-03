@@ -1,0 +1,54 @@
+/* App-level layout on top of the design system. Colours, radii and spacing come only from tokens.css. */
+html, body { margin: 0; min-height: 100%; }
+body { min-height: 100dvh; }
+p, h1, h2, h3 { text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: var(--primary-ink); }
+
+/* Portal: edge-to-edge below 640px, centred 440px frame on a graph-paper canvas from 640px. */
+.app-stage { min-height: 100dvh; display: flex; }
+.app-stage > .sp-portal { min-height: 100dvh; }
+@media (min-width: 640px) {
+  .app-stage { padding: var(--space-6) var(--space-4); align-items: flex-start; }
+  .app-stage > .sp-portal { min-height: calc(100dvh - 2 * var(--space-6)); }
+}
+.app-main { flex: 1; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-1) var(--space-4) var(--space-6); min-width: 0; }
+.app-main--tight { gap: var(--space-3); }
+.app-thumb { position: sticky; bottom: 0; padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-2); background: var(--canvas); z-index: 2; }
+.app-nav { position: sticky; bottom: 0; z-index: 3; }
+.app-nav + .app-thumb, .app-thumb:has(+ .app-nav) { bottom: var(--nav-height); }
+
+.app-row { display: flex; align-items: center; gap: var(--space-3); }
+.app-row--between { justify-content: space-between; }
+.app-stack { display: grid; gap: var(--space-3); align-content: start; }
+.app-stack--sm { gap: var(--space-2); }
+.app-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.app-muted { color: var(--ink-muted); }
+.app-caption { font-size: 12px; line-height: 16px; }
+.app-h2 { margin: var(--space-2) var(--space-1) 0; font-size: 20px; line-height: 24px; }
+.app-h1 { margin: 0; font-size: 40px; line-height: 42px; }
+.app-hero-number { margin: 0; font-size: 28px; line-height: 32px; }
+.app-p { margin: 0; }
+.app-reading { max-width: var(--reading-max, 68ch); font-size: 16px; line-height: 26px; }
+.app-reading p { margin: 0 0 var(--space-3); white-space: pre-line; }
+.app-list { margin: 0; padding-left: 1.25em; display: grid; gap: var(--space-1); }
+.app-divider { height: 1px; background: var(--border); border: 0; margin: var(--space-2) 0; width: 100%; }
+.app-link-button { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--primary-ink); cursor: pointer; }
+.app-link-button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 4px; }
+.app-center { display: grid; place-items: center; text-align: center; gap: var(--space-3); padding: var(--space-6) 0; }
+.app-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Sheets open over the whole viewport; keep them the width of the portal. */
+.app-sheet { width: 100%; max-width: var(--portal-width); margin: 0 auto; max-height: 92dvh; overflow-y: auto; }
+
+/* Toasts float above the thumb zone. */
+.app-toasts { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-height) + var(--space-4)); z-index: 60; display: grid; justify-items: center; padding: 0 var(--space-4); pointer-events: none; }
+.app-toasts > * { pointer-events: auto; width: 100%; max-width: calc(var(--portal-width) - 2 * var(--space-4)); }
+
+/* Rating dock that shows the scheduler's own intervals (same classes as RatingDock). */
+.app-dock-label { display: block; }
+
+/* Native file input hidden behind the design-system Dropzone. */
+.app-file { display: none; }
+.app-ok { color: var(--mastered); flex: none; }
+.app-bad { color: var(--danger); flex: none; }

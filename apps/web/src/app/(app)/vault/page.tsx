@@ -1,0 +1,231 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  Button, Chip, EmptyState, IconButton, Input, MasteryBadge, NoticeBanner, SourceCard, Switch, TopBar,
+} from "@/components/ds";
+import { useToast } from "@/components/providers/toast";
+import { Frame, Nav } from "@/components/shell/frame";
+import { AppSheet } from "@/components/shell/sheet";
+import { ErrorNotice, SourceSkeletons } from "@/components/shell/states";
+import { AddSourceSheet } from "@/features/add-source-sheet";
+import { AskSheet } from "@/features/ask-sheet";
+import { matchesFilter, sourceCardProps, type Filter } from "@/features/sources";
+import { api, unwrap } from "@/lib/api/client";
+import { errorMessage } from "@/lib/api/errors";
+import { qk, useAssessments, useDocuments } from "@/lib/api/queries";
+import type { DocumentItem } from "@/lib/api/types";
+import { plural, relativeTime } from "@/lib/format";
+import { mutations } from "@/lib/mutations";
+
+const FILTERS: [Filter, string][] = [
+  ["all", "All"],
+  ["notes", "Notes"],
+  ["quizzes", "Quizzes"],
+  ["sources", "Videos & links"],
+  ["assignments", "Assignments"],
+];
+const EMPTY_KIND: Record<Filter, "notes" | "quizzes" | "sources" | "assignments" | undefined> = {
+  all: undefined, notes: "notes", quizzes: "quizzes", sources: "sources", assignments: "assignments",
+};
+
+export default function VaultPage() {
+  const router = useRouter();
+  const docs = useDocuments({ poll: true });
+  const quizzes = useAssessments();
+  const [filter, setFilter] = useState<Filter>("all");
+  const [q, setQ] = useState("");
+  const [addOpen, setAddOpen] = useState(false);
+  const [addKind, setAddKind] = useState<"notes" | "link" | "assignment">("notes");
+  const [askOpen, setAskOpen] = useState(false);
+  const [openDoc, setOpenDoc] = useState<DocumentItem | null>(null);
+
+  const needle = q.trim().toLowerCase();
+  const docList = useMemo(
+    () => (docs.data ?? []).filter((d) => matchesFilter(d, filter) && (!needle || d.title.toLowerCase().includes(needle))),
+    [docs.data, filter, needle],
+  );
+  const quizList = useMemo(
+    () => (filter === "all" || filter === "quizzes" ? (quizzes.data ?? []).filter((a) => !needle || a.title.toLowerCase().includes(needle)) : []),
+    [quizzes.data, filter, needle],
+  );
+  const loading = docs.isPending || (filter === "quizzes" && quizzes.isPending);
+  const hasReady = docs.data?.some((d) => d.status === "ready" || d.status === "partial");
+
+  function openAdd(kind: "notes" | "link" | "assignment") {
+    setAddKind(kind);
+    setAddOpen(true);
+  }
+
+  return (
+    <Frame>
+      <TopBar
+        title="Vault"
+        actions={
+          <div className="app-row" style={{ gap: 8 }}>
+            {hasReady ? <IconButton icon="sparkles" label="Ask your notes" variant="secondary" onClick={() => setAskOpen(true)} /> : null}
+            <IconButton icon="user" label="Profile and settings" variant="secondary" onClick={() => router.push("/profile")} />
+          </div>
+        }
+      />
+      <div style={{ padding: "0 16px 12px", display: "grid", gap: 12 }}>
+        <Input icon="search" placeholder="Search notes, quizzes and links" aria-label="Search library" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="sp-scroll-x" role="group" aria-label="Filter">
+          {FILTERS.map(([id, label]) => (
+            <Chip key={id} selected={filter === id} onClick={() => setFilter(id)}>
+              {label}
+            </Chip>
+          ))}
+        </div>
+      </div>
+      <main className="app-main app-main--tight" style={{ paddingTop: 0 }}>
+        {docs.error ? <ErrorNotice error={docs.error} title="Couldn't load your library" onRetry={() => docs.refetch()} /> : null}
+        {loading ? (
+          <SourceSkeletons count={3} type={filter === "quizzes" ? "quiz" : filter === "assignments" ? "assignment" : filter === "sources" ? "link" : "note"} />
+        ) : docList.length + quizList.length === 0 ? (
+          needle ? (
+            <EmptyState icon="search" title="Nothing matches" description={`No ${filter === "all" ? "items" : FILTERS.find((f) => f[0] === filter)![1].toLowerCase()} match “${q}”.`} animated={false} />
+          ) : filter === "all" ? (
+            <EmptyState kind="notes" onAction={() => openAdd("notes")} />
+          ) : (
+            <EmptyState
+              kind={EMPTY_KIND[filter]}
+              onAction={() => (filter === "quizzes" ? router.push("/today") : openAdd(filter === "sources" ? "link" : filter === "assignments" ? "assignment" : "notes"))}
+            />
+          )
+        ) : (
+          <>
+            {docList.map((d, i) => (
+              <div key={d.id} className="sp-enter" style={{ ["--i" as string]: Math.min(i, 6) }}>
+                <SourceCard
+                  {...sourceCardProps(d)}
+                  title={d.title}
+                  detail={sourceCardProps(d).detail ?? relativeTime(d.created_at)}
+                  onClick={() => setOpenDoc(d)}
+                />
+              </div>
+            ))}
+            {quizList.map((a) => (
+              <SourceCard
+                key={a.id}
+                type="quiz"
+                title={a.title}
+                meta={plural(a.question_count, "question")}
+                detail={a.attempts ? `${plural(a.attempts ?? 0, "attempt")}` : "Not taken yet"}
+                action={a.best_score != null ? <MasteryBadge score={Math.round(a.best_score)} band={a.best_score <= 0 ? "developing" : undefined} /> : undefined}
+                onClick={() => router.push(`/quiz/${a.id}`)}
+              />
+            ))}
+          </>
+        )}
+      </main>
+      <div className="app-thumb">
+        <Button size="lg" fullWidth icon="plus" onClick={() => openAdd(filter === "sources" ? "link" : filter === "assignments" ? "assignment" : "notes")}>
+          Add source
+        </Button>
+      </div>
+      <Nav />
+      <AddSourceSheet key={addKind + String(addOpen)} open={addOpen} initialKind={addKind} onClose={() => setAddOpen(false)} />
+      <AskSheet open={askOpen} onClose={() => setAskOpen(false)} />
+      {openDoc ? <DocumentSheet doc={docs.data?.find((d) => d.id === openDoc.id) ?? openDoc} onClose={() => setOpenDoc(null)} /> : null}
+    </Frame>
+  );
+}
+
+function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => void }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const router = useRouter();
+  const [confirm, setConfirm] = useState(false);
+  const [ask, setAsk] = useState(false);
+  const props = sourceCardProps(doc);
+  const ready = doc.status === "ready" || doc.status === "partial";
+  const refresh = () => qc.invalidateQueries({ queryKey: qk.documents });
+
+  const retry = useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/documents/{document_id}/retry", { params: { path: { document_id: doc.id } } })),
+    onSuccess: () => {
+      refresh();
+      toast("Trying again");
+    },
+    onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
+  });
+  const remove = useMutation({
+    mutationFn: () => unwrap(api.DELETE("/api/v1/documents/{document_id}", { params: { path: { document_id: doc.id } } })),
+    onSuccess: () => {
+      refresh();
+      toast("Deleted");
+      onClose();
+    },
+    onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
+  });
+  const setDone = useMutation({
+    mutationFn: (done: boolean) => unwrap(api.PATCH("/api/v1/documents/{document_id}", { params: { path: { document_id: doc.id } }, body: { assignment_done: done } })),
+    onSuccess: (d) => {
+      refresh();
+      toast(d.assignment_done ? "Marked as done" : "Marked as not done");
+    },
+    onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
+  });
+  const download = useMutation({
+    mutationFn: () => unwrap(api.GET("/api/v1/documents/{document_id}/download", { params: { path: { document_id: doc.id } } })),
+    onSuccess: (d) => window.open(d.url, "_blank", "noopener"),
+    onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
+  });
+  const cards = useMutation({
+    mutationFn: () => mutations.generateCards({ document_id: doc.id, count: 8 }),
+    onSuccess: (list) => {
+      qc.invalidateQueries({ queryKey: ["flashcards"] });
+      toast({ message: `${plural(list.length, "card")} added`, actionLabel: "Review", onAction: () => router.push("/review") });
+    },
+    onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
+  });
+
+  return (
+    <>
+      <AppSheet open={!ask} title={doc.title} onClose={onClose}>
+        <SourceCard {...props} title={doc.title} detail={props.detail ?? `Added ${relativeTime(doc.created_at).toLowerCase()}`} />
+        {doc.status === "failed" ? (
+          <NoticeBanner tone="error" title="We couldn't read this">
+            {doc.failure_message ?? "The file may be scanned, locked or empty."}
+          </NoticeBanner>
+        ) : doc.status === "partial" ? (
+          <NoticeBanner tone="info">We could only read part of this file. Answers may miss some pages.</NoticeBanner>
+        ) : !ready ? (
+          <NoticeBanner tone="info">We&apos;re reading this now. It&apos;s ready to search in a minute or two.</NoticeBanner>
+        ) : (
+          <p className="app-p app-muted">{plural(doc.chunk_count, "passage")} indexed{doc.page_count ? ` from ${plural(doc.page_count, "page")}` : ""}.</p>
+        )}
+        {doc.kind === "assignment" ? (
+          <Switch label="Done" description={doc.due_date ? props.statusLabel : undefined} checked={doc.assignment_done} disabled={setDone.isPending} onChange={(on) => setDone.mutate(on)} />
+        ) : null}
+        {confirm ? (
+          <NoticeBanner tone="error" title="Delete this source?">
+            <div className="app-stack app-stack--sm">
+              <span>It&apos;s removed from your Vault and won&apos;t be used in answers or lessons.</span>
+              <div className="app-row" style={{ gap: 8 }}>
+                <Button size="sm" variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>Delete</Button>
+                <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>Keep it</Button>
+              </div>
+            </div>
+          </NoticeBanner>
+        ) : (
+          <div className="app-stack app-stack--sm">
+            {ready ? <Button fullWidth icon="sparkles" onClick={() => setAsk(true)}>Ask about this</Button> : null}
+            {ready ? <Button fullWidth variant="secondary" icon="layers" loading={cards.isPending} onClick={() => cards.mutate()}>Make flashcards</Button> : null}
+            {doc.status === "failed" ? <Button fullWidth variant="secondary" icon="refresh-cw" loading={retry.isPending} onClick={() => retry.mutate()}>Try again</Button> : null}
+            {doc.external_url ? (
+              <Button fullWidth variant="secondary" icon="globe" onClick={() => window.open(doc.external_url!, "_blank", "noopener")}>Open link</Button>
+            ) : doc.filename ? (
+              <Button fullWidth variant="secondary" icon="download" loading={download.isPending} onClick={() => download.mutate()}>Download</Button>
+            ) : null}
+            <Button fullWidth variant="ghost" onClick={() => setConfirm(true)}>Delete</Button>
+          </div>
+        )}
+      </AppSheet>
+      <AskSheet open={ask} onClose={() => setAsk(false)} documentIds={[doc.id]} title={`Ask “${doc.title}”`} />
+    </>
+  );
+}
