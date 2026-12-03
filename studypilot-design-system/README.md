@@ -7,7 +7,7 @@ StudyPilot has two surfaces that share one core — tokens, fonts, illustrations
 | | Website (`Web · …`) | App (`App · …`) |
 |---|---|---|
 | Job | Explain, convince, sign in/up, sign out | Study every day |
-| Frame | Full width, content capped at `content-max` (1200px), 12-column feel | `PortalFrame`: edge-to-edge phone, 440px frame on larger screens |
+| Frame | Full width, content capped at `content-max` (1200px), 12-column feel | Phone: `PortalFrame` edge-to-edge. Laptop/desktop (≥1024px): `DesktopShell` with sidebar and rail — never the 440px phone frame |
 | Navigation | `WebNav` at the top (72px, links + Sign in / Get started), menu drawer under 860px | `TopBar` + 4-tab `MobileNav` at the bottom |
 | Headline | `display-hero` 72px (48px under 900px), section titles 48px | `display-lg` 40px screen titles; never `display-hero` |
 | Primary action | In the hero and `CtaBand`; buttons sit inline | Full-width `size="lg"` in the thumb zone |
@@ -17,6 +17,7 @@ StudyPilot has two surfaces that share one core — tokens, fonts, illustrations
 | Footer | `WebFooter`: columns + the animated credit | `Footer` (credit only) at the end of scrolling pages |
 | Pages | WebHomePage, WebSignIn, WebSignOut | AppWelcome, AuthScreen, AppSignOut, Onboarding, Today, Quiz, Library, Notifications, Profile, Celebration |
 
+- **Desktop app (signed in, ≥1024px):** the app does **not** sit in the 440px phone frame on a laptop. It uses `DesktopShell` — `SideNav` on the left (`sidebar-width`), the page in the middle, an optional right rail (`rail-width`, hidden under 1280px) for `SuggestionList` and `CommentThread`. The lesson reader (DesktopLessonReader) uses a `ReaderToolbar` with breadcrumb, timer, text size, bookmark and **Focus mode**, which hides both side columns and widens the text. Reading text is 17px/30px in a `reading-max` column, with boxes (`Callout`, `KeyTerms`, two-up info boxes) breaking up long sections. Name the topic once: the article h1, not again in the bar. Components for this surface are in the **Desktop · …** groups.
 - **Art stage:** scenes always sit on `art-stage` (`.sp-stage`), a light sage panel that stays light in dark mode so the sticker outlines read. Titles and controls go outside it.
 - **Same story on both:** homepage/welcome use the `home` scene, sign-in uses `signin`, signed-out uses `signout`. The words match too ("Welcome back", "You're signed out").
 - **Sign-out:** both surfaces end on a signed-out screen that says what is kept; never drop the learner on a blank sign-in form.

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Desktop · Reading" height=111 width=1280 -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { ReaderToolbar } = StudyPilot;
+function Demo() {
+  const [d, setD] = React.useState('Standard'); const [f, setF] = React.useState('md'); const [b, setB] = React.useState(false); const [fo, setFo] = React.useState(false);
+  return h('div', { style: { borderRadius: 16, overflow: 'hidden', border: '1px solid var(--border)' } }, h(ReaderToolbar, { onToggleSidebar: () => {}, crumbs: ['Roadmap', 'Engineering drawing', 'Drawing instruments and setup'], depth: d, onDepthChange: setD, time: '01:19', fontSize: f, onFontSize: setF, bookmarked: b, onBookmark: () => setB(!b), focus: fo, onFocus: () => setFo(!fo) }));
+}
+render(h(Demo));
+</script>

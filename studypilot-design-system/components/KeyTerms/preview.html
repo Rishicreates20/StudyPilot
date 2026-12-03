@@ -1,0 +1,8 @@
+<!-- @dsCard group="Desktop · Reading" height=280 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { KeyTerms } = StudyPilot;
+render(h('div', { style: { maxWidth: 640 } }, h(KeyTerms, { terms: [['T-square', 'A long ruler with a head that slides along the board edge to draw horizontal lines.'], ['Set square', 'A triangle (45° or 30°–60°) used with the T-square for vertical and angled lines.'], ['Divider', 'Two pointed legs for transferring and dividing measurements.'], ['2H pencil', 'A hard pencil for thin, light construction lines.']] })));
+</script>

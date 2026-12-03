@@ -1,0 +1,8 @@
+<!-- @dsCard group="Desktop · Reading" height=310 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { LessonOutline } = StudyPilot;
+render(h('div', { style: { maxWidth: 260 } }, h(LessonOutline, { items: [{ id: 'intro', label: 'Introduction to drawing instruments', status: 'done' }, { id: 'board', label: 'Drawing board and T-square', status: 'done' }, { id: 'squares', label: 'Set squares and compasses', status: 'active' }, { id: 'pencils', label: 'Pencils and grades' }, { id: 'setup', label: 'Setting up the sheet' }, { id: 'example', label: 'Worked example' }, { id: 'summary', label: 'Summary' }] })));
+</script>

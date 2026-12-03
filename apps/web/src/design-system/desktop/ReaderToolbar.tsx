@@ -1,0 +1,64 @@
+import { Fragment } from "react";
+import type { ReaderFontSize, ReaderToolbarProps } from "../types";
+import { cx } from "../utils";
+import { Button } from "../core/Button";
+import { Icon } from "../core/Icon";
+import { IconButton } from "../core/IconButton";
+import { SegmentedControl } from "../core/SegmentedControl";
+import { FocusPill } from "../app/FocusPill";
+
+const SIZES: ReaderFontSize[] = ["sm", "md", "lg"];
+const SIZE_LABEL = { sm: "Smaller text", md: "Normal text", lg: "Larger text" } as const;
+const SIZE_PX = { sm: 12, md: 14, lg: 17 } as const;
+
+/** Desktop app. Sticky bar above a lesson: breadcrumb on the left; depth, timer, text size, bookmark and Focus mode. */
+export function ReaderToolbar({
+  crumbs, onToggleSidebar, depth, depthOptions = ["Simpler", "Standard", "Deep dive"], onDepthChange, time, paused, onTogglePause,
+  fontSize = "md", onFontSize, bookmarked, onBookmark, focus, onFocus, className,
+}: ReaderToolbarProps) {
+  return (
+    <div className={cx("sp-rtool", className)}>
+      <div className="sp-rtool__left">
+        {onToggleSidebar ? <IconButton icon="panel-left" label={focus ? "Show sidebar" : "Hide sidebar"} onClick={onToggleSidebar} /> : null}
+        {crumbs ? (
+          <nav className="sp-crumbs" aria-label="Breadcrumb">
+            {crumbs.map((c, i) => {
+              const crumb = typeof c === "string" ? { label: c } : c;
+              const last = i === crumbs.length - 1;
+              return (
+                <Fragment key={i}>
+                  {i ? <Icon name="chevron-right" size={14} /> : null}
+                  {last || !crumb.href ? (
+                    <span aria-current={last ? "page" : undefined} title={crumb.label}>{crumb.label}</span>
+                  ) : (
+                    <a href={crumb.href} className="sp-focus" title={crumb.label} onClick={crumb.onClick}>{crumb.label}</a>
+                  )}
+                </Fragment>
+              );
+            })}
+          </nav>
+        ) : null}
+      </div>
+      <div className="sp-rtool__right">
+        {depth ? <SegmentedControl label="Lesson depth" options={depthOptions} value={depth} onChange={onDepthChange} /> : null}
+        {time ? <FocusPill time={time} paused={paused} /> : null}
+        {onTogglePause ? <IconButton icon={paused ? "play" : "pause"} label={paused ? "Resume timer" : "Pause timer"} size="sm" onClick={onTogglePause} /> : null}
+        {onFontSize ? (
+          <div className="sp-seg" role="group" aria-label="Text size">
+            {SIZES.map((z) => (
+              <button key={z} type="button" aria-pressed={fontSize === z} onClick={() => onFontSize(z)} aria-label={SIZE_LABEL[z]} style={{ fontSize: SIZE_PX[z] }}>A</button>
+            ))}
+          </div>
+        ) : null}
+        {onBookmark ? (
+          <IconButton icon="bookmark" label={bookmarked ? "Remove bookmark" : "Bookmark this lesson"} aria-pressed={!!bookmarked} variant={bookmarked ? "primary" : "ghost"} onClick={onBookmark} />
+        ) : null}
+        {onFocus ? (
+          <Button variant={focus ? "primary" : "secondary"} size="sm" icon={focus ? "minimize-2" : "maximize-2"} aria-pressed={!!focus} onClick={onFocus}>
+            {focus ? "Exit focus" : "Focus mode"}
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}

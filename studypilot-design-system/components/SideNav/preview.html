@@ -1,0 +1,9 @@
+<!-- @dsCard group="Desktop · Shell" height=576 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { SideNav, LessonOutline, ProgressBar } = StudyPilot;
+render(h('div', { style: { width: 264, height: 520, background: 'var(--surface-sunken)', borderRadius: 16, border: '1px solid var(--border)', overflow: 'auto' } },
+  h(SideNav, { active: 'roadmap', outlineTitle: 'This lesson', outline: h(LessonOutline, { items: [{ id: 'intro', label: 'Introduction to drawing instruments', status: 'done' }, { id: 'board', label: 'Drawing board and T-square', status: 'done' }, { id: 'squares', label: 'Set squares and compasses', status: 'active' }, { id: 'pencils', label: 'Pencils and grades' }, { id: 'setup', label: 'Setting up the sheet' }, { id: 'example', label: 'Worked example' }, { id: 'summary', label: 'Summary' }] }), footer: h(ProgressBar, { label: 'Lesson', value: 38 }), user: { name: 'Alex Rao', avatar: 'student', meta: 'Class 10 · Free' } })));
+</script>

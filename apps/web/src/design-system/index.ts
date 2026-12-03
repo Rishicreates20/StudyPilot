@@ -1,6 +1,6 @@
 /**
  * The StudyPilot design system as typed React components (ported from studypilot-design-system/components/bundle.js).
- * Core works everywhere; App is phone-only; Web is website-only. Never mix App and Web layout on one screen.
+ * Core works everywhere; App is phone-only; Desktop is the signed-in app at ≥1024px; Web is website-only. Never mix App and Web layout on one screen.
  */
 
 // Core
@@ -56,6 +56,15 @@ export { MobileNav } from "./app/MobileNav";
 export { PortalFrame } from "./app/PortalFrame";
 export { Sheet } from "./app/Sheet";
 export { TopBar } from "./app/TopBar";
+
+// Desktop · signed-in app at ≥1024px (replaces the phone frame)
+export { CommentThread } from "./desktop/CommentThread";
+export { DesktopShell } from "./desktop/DesktopShell";
+export { KeyTerms } from "./desktop/KeyTerms";
+export { LessonOutline } from "./desktop/LessonOutline";
+export { ReaderToolbar } from "./desktop/ReaderToolbar";
+export { SIDE_NAV_ITEMS, SideNav } from "./desktop/SideNav";
+export { SuggestionList } from "./desktop/SuggestionList";
 
 // Web · website-only
 export { AppHeader } from "./web/AppHeader";

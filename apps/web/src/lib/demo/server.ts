@@ -564,6 +564,8 @@ on("GET", "/resources/recommendations", (_m, _b, q) => ({
   degraded: true, degraded_reason: "not_configured", last_refreshed_at: null,
 } satisfies S["RecommendationResponse"]));
 
+on("GET", "/resources/library", () => ({ items: [], next_cursor: null, collections: [] }));
+
 on("POST", "/exports", (_m, b) => {
   const d = load();
   const body = `# StudyPilot ${String(b.export_type).replace(/_/g, " ")}\n\n${JSON.stringify({ goals: d.goals, roadmaps: d.roadmaps.map((r) => ({ title: r.title, modules: r.modules.map((mm) => ({ title: mm.title, topics: mm.topics.map((t) => t.title) })) })) }, null, 2)}\n`;

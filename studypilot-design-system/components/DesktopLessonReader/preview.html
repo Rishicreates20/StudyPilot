@@ -1,0 +1,42 @@
+<!-- @dsCard group="Desktop · Screens" height=920 width=1440 page -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { DesktopShell, SideNav, LessonOutline, ReaderToolbar, ProgressBar, Badge, Callout, KeyTerms, CommentThread, SuggestionList, Button, Illustration, Icon } = StudyPilot;
+function Reader() {
+  const [focus, setFocus] = React.useState(false);
+  const [size, setSize] = React.useState('md');
+  const [depth, setDepth] = React.useState('Standard');
+  const [mark, setMark] = React.useState(false);
+  React.useEffect(() => { const f = e => { if (e.key === 'Escape') setFocus(false); }; document.addEventListener('keydown', f); return () => document.removeEventListener('keydown', f); }, []);
+  return h('div', { style: { borderRadius: 16, overflow: 'hidden', border: '1px solid var(--border)' } },
+    h(DesktopShell, { height: 880, focus,
+      sidebar: h(SideNav, { active: 'roadmap', outlineTitle: 'This lesson', outline: h(LessonOutline, { items: [{ id: 'intro', label: 'Introduction to drawing instruments', status: 'done' }, { id: 'board', label: 'Drawing board and T-square', status: 'done' }, { id: 'squares', label: 'Set squares and compasses', status: 'active' }, { id: 'pencils', label: 'Pencils and grades' }, { id: 'setup', label: 'Setting up the sheet' }, { id: 'example', label: 'Worked example' }, { id: 'summary', label: 'Summary' }] }), footer: h(ProgressBar, { label: '3 of 7 sections', value: 38 }), user: { name: 'Alex Rao', avatar: 'student', meta: 'Class 10 · Free' } }),
+      rail: h(React.Fragment, null, h(SuggestionList, { items: [{ illustration: 'quiz', kind: 'Quiz · 3 questions', title: 'Check this lesson', reason: 'Unlocks when you finish reading' },
+ { illustration: 'cards', kind: 'Flashcards · 4 due', title: 'Drawing instruments deck', reason: 'You rated 2 cards Hard yesterday' },
+ { illustration: 'video', kind: 'Video · 9:12', title: 'Setting up a drawing sheet', reason: 'Saved in your Library for this topic' },
+ { illustration: 'target', kind: 'Weak concept', title: 'Pencil grades (H vs B)', reason: 'Scored 33% last time — review first' }] }), h(CommentThread, { comments: [{ name: 'Alex Rao', avatar: 'student', time: '2h ago', quote: 'The T-square slides along the left edge of the board', text: 'Does this change if I\'m left-handed? Should the head be on the right?' },
+ { name: 'Meera Das', avatar: 'mentor', mentor: true, time: '1h ago', likes: 3, text: 'Yes — left-handed drafters usually keep the head on the right edge. Everything else in this section works the same way.' },
+ { name: 'Alex Rao', avatar: 'student', time: '12m ago', text: 'Note to self: buy a 2H and an HB pencil before Friday.' }], onSubmit: () => {} })) },
+      h(ReaderToolbar, { onToggleSidebar: () => setFocus(!focus), crumbs: ['Roadmap', 'Engineering drawing', 'Drawing instruments and setup'], time: '01:19', fontSize: size, onFontSize: setSize, bookmarked: mark, onBookmark: () => setMark(!mark), focus, onFocus: () => setFocus(!focus) }),
+      h('article', { className: 'sp-reader', 'data-size': size },
+        h('div', { className: 'sp-reader__meta' }, h(Badge, { tone: 'neutral', icon: 'clock' }, '30 min'), h(Badge, { tone: 'primary', icon: 'sparkles' }, 'AI-generated'), h(Badge, { tone: 'neutral' }, 'Module 1 · Day 3')),
+        h('h1', { className: 'sp-reader__title' }, 'Drawing instruments and setup'),
+        h('div', { className: 'sp-reader__depth' }, h(StudyPilot.SegmentedControl, { label: 'Lesson depth', options: ['Simpler', 'Standard', 'Deep dive'], value: depth, onChange: setDepth })),
+        h(Callout, { tone: 'objective', title: 'By the end you can' }, h('ul', null, h('li', null, 'Identify the standard instruments used in engineering drawing.'), h('li', null, 'Set up a drawing board and sheet the right way.'))),
+        h('h2', { id: 'intro' }, 'Introduction to drawing instruments'),
+        h('p', null, 'Engineering drawing is the universal language of engineers. To produce accurate, neat technical drawings you need a small set of standard instruments: the drawing board, T-square, set squares, compasses, dividers, scales and pencils of different grades.'),
+        h('div', { className: 'sp-reader__grid' },
+          h('div', { className: 'sp-reader__box' }, h(Illustration, { name: 'notebook', size: 48 }), h('h3', null, 'Drawing board'), h('p', null, 'A flat, smooth board with one perfectly straight working edge for the T-square.')),
+          h('div', { className: 'sp-reader__box' }, h(Illustration, { name: 'target', size: 48 }), h('h3', null, 'Set squares'), h('p', null, 'Two triangles — 45° and 30°–60° — for verticals and standard angles.'))),
+        h('h2', { id: 'board' }, 'Drawing board and T-square'),
+        h('p', null, 'The T-square slides along the left edge of the board. Hold its head firmly against the edge and every line you draw along the blade is parallel to the last — that is how you get clean horizontal lines without measuring each one.'),
+        h(KeyTerms, { terms: [['T-square', 'A long ruler whose head slides along the board edge for horizontal lines.'], ['Set square', 'A triangle used with the T-square for vertical and angled lines.'], ['Divider', 'Two pointed legs for transferring and dividing lengths.'], ['2H pencil', 'A hard pencil for thin, light construction lines.']] }),
+        h('h2', { id: 'example' }, 'Worked example'),
+        h(Callout, { tone: 'tip', title: 'Fix an A3 sheet in four steps' }, h('ul', null, h('li', null, 'Place the sheet slightly left of centre, near the bottom of the board.'), h('li', null, 'Line its top edge up with the T-square blade.'), h('li', null, 'Tape the top corners, slide the T-square down, tape the bottom corners.'), h('li', null, 'Draw the 10 mm border with a 2H pencil.'))),
+        h(Callout, { tone: 'mistake' }, h('ul', null, h('li', null, 'Avoid: drawing verticals by turning the T-square — use a set square on the blade.'), h('li', null, 'Avoid: an HB pencil for construction lines — they smudge.'))),
+        h('section', { className: 'sp-reader__next' }, h(Illustration, { name: 'quiz', size: 72, animated: true }), h('div', null, h('h2', null, 'Ready to check yourself?'), h('p', null, 'Three questions, about two minutes.')), h(Button, { size: 'lg', iconEnd: 'chevron-right' }, 'Take the quiz')))));
+}
+render(h(Reader));
+</script>

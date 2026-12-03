@@ -55,3 +55,31 @@ a { color: var(--primary-ink); }
 
 /* Website nav on small phones: the drawer holds Sign in / Get started, so the bar keeps just the logo and menu. */
 @media (max-width: 480px) { .sp-wnav__actions > .sp-btn { display: none; } }
+
+/* ===== Desktop app (signed in, ≥1024px): DesktopShell replaces the phone frame ===== */
+/* Phone-built screens sit in a readable column inside the main area; the sidebar carries navigation. */
+.app-desk { width: 100%; max-width: 52rem; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; padding: var(--space-4) var(--space-6) 0; }
+.app-desk > .sp-topbar { position: sticky; top: 0; z-index: 4; background: var(--canvas); padding-left: 0; padding-right: 0; }
+.app-desk > .sp-topbar .sp-topbar__title { font-size: 28px; line-height: 32px; }
+.app-desk > .app-main { padding-left: 0; padding-right: 0; }
+.app-desk > .app-thumb { padding-left: 0; padding-right: 0; }
+body:has(.sp-desk) .app-toasts { bottom: var(--space-6); }
+
+/* Desktop lesson reader */
+.app-reader-column { min-height: 100%; }
+.app-reader-resume { margin: 0 0 var(--space-4); }
+.app-reader-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-8) 0 0; }
+.app-reader-after { display: grid; gap: var(--space-8); margin-top: var(--space-12); padding-top: var(--space-8); border-top: 1px solid var(--border); }
+.sp-reader h2:focus { outline: none; }
+.sp-reader h2:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; border-radius: 4px; }
+.sp-reader .sp-callout ul { margin: 0; }
+.sp-reader .sp-callout p:last-child { margin-bottom: 0; }
+.sp-reader .sp-callout .sp-code { margin: var(--space-3) 0 0; }
+@media (max-width: 1279px) { .sp-reader__title { font-size: 44px; line-height: 46px; } }
+
+/* CommentThread used as private notes: the quote waiting for the next note. */
+.sp-comments__pending { display: flex; align-items: flex-start; gap: var(--space-2); }
+.sp-comments__pending .sp-comment__quote { flex: 1; margin: 0; }
+.sp-comments__pending button { border: 0; background: none; color: var(--ink-muted); cursor: pointer; padding: 4px; border-radius: var(--radius-full); }
+.sp-comments__pending button:hover { color: var(--ink); }
+.sp-rtool .sp-crumbs a:first-child { flex: none; }

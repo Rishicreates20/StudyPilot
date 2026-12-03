@@ -32,6 +32,7 @@ export const qk = {
   resources: (topicId: string, lang: string) => ["resources", topicId, lang] as const,
   shareLinks: (goalId: string) => ["share-links", goalId] as const,
   usage: ["usage"] as const,
+  library: ["resources", "library"] as const,
 };
 
 type Opts<T> = Omit<UseQueryOptions<T>, "queryKey" | "queryFn">;
@@ -58,14 +59,22 @@ export const useGoal = (id?: string) =>
 
 /** The goal's active roadmap (or latest draft); `null` when the goal has none yet. */
 export const useCurrentRoadmap = (goalId?: string) =>
+  useQuery({ queryKey: qk.roadmap(goalId ?? ""), enabled: !!goalId, queryFn: () => fetchCurrentRoadmap(goalId!) });
+
+export const fetchCurrentRoadmap = (goalId: string) =>
+  unwrap(api.GET("/api/v1/goals/{goal_id}/roadmap", { params: { path: { goal_id: goalId } } })).catch((e) => {
+    if (isNotFound(e)) return null;
+    throw e;
+  });
+
+/** Saved resources (videos, articles…) in the learner's Library, newest first. */
+export const useSavedResources = (enabled = true) =>
   useQuery({
-    queryKey: qk.roadmap(goalId ?? ""),
-    enabled: !!goalId,
-    queryFn: () =>
-      unwrap(api.GET("/api/v1/goals/{goal_id}/roadmap", { params: { path: { goal_id: goalId! } } })).catch((e) => {
-        if (isNotFound(e)) return null;
-        throw e;
-      }),
+    queryKey: qk.library,
+    enabled,
+    retry: false,
+    staleTime: 60_000,
+    queryFn: () => unwrap(api.GET("/api/v1/resources/library", { params: { query: { limit: 100 } } })),
   });
 
 export const useRoadmap = (id?: string) =>

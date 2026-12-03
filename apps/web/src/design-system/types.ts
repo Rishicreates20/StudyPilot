@@ -30,7 +30,9 @@ export interface CountUpProps {
   className?: string;
 }
 
-export type IconName = "book-open" | "map" | "layers" | "library" | "chevron-right" | "chevron-left" | "chevron-down" | "x" | "check" | "plus" | "upload" | "search" | "flame" | "clock" | "sun" | "moon" | "lightbulb" | "file-text" | "link" | "target" | "graduation-cap" | "rotate-ccw" | "copy" | "chart-column" | "pause" | "play" | "circle-alert" | "info" | "cloud-off" | "cloud" | "refresh-cw" | "notebook-pen" | "house" | "calendar-days" | "trophy" | "timer" | "filter" | "arrow-right" | "monitor" | "save" | "user" | "mail" | "lock" | "eye" | "eye-off" | "heart" | "log-out" | "bell" | "settings" | "pencil" | "shield-check" | "languages" | "camera" | "circle-check" | "globe" | "share" | "smartphone" | "download" | "square-plus" | "party-popper" | "bell-ring" | "sparkles" | "menu" | "arrow-up-right";
+export type IconName = "book-open" | "map" | "layers" | "library" | "chevron-right" | "chevron-left" | "chevron-down" | "x" | "check" | "plus" | "upload" | "search" | "flame" | "clock" | "sun" | "moon" | "lightbulb" | "file-text" | "link" | "target" | "graduation-cap" | "rotate-ccw" | "copy" | "chart-column" | "pause" | "play" | "circle-alert" | "info" | "cloud-off" | "cloud" | "refresh-cw" | "notebook-pen" | "house" | "calendar-days" | "trophy" | "timer" | "filter" | "arrow-right" | "monitor" | "save" | "user" | "mail" | "lock" | "eye" | "eye-off" | "heart" | "log-out" | "bell" | "settings" | "pencil" | "shield-check" | "languages" | "camera" | "circle-check" | "globe" | "share" | "smartphone" | "download" | "square-plus" | "party-popper" | "bell-ring" | "sparkles" | "menu" | "arrow-up-right"
+  | "maximize-2" | "minimize-2" | "bookmark" | "message-square" | "panel-left" | "panel-right" | "a-large-small" | "send"
+  | "reply" | "thumbs-up" | "list" | "highlighter" | "ellipsis" | "book-marked" | "list-checks";
 export interface IconProps {
   name: IconName;
   /** px. @default 16 */
@@ -617,5 +619,134 @@ export interface WebAuthLayoutProps {
   homeHref?: string;
   footer?: React.ReactNode;
   children?: React.ReactNode;
+  className?: string;
+}
+
+/* ---------- Desktop app (signed in, ≥1024px) ---------- */
+
+export interface DesktopFocusContext {
+  focus: boolean;
+  setFocus: (v: boolean) => void;
+}
+/** Desktop app only. Sidebar, main column and an optional right rail (hidden under 1280px). */
+export interface DesktopShellProps {
+  sidebar: React.ReactNode;
+  /** Right rail; hidden under 1280px. May be a function of { focus, setFocus }. */
+  rail?: React.ReactNode | ((ctx: DesktopFocusContext) => React.ReactNode);
+  railLabel?: string;
+  /** Hide sidebar and rail. */
+  focus?: boolean;
+  defaultFocus?: boolean;
+  onFocusChange?: (focus: boolean) => void;
+  /** @default 100dvh */
+  height?: number | string;
+  children?: React.ReactNode | ((ctx: DesktopFocusContext) => React.ReactNode);
+  className?: string;
+}
+export interface SideNavItem {
+  id: string;
+  label: string;
+  icon: IconName;
+  href?: string;
+  count?: number;
+}
+/** Desktop app only. Logo, the destinations, an optional context section and the learner. */
+export interface SideNavProps {
+  /** @default Today · Roadmap · Review · Library · Notifications */
+  items?: SideNavItem[];
+  active?: string;
+  onNavigate?: (id: string, event: React.MouseEvent) => void;
+  outline?: React.ReactNode;
+  outlineTitle?: string;
+  /** Above the user card, e.g. a ProgressBar. */
+  footer?: React.ReactNode;
+  user?: { name: string; avatar?: IllustrationName; meta?: string; href?: string; onClick?: (event: React.MouseEvent) => void };
+  homeHref?: string;
+  className?: string;
+}
+export interface LessonOutlineItem {
+  id: string;
+  label: string;
+  status?: "done" | "active" | "upcoming";
+  href?: string;
+}
+/** Desktop app. The lesson's sections; clicking scrolls the reader. */
+export interface LessonOutlineProps {
+  items: LessonOutlineItem[];
+  active?: string;
+  onSelect?: (id: string) => void;
+  className?: string;
+}
+export type ReaderFontSize = "sm" | "md" | "lg";
+/** Desktop app. Sticky bar above a lesson. */
+export interface ReaderToolbarProps {
+  /** Breadcrumb; the last one is the current page. Strings or { label, href }. */
+  crumbs?: (string | { label: string; href?: string; onClick?: (event: React.MouseEvent) => void })[];
+  onToggleSidebar?: () => void;
+  depth?: string;
+  /** Depth options. @default Simpler · Standard · Deep dive */
+  depthOptions?: SegmentedControlProps["options"];
+  onDepthChange?: (depth: string) => void;
+  /** FocusPill "mm:ss". */
+  time?: string;
+  paused?: boolean;
+  /** Adds a pause / resume button next to the timer. */
+  onTogglePause?: () => void;
+  fontSize?: ReaderFontSize;
+  onFontSize?: (size: ReaderFontSize) => void;
+  bookmarked?: boolean;
+  onBookmark?: () => void;
+  focus?: boolean;
+  onFocus?: () => void;
+  className?: string;
+}
+/** Core (reader box). Terms and one-sentence definitions. */
+export interface KeyTermsProps {
+  terms: [string, React.ReactNode][];
+  /** @default "Key terms" */
+  title?: string;
+  className?: string;
+}
+export interface CommentItem {
+  id?: string;
+  name: string;
+  avatar?: IllustrationName;
+  time?: string;
+  quote?: React.ReactNode;
+  text: React.ReactNode;
+  mentor?: boolean;
+  likes?: number;
+}
+/** Desktop app (right rail). Questions and notes on a lesson; `title="My notes"` for private notes. */
+export interface CommentThreadProps {
+  comments?: CommentItem[];
+  /** @default "Comments" */
+  title?: string;
+  hideTitle?: boolean;
+  placeholder?: string;
+  hint?: React.ReactNode;
+  /** Quote waiting to be attached to the next comment (e.g. the text the learner selected). */
+  pendingQuote?: string | null;
+  onClearQuote?: () => void;
+  onSubmit?: (text: string) => void;
+  /** Private notes: each item gets Delete instead of Helpful / Reply. */
+  onDelete?: (comment: CommentItem, index: number) => void;
+  className?: string;
+}
+export interface SuggestionItem {
+  illustration?: IllustrationName;
+  kind: string;
+  title: React.ReactNode;
+  /** Why it's suggested, from the learner's own data. */
+  reason?: React.ReactNode;
+  href?: string;
+  onClick?: (event: React.MouseEvent) => void;
+}
+/** Desktop app (right rail). Next steps, each with the reason it's suggested. */
+export interface SuggestionListProps {
+  items: SuggestionItem[];
+  /** @default "Suggested for you" */
+  title?: string;
+  hideTitle?: boolean;
   className?: string;
 }

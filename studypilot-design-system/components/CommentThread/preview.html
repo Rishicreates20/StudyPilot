@@ -1,0 +1,10 @@
+<!-- @dsCard group="Desktop · Reading" height=718 -->
+<div id="root" style="padding:24px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { CommentThread } = StudyPilot;
+render(h('div', { style: { maxWidth: 340, padding: 20, background: 'var(--surface)', borderRadius: 16, border: '1px solid var(--border)' } }, h(CommentThread, { comments: [{ name: 'Alex Rao', avatar: 'student', time: '2h ago', quote: 'The T-square slides along the left edge of the board', text: 'Does this change if I\'m left-handed? Should the head be on the right?' },
+ { name: 'Meera Das', avatar: 'mentor', mentor: true, time: '1h ago', likes: 3, text: 'Yes — left-handed drafters usually keep the head on the right edge. Everything else in this section works the same way.' },
+ { name: 'Alex Rao', avatar: 'student', time: '12m ago', text: 'Note to self: buy a 2H and an HB pencil before Friday.' }], onSubmit: () => {} })));
+</script>

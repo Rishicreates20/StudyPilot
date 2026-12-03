@@ -1,0 +1,10 @@
+<!-- @dsCard group="Desktop · Shell" height=420 width=1280 -->
+<div id="root" style="padding:16px"></div>
+<script>
+const h = React.createElement;
+const render = (el) => ReactDOM.createRoot(document.getElementById('root')).render(el);
+const { DesktopShell, SideNav, Panel } = StudyPilot;
+render(h('div', { style: { borderRadius: 16, overflow: 'hidden', border: '1px solid var(--border)' } },
+  h(DesktopShell, { height: 380, sidebar: h(SideNav, { active: 'today', user: { name: 'Alex Rao', avatar: 'student', meta: 'Class 10 · Free' } }), rail: h('p', { style: { margin: 0, color: 'var(--ink-muted)' } }, 'Right rail — comments and suggestions') },
+    h('div', { style: { padding: 32 } }, h(Panel, { title: 'Main area', description: 'Scrolls on its own. Focus mode hides both side columns.' })))));
+</script>

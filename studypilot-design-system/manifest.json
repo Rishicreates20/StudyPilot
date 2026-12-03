@@ -1,0 +1,565 @@
+{
+  "manifestVersion": 3,
+  "name": "StudyPilot",
+  "namespace": "StudyPilot",
+  "files": [
+    "assets/Logos/README.md",
+    "components/AddSourceSheet/README.md",
+    "components/AppHeader/README.md",
+    "components/AppSignOut/README.md",
+    "components/AppWelcome/README.md",
+    "components/AuthScreen/README.md",
+    "components/Avatar/README.md",
+    "components/Badge/README.md",
+    "components/Button/README.md",
+    "components/Callout/README.md",
+    "components/Card/README.md",
+    "components/CelebrationScreen/README.md",
+    "components/Chip/README.md",
+    "components/CodeBlock/README.md",
+    "components/CommentThread/README.md",
+    "components/Confetti/README.md",
+    "components/CountUp/README.md",
+    "components/CtaBand/README.md",
+    "components/DesktopLessonReader/README.md",
+    "components/DesktopShell/README.md",
+    "components/Dropzone/README.md",
+    "components/EmptyState/README.md",
+    "components/FeatureGrid/README.md",
+    "components/Flashcard/README.md",
+    "components/FocusPill/README.md",
+    "components/Footer/README.md",
+    "components/Icon/README.md",
+    "components/IconButton/README.md",
+    "components/Illustration/README.md",
+    "components/Input/README.md",
+    "components/InstallPrompt/README.md",
+    "components/KeyTerms/README.md",
+    "components/LanguageSwitcher/README.md",
+    "components/LessonOutline/README.md",
+    "components/LibraryScreen/README.md",
+    "components/Logo/README.md",
+    "components/MasteryBadge/README.md",
+    "components/MinutesPicker/README.md",
+    "components/MobileNav/README.md",
+    "components/NoticeBanner/README.md",
+    "components/NotificationItem/README.md",
+    "components/NotificationsScreen/README.md",
+    "components/OnboardingBoard/README.md",
+    "components/OnboardingWizard/README.md",
+    "components/OptionCard/README.md",
+    "components/Panel/README.md",
+    "components/PasswordInput/README.md",
+    "components/PersonaTag/README.md",
+    "components/PortalFrame/README.md",
+    "components/ProfileCard/README.md",
+    "components/ProfileScreen/README.md",
+    "components/ProgressBar/README.md",
+    "components/ProgressRing/README.md",
+    "components/QuizScreen/README.md",
+    "components/RatingDock/README.md",
+    "components/ReaderToolbar/README.md",
+    "components/Roadmap/README.md",
+    "components/SaveBar/README.md",
+    "components/Scene/README.md",
+    "components/SegmentedControl/README.md",
+    "components/Sheet/README.md",
+    "components/SideNav/README.md",
+    "components/Skeleton/README.md",
+    "components/SourceCard/README.md",
+    "components/Starburst/README.md",
+    "components/StatCard/README.md",
+    "components/StepProgress/README.md",
+    "components/SuggestionList/README.md",
+    "components/Switch/README.md",
+    "components/ThemeSwitcher/README.md",
+    "components/Toast/README.md",
+    "components/TodayScreen/README.md",
+    "components/TopBar/README.md",
+    "components/TopicRow/README.md",
+    "components/WebAuthLayout/README.md",
+    "components/WebFooter/README.md",
+    "components/WebHero/README.md",
+    "components/WebHomePage/README.md",
+    "components/WebNav/README.md",
+    "components/WebSignIn/README.md",
+    "components/WebSignOut/README.md",
+    "components/WebSteps/README.md",
+    "components/bundle.css",
+    "components/bundle.js",
+    "components/index.d.ts",
+    "fonts/Moubaru-Bold.ttf",
+    "fonts/NotoSans-Bold.ttf",
+    "fonts/NotoSans-Italic.ttf",
+    "fonts/NotoSans-Regular.ttf",
+    "fonts/NotoSansDevanagari-Bold.ttf",
+    "fonts/NotoSansDevanagari-Regular.ttf",
+    "fonts/NotoSansMono-Regular.ttf",
+    "fonts/NotoSansOriya-Bold.ttf",
+    "fonts/NotoSansOriya-Regular.ttf",
+    "licenses/OFL-noto.txt",
+    "licenses/moubaru-eula.txt",
+    "tokens.css"
+  ],
+  "libraries": [
+    {
+      "name": "react",
+      "version": "18",
+      "global": "React"
+    },
+    {
+      "name": "react-dom",
+      "version": "18",
+      "global": "ReactDOM"
+    }
+  ],
+  "components": [
+    {
+      "name": "Button",
+      "group": "Core · Actions",
+      "summary": "The pill-shaped action control: cobalt primary, sun-yellow sun for resuming, outlined secondary, ghost and danger, in three heights (36 / 44 / 52px)."
+    },
+    {
+      "name": "IconButton",
+      "group": "Core · Actions",
+      "summary": "A round icon-only button (44px, or 36px at size=\"sm\") for close, back, refresh and toolbar actions."
+    },
+    {
+      "name": "Icon",
+      "group": "Core · Brand & art",
+      "summary": "Lucide line icons at a 1.75px stroke, drawn in currentColor; the bundle carries the set StudyPilot uses."
+    },
+    {
+      "name": "Illustration",
+      "group": "Core · Brand & art",
+      "summary": "StudyPilot's 2D sticker art: seventeen original flat illustrations with a chunky art-line outline and offset shadow, filled from the fixed art-* palette so the…"
+    },
+    {
+      "name": "Scene",
+      "group": "Core · Brand & art",
+      "summary": "Wide 2D sticker scenes (480×320) for the big moments, drawn in the same style as Illustration — 3px art-line outlines, offset shadow, fixed art-* fills — and b…"
+    },
+    {
+      "name": "CountUp",
+      "group": "Core · Display",
+      "summary": "Counts a number up from 0 on mount (900ms, ease-out) — for the home screen's stats and the quiz score reveal."
+    },
+    {
+      "name": "Logo",
+      "group": "Core · Brand & art",
+      "summary": "The StudyPilot lockup: the paper-plane mark on its rounded tile plus the wordmark set live in Moubaru, uppercase."
+    },
+    {
+      "name": "Panel",
+      "group": "Core · Surfaces",
+      "summary": "The big rounded section (32px radius, 24px padding) that groups one step or one topic — StudyPilot's signature sage block."
+    },
+    {
+      "name": "Card",
+      "group": "Core · Surfaces",
+      "summary": "A white surface (24px radius, 20px padding) for one piece of content — a plan, a form, a lesson summary."
+    },
+    {
+      "name": "Badge",
+      "group": "Core · Display",
+      "summary": "A 24px pill for status and short metadata, tinted by tone."
+    },
+    {
+      "name": "MasteryBadge",
+      "group": "Core · Display",
+      "summary": "A Badge that maps a quiz score to its mastery band: Mastered ≥85, Competent 70–84, Developing 1–69, Not assessed 0 or none."
+    },
+    {
+      "name": "Chip",
+      "group": "Core · Forms",
+      "summary": "A selectable pill for quick picks — goals, topics, filters."
+    },
+    {
+      "name": "PersonaTag",
+      "group": "Core · Brand & art",
+      "summary": "The lilac or cobalt speech-tag with a pointer arrow that labels who a screen or element is for (\"Parent\", \"Student\", \"Tutor\")."
+    },
+    {
+      "name": "Starburst",
+      "group": "Core · Brand & art",
+      "summary": "The 12-point badge shape that holds an icon or a short number — StudyPilot's playful accent for stats, empty states, personas and file types."
+    },
+    {
+      "name": "StatCard",
+      "group": "Core · Display",
+      "summary": "A sunken tile with a Starburst, a display-face value and a muted label — the \"7 LESSONS · Completed\" pattern."
+    },
+    {
+      "name": "Input",
+      "group": "Core · Forms",
+      "summary": "A 44px pill text field outlined in border-strong, with label, hint and error slots wired for screen readers."
+    },
+    {
+      "name": "SegmentedControl",
+      "group": "Core · Forms",
+      "summary": "A pill track of 2–4 mutually exclusive options; the selected one fills with ink."
+    },
+    {
+      "name": "OptionCard",
+      "group": "Core · Forms",
+      "summary": "A quiz answer: a 56px+ card with an A/B/C/D keycap, in idle, selected, correct, incorrect and dimmed states."
+    },
+    {
+      "name": "Dropzone",
+      "group": "Core · Forms",
+      "summary": "The dashed cobalt upload area for study material, with a lilac file starburst, a \"Browse files\" button and an optional file pill."
+    },
+    {
+      "name": "ProgressBar",
+      "group": "Core · Progress",
+      "summary": "A labelled 10px track for lesson, roadmap or upload completion; thin gives the 4px reading-progress line."
+    },
+    {
+      "name": "ProgressRing",
+      "group": "Core · Progress",
+      "summary": "Circular progress for mastery scores, the daily goal and the quiz score reveal."
+    },
+    {
+      "name": "StepProgress",
+      "group": "Core · Progress",
+      "summary": "A segmented bar for short sequences — the 3-question quiz, a 2-step goal wizard."
+    },
+    {
+      "name": "NoticeBanner",
+      "group": "Core · Feedback",
+      "summary": "A full-width message strip: info (preview mode), success, offline (amber, saved on this device) and error."
+    },
+    {
+      "name": "EmptyState",
+      "group": "Core · Feedback",
+      "summary": "A sunken, centred panel with sticker art, a display title, one sentence and the next action — the placeholder for every empty list."
+    },
+    {
+      "name": "Skeleton",
+      "group": "Core · Feedback",
+      "summary": "A pulsing sunken block that holds the exact size of content still loading — zero layout shift."
+    },
+    {
+      "name": "Callout",
+      "group": "Core · Learning",
+      "summary": "A tinted block inside a lesson: objective (cobalt tint, \"What you'll learn\"), mistake (amber, \"Common mistakes\") and tip (sage, \"Worked example\")."
+    },
+    {
+      "name": "SourceCard",
+      "group": "Core · Learning",
+      "summary": "One study source in a list — notes, a quiz, a video, a link or an assignment — with a tinted sticker-art thumbnail, its kind, title, detail and status."
+    },
+    {
+      "name": "Sheet",
+      "group": "App · Shell",
+      "summary": "The touch bottom sheet (24px top corners, grab handle, display title) for goal creation, key-term definitions, quiz feedback and \"Add source\"."
+    },
+    {
+      "name": "MobileNav",
+      "group": "App · Shell",
+      "summary": "The 4-tab bottom bar: Today, Roadmap, Review, Vault."
+    },
+    {
+      "name": "TopBar",
+      "group": "App · Shell",
+      "summary": "The phone screen header: optional back button, a display-face title (truncates), and an actions slot (a FocusPill, IconButtons)."
+    },
+    {
+      "name": "AppHeader",
+      "group": "Web · Shell",
+      "summary": "Website (signed-in web app)."
+    },
+    {
+      "name": "FocusPill",
+      "group": "App · Shell",
+      "summary": "The live reading timer in a mono pill: a green dot while reading, an amber dot and \"Paused\" when the tab is hidden."
+    },
+    {
+      "name": "TopicRow",
+      "group": "Core · Learning",
+      "summary": "A lesson or topic list row: optional starburst icon, a display-face title, metadata, a badge slot and an action (usually a sun \"Continue lesson\")."
+    },
+    {
+      "name": "Roadmap",
+      "group": "Core · Learning",
+      "summary": "The vertical day-by-day timeline: modules as display-face headings, a node per topic (completed = mastered check, active = cobalt with a halo, upcoming = hollo…"
+    },
+    {
+      "name": "Flashcard",
+      "group": "Core · Learning",
+      "summary": "A 4:3 card that flips in 3D (spring, 450ms) between a display-face prompt and a sage answer side."
+    },
+    {
+      "name": "RatingDock",
+      "group": "Core · Learning",
+      "summary": "The four recall buttons under a flashcard — Again (coral), Hard (amber), Good (cobalt), Easy (green) — each showing the exact next interval."
+    },
+    {
+      "name": "CodeBlock",
+      "group": "Core · Learning",
+      "summary": "A dark code frame for lesson samples: a mono caption bar with the language and a one-tap Copy, then horizontally scrolling code."
+    },
+    {
+      "name": "PortalFrame",
+      "group": "App · Shell",
+      "summary": "The app shell container: edge-to-edge below 640px, and a centred 440px phone-shaped frame (32px radius, shadow-frame) on larger screens."
+    },
+    {
+      "name": "ThemeSwitcher",
+      "group": "Core · Forms",
+      "summary": "The appearance control: Light, Dark and System in one pill track, with sun, moon and monitor icons."
+    },
+    {
+      "name": "Switch",
+      "group": "Core · Forms",
+      "summary": "An on/off setting row: bold label, optional one-line description, and a 52×32 switch that turns cobalt with a check when on."
+    },
+    {
+      "name": "Avatar",
+      "group": "Core · Brand & art",
+      "summary": "A round avatar: sticker-art (illustration=\"student\" / \"mentor\") or the person's initials on lilac, sun or cobalt tint, with an optional camera button to change…"
+    },
+    {
+      "name": "PasswordInput",
+      "group": "Core · Forms",
+      "summary": "A password field with a lock icon and a show/hide eye button, plus an optional 3-step strength meter for sign-up."
+    },
+    {
+      "name": "SaveBar",
+      "group": "Core · Feedback",
+      "summary": "The save option: a floating ink pill that appears when a form has unsaved changes, with Discard and Save changes, then shows Saving…, All changes saved (green,…"
+    },
+    {
+      "name": "Toast",
+      "group": "Core · Feedback",
+      "summary": "A short floating confirmation at the bottom of the screen, above the nav: \"Theme saved\", \"Link copied\", with an optional action (\"Undo\")."
+    },
+    {
+      "name": "ProfileCard",
+      "group": "Core · Display",
+      "summary": "The learner's details at a glance: avatar (with change-photo button), name in the display face, email, role and plan badges, sync status, a details grid and th…"
+    },
+    {
+      "name": "Footer",
+      "group": "App · Shell",
+      "summary": "App."
+    },
+    {
+      "name": "MinutesPicker",
+      "group": "Core · Forms",
+      "summary": "The \"daily commitment\" control from onboarding and Settings: a big display-face number, four quick-pick chips (15 / 30 / 45 / 60 min), a 44px-tall slider from…"
+    },
+    {
+      "name": "Confetti",
+      "group": "Core · Feedback",
+      "summary": "Sticker confetti for real milestones: outlined discs, pills, squares and tiny starbursts in the art-* colours, falling once across the container (about 3–4s)."
+    },
+    {
+      "name": "NotificationItem",
+      "group": "Core · Learning",
+      "summary": "One notification or reminder in the notification centre: sticker art (or a starburst icon), bold title, one-line body, time, and a cobalt dot plus tinted backg…"
+    },
+    {
+      "name": "LanguageSwitcher",
+      "group": "Core · Forms",
+      "summary": "Picks the interface language — English, हिन्दी (Hindi) and ଓଡ଼ିଆ (Odia) — each written in its own script, in a pill track with a languages icon."
+    },
+    {
+      "name": "InstallPrompt",
+      "group": "App · Shell",
+      "summary": "Invites the learner to add StudyPilot to their home screen: the animated phone sticker, a display-face title, one honest sentence and Install app / Not now — o…"
+    },
+    {
+      "name": "WebNav",
+      "group": "Web · Shell",
+      "summary": "Website only."
+    },
+    {
+      "name": "WebHero",
+      "group": "Web · Sections",
+      "summary": "Website only."
+    },
+    {
+      "name": "FeatureGrid",
+      "group": "Web · Sections",
+      "summary": "Website only."
+    },
+    {
+      "name": "WebSteps",
+      "group": "Web · Sections",
+      "summary": "Website only."
+    },
+    {
+      "name": "CtaBand",
+      "group": "Web · Sections",
+      "summary": "Website only."
+    },
+    {
+      "name": "WebFooter",
+      "group": "Web · Shell",
+      "summary": "Website only."
+    },
+    {
+      "name": "WebAuthLayout",
+      "group": "Web · Shell",
+      "summary": "Website only."
+    },
+    {
+      "name": "DesktopShell",
+      "group": "Desktop · Shell",
+      "summary": "Desktop app only (signed in, ≥1024px)."
+    },
+    {
+      "name": "SideNav",
+      "group": "Desktop · Shell",
+      "summary": "Desktop app only."
+    },
+    {
+      "name": "LessonOutline",
+      "group": "Desktop · Reading",
+      "summary": "Desktop app."
+    },
+    {
+      "name": "ReaderToolbar",
+      "group": "Desktop · Reading",
+      "summary": "Desktop app."
+    },
+    {
+      "name": "KeyTerms",
+      "group": "Desktop · Reading",
+      "summary": "Core (reader box)."
+    },
+    {
+      "name": "CommentThread",
+      "group": "Desktop · Reading",
+      "summary": "Desktop app (right rail); a Sheet on phones."
+    },
+    {
+      "name": "SuggestionList",
+      "group": "Desktop · Reading",
+      "summary": "Desktop app (right rail); the end of a lesson on phones."
+    },
+    {
+      "name": "AddSourceSheet",
+      "group": "App · Screens",
+      "summary": "The \"Add source\" bottom sheet: one tab per kind of material, each with its own fields and placeholder text — Notes (upload with Dropzone or paste into a multil…",
+      "page": true
+    },
+    {
+      "name": "AppSignOut",
+      "group": "App · Screens",
+      "summary": "App.",
+      "page": true
+    },
+    {
+      "name": "AppWelcome",
+      "group": "App · Screens",
+      "summary": "App.",
+      "page": true
+    },
+    {
+      "name": "AuthScreen",
+      "group": "App · Screens",
+      "summary": "App.",
+      "page": true
+    },
+    {
+      "name": "CelebrationScreen",
+      "group": "App · Screens",
+      "summary": "The moment a topic reaches Mastered: sticker Confetti falls over a sage hero with the animated trophy, a display-face headline, the score ring sweeping to 100%…",
+      "page": true
+    },
+    {
+      "name": "DesktopLessonReader",
+      "group": "Desktop · Screens",
+      "summary": "Desktop app.",
+      "page": true
+    },
+    {
+      "name": "LibraryScreen",
+      "group": "App · Screens",
+      "summary": "The Library (Vault › Sources) at phone size: search, filter chips for All, Notes, Quizzes, Videos & links and Assignments, then SourceCards — including one sti…",
+      "page": true
+    },
+    {
+      "name": "NotificationsScreen",
+      "group": "App · Screens",
+      "summary": "The notification and reminder centre: a Study reminder card at the top (switch, time, days of the week as chips, with the bell ringing), then notifications gro…",
+      "page": true
+    },
+    {
+      "name": "OnboardingBoard",
+      "group": "Web · Pages",
+      "summary": "The onboarding flow as a board on graph paper, after the reference direction: a plan card in a sage panel, a persona tag, the upload Dropzone and the goal chip…",
+      "page": true
+    },
+    {
+      "name": "OnboardingWizard",
+      "group": "App · Screens",
+      "summary": "The first-run wizard after sign-up, three steps with StepProgress at the top and Back / Continue in the thumb zone: 1 · What are you learning?",
+      "page": true
+    },
+    {
+      "name": "ProfileScreen",
+      "group": "App · Screens",
+      "summary": "Profile and settings at phone size: the ProfileCard, then grouped settings — Your details (name, email, class, daily minutes), Appearance (ThemeSwitcher: Light…",
+      "page": true
+    },
+    {
+      "name": "QuizScreen",
+      "group": "App · Screens",
+      "summary": "The distraction-free quiz: no MobileNav, a close button, the 3-segment StepProgress, option cards in their revealed states, and the feedback sheet holding the…",
+      "page": true
+    },
+    {
+      "name": "TodayScreen",
+      "group": "App · Screens",
+      "summary": "The home screen (Today hub) at phone size, composed only from system components, with the motion and 2D art the home screen is allowed: sections rise in one af…",
+      "page": true
+    },
+    {
+      "name": "WebHomePage",
+      "group": "Web · Pages",
+      "summary": "Website.",
+      "page": true
+    },
+    {
+      "name": "WebSignIn",
+      "group": "Web · Pages",
+      "summary": "Website.",
+      "page": true
+    },
+    {
+      "name": "WebSignOut",
+      "group": "Web · Pages",
+      "summary": "Website.",
+      "page": true
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "studypilot-mark.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Logos/studypilot-mark.svg",
+          "id": "34b76644658d7da52b237126e280d84e"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Logos/studypilot-mark.svg": {
+        "store": "blob",
+        "id": "34b76644658d7da52b237126e280d84e",
+        "bytes": 318,
+        "type": "image/svg+xml"
+      }
+    },
+    "blobBytesUsed": 318
+  }
+}

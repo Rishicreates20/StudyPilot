@@ -27,7 +27,7 @@ export interface CountUpProps {
   className?: string;
 }
 
-export type IconName = "book-open" | "map" | "layers" | "library" | "chevron-right" | "chevron-left" | "chevron-down" | "x" | "check" | "plus" | "upload" | "search" | "flame" | "clock" | "sun" | "moon" | "lightbulb" | "file-text" | "link" | "target" | "graduation-cap" | "rotate-ccw" | "copy" | "chart-column" | "pause" | "play" | "circle-alert" | "info" | "cloud-off" | "cloud" | "refresh-cw" | "notebook-pen" | "house" | "calendar-days" | "trophy" | "timer" | "filter" | "arrow-right" | "monitor" | "save" | "user" | "mail" | "lock" | "eye" | "eye-off" | "heart" | "log-out" | "bell" | "settings" | "pencil" | "shield-check" | "languages" | "camera" | "circle-check" | "globe" | "share" | "smartphone" | "download" | "square-plus" | "party-popper" | "bell-ring" | "sparkles" | "menu" | "arrow-up-right";
+export type IconName = "book-open" | "map" | "layers" | "library" | "chevron-right" | "chevron-left" | "chevron-down" | "x" | "check" | "plus" | "upload" | "search" | "flame" | "clock" | "sun" | "moon" | "lightbulb" | "file-text" | "link" | "target" | "graduation-cap" | "rotate-ccw" | "copy" | "chart-column" | "pause" | "play" | "circle-alert" | "info" | "cloud-off" | "cloud" | "refresh-cw" | "notebook-pen" | "house" | "calendar-days" | "trophy" | "timer" | "filter" | "arrow-right" | "monitor" | "save" | "user" | "mail" | "lock" | "eye" | "eye-off" | "heart" | "log-out" | "bell" | "settings" | "pencil" | "shield-check" | "languages" | "camera" | "circle-check" | "globe" | "share" | "smartphone" | "download" | "square-plus" | "party-popper" | "bell-ring" | "sparkles" | "menu" | "arrow-up-right" | "maximize-2" | "minimize-2" | "bookmark" | "message-square" | "panel-left" | "panel-right" | "a-large-small" | "send" | "reply" | "thumbs-up" | "list" | "highlighter" | "ellipsis" | "book-marked" | "list-checks";
 export interface IconProps {
   name: IconName;
   /** px. @default 16 */
@@ -678,4 +678,80 @@ export declare const WebSteps: React.FC<WebStepsProps>;
 export declare const CtaBand: React.FC<CtaBandProps>;
 export declare const WebFooter: React.FC<WebFooterProps>;
 export declare const WebAuthLayout: React.FC<WebAuthLayoutProps>;
+/** Desktop app only (≥1024px). */
+export interface DesktopShellProps {
+  sidebar: React.ReactNode;
+  /** Right rail; hidden under 1280px. May be a function of { focus, setFocus }. */
+  rail?: React.ReactNode | ((ctx: { focus: boolean; setFocus(v: boolean): void }) => React.ReactNode);
+  railLabel?: string;
+  /** Hide sidebar and rail. */
+  focus?: boolean;
+  defaultFocus?: boolean;
+  onFocusChange?: (focus: boolean) => void;
+  /** @default 100dvh */
+  height?: number | string;
+  children?: React.ReactNode | ((ctx: { focus: boolean; setFocus(v: boolean): void }) => React.ReactNode);
+  className?: string;
+}
+export interface SideNavItem { id: string; label: string; icon: IconName; href?: string; count?: number; }
+export interface SideNavProps {
+  /** @default Today · Roadmap · Review · Library · Notifications */
+  items?: SideNavItem[];
+  active?: string;
+  onNavigate?: (id: string) => void;
+  outline?: React.ReactNode;
+  outlineTitle?: string;
+  /** Above the user card, e.g. a ProgressBar. */
+  footer?: React.ReactNode;
+  user?: { name: string; avatar?: IllustrationName; meta?: string; href?: string };
+  homeHref?: string;
+  className?: string;
+}
+export interface LessonOutlineProps {
+  items: { id: string; label: string; status?: "done" | "active" | "upcoming"; href?: string }[];
+  active?: string;
+  onSelect?: (id: string) => void;
+  className?: string;
+}
+export interface ReaderToolbarProps {
+  crumbs?: string[];
+  onToggleSidebar?: () => void;
+  depth?: string;
+  onDepthChange?: (depth: string) => void;
+  /** FocusPill "mm:ss". */
+  time?: string;
+  paused?: boolean;
+  fontSize?: "sm" | "md" | "lg";
+  onFontSize?: (size: "sm" | "md" | "lg") => void;
+  bookmarked?: boolean;
+  onBookmark?: () => void;
+  focus?: boolean;
+  onFocus?: () => void;
+  className?: string;
+}
+export interface KeyTermsProps { terms: [string, React.ReactNode][]; title?: string; className?: string; }
+export interface CommentItem { name: string; avatar?: IllustrationName; time?: string; quote?: React.ReactNode; text: React.ReactNode; mentor?: boolean; likes?: number; }
+export interface CommentThreadProps {
+  comments?: CommentItem[];
+  /** @default "Comments" — use "My notes" for private notes. */
+  title?: string;
+  hideTitle?: boolean;
+  placeholder?: string;
+  hint?: React.ReactNode;
+  onSubmit?: (text: string) => void;
+  className?: string;
+}
+export interface SuggestionListProps {
+  items: { illustration?: IllustrationName; kind: string; title: React.ReactNode; reason?: React.ReactNode; href?: string; onClick?: () => void }[];
+  title?: string;
+  hideTitle?: boolean;
+  className?: string;
+}
+export declare const DesktopShell: React.FC<DesktopShellProps>;
+export declare const SideNav: React.FC<SideNavProps>;
+export declare const LessonOutline: React.FC<LessonOutlineProps>;
+export declare const ReaderToolbar: React.FC<ReaderToolbarProps>;
+export declare const KeyTerms: React.FC<KeyTermsProps>;
+export declare const CommentThread: React.FC<CommentThreadProps>;
+export declare const SuggestionList: React.FC<SuggestionListProps>;
 export declare const LogoMark: React.FC<{ size?: number }>;

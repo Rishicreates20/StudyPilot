@@ -5,7 +5,8 @@ import {
   FileText, Filter, Flame, Globe, GraduationCap, Heart, House, Info, Languages, Layers, Library, Lightbulb, Link,
   Lock, LogOut, Mail, Map, Menu, Monitor, Moon, NotebookPen, PartyPopper, Pause, Pencil, Play, Plus, RefreshCw,
   RotateCcw, Save, Search, Settings, Share, ShieldCheck, Smartphone, Sparkles, SquarePlus, Sun, Target, Timer,
-  Trophy, Upload, User, X,
+  Trophy, Upload, User, X, Maximize2, Minimize2, Bookmark, MessageSquare, PanelLeft, PanelRight, ALargeSmall, Send,
+  Reply, ThumbsUp, List, Highlighter, Ellipsis, BookMarked, ListChecks,
 } from "lucide-react";
 import type { IconName, IconProps } from "../types";
 import { cx } from "../utils";
@@ -24,6 +25,10 @@ export const ICONS: Record<IconName, LucideIcon> = {
   languages: Languages, camera: Camera, "circle-check": CircleCheck, globe: Globe, share: Share,
   smartphone: Smartphone, download: Download, "square-plus": SquarePlus, "party-popper": PartyPopper,
   "bell-ring": BellRing, sparkles: Sparkles, menu: Menu, "arrow-up-right": ArrowUpRight,
+  "maximize-2": Maximize2, "minimize-2": Minimize2, bookmark: Bookmark, "message-square": MessageSquare,
+  "panel-left": PanelLeft, "panel-right": PanelRight, "a-large-small": ALargeSmall, send: Send, reply: Reply,
+  "thumbs-up": ThumbsUp, list: List, highlighter: Highlighter, ellipsis: Ellipsis, "book-marked": BookMarked,
+  "list-checks": ListChecks,
 };
 
 /** Lucide line icon at a 1.75px stroke in currentColor. Decorative unless `label` is given. */
