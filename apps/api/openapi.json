@@ -6922,6 +6922,68 @@
         }
       }
     },
+    "/api/v1/early-access": {
+      "post": {
+        "tags": [
+          "early-access"
+        ],
+        "summary": "Join the early-access list (public, no sign-in)",
+        "description": "Adds the address to the early-access list, or corrects its details if it's already there. Sends a\nconfirmation email when email is configured. Limited per client IP.",
+        "operationId": "join_early_access_api_v1_early_access_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EarlyAccessCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarlyAccessOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "tags": [
@@ -7683,6 +7745,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           },
@@ -8509,6 +8572,180 @@
           "new_count"
         ],
         "title": "DueQueueOut"
+      },
+      "EarlyAccessCreate": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "college": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "College"
+          },
+          "grad_year": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 1950.0,
+            "title": "Grad Year",
+            "description": "Year of graduation, past or expected"
+          },
+          "main_goal": {
+            "type": "string",
+            "enum": [
+              "placements",
+              "semester_exams",
+              "new_skill",
+              "other"
+            ],
+            "title": "Main Goal"
+          },
+          "target_month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Month",
+            "description": "First placement drive or exam, any day of the month"
+          },
+          "open_to_call": {
+            "type": "boolean",
+            "title": "Open To Call",
+            "default": false
+          },
+          "is_adult": {
+            "type": "boolean",
+            "title": "Is Adult",
+            "description": "Must be true: StudyPilot is for people aged 18 or over"
+          },
+          "consent_contact": {
+            "type": "boolean",
+            "title": "Consent Contact",
+            "description": "Must be true: agreement to be emailed about early access"
+          },
+          "consent_text": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Consent Text",
+            "description": "The exact consent wording shown"
+          },
+          "utm_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utm Source"
+          },
+          "utm_medium": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utm Medium"
+          },
+          "utm_campaign": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utm Campaign"
+          },
+          "utm_content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utm Content"
+          },
+          "referred_by_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referred By Code"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website",
+            "description": "Leave empty. Spam trap."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "name",
+          "college",
+          "grad_year",
+          "main_goal",
+          "is_adult",
+          "consent_contact",
+          "consent_text"
+        ],
+        "title": "EarlyAccessCreate",
+        "description": "The pre-launch interest form. Public: no sign-in needed."
+      },
+      "EarlyAccessOut": {
+        "properties": {
+          "referral_code": {
+            "type": "string",
+            "title": "Referral Code",
+            "description": "Share /early-access?ref=CODE to bring a study partner"
+          },
+          "confirmation_email_sent": {
+            "type": "boolean",
+            "title": "Confirmation Email Sent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "referral_code",
+          "confirmation_email_sent"
+        ],
+        "title": "EarlyAccessOut"
       },
       "ErrorBody": {
         "properties": {

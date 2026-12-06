@@ -1389,6 +1389,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/early-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join the early-access list (public, no sign-in)
+         * @description Adds the address to the early-access list, or corrects its details if it's already there. Sends a
+         *     confirmation email when email is configured. Limited per client IP.
+         */
+        post: operations["join_early_access_api_v1_early_access_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -1682,7 +1703,10 @@ export interface components {
         };
         /** Body_upload_file_api_v1_documents_file_post */
         Body_upload_file_api_v1_documents_file_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
             /**
              * Kind
@@ -1912,6 +1936,78 @@ export interface components {
             due_count: number;
             /** New Count */
             new_count: number;
+        };
+        /**
+         * EarlyAccessCreate
+         * @description The pre-launch interest form. Public: no sign-in needed.
+         */
+        EarlyAccessCreate: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** College */
+            college: string;
+            /**
+             * Grad Year
+             * @description Year of graduation, past or expected
+             */
+            grad_year: number;
+            /**
+             * Main Goal
+             * @enum {string}
+             */
+            main_goal: "placements" | "semester_exams" | "new_skill" | "other";
+            /**
+             * Target Month
+             * @description First placement drive or exam, any day of the month
+             */
+            target_month?: string | null;
+            /**
+             * Open To Call
+             * @default false
+             */
+            open_to_call?: boolean;
+            /**
+             * Is Adult
+             * @description Must be true: StudyPilot is for people aged 18 or over
+             */
+            is_adult: boolean;
+            /**
+             * Consent Contact
+             * @description Must be true: agreement to be emailed about early access
+             */
+            consent_contact: boolean;
+            /**
+             * Consent Text
+             * @description The exact consent wording shown
+             */
+            consent_text: string;
+            /** Utm Source */
+            utm_source?: string | null;
+            /** Utm Medium */
+            utm_medium?: string | null;
+            /** Utm Campaign */
+            utm_campaign?: string | null;
+            /** Utm Content */
+            utm_content?: string | null;
+            /** Referred By Code */
+            referred_by_code?: string | null;
+            /**
+             * Website
+             * @description Leave empty. Spam trap.
+             */
+            website?: string | null;
+        };
+        /** EarlyAccessOut */
+        EarlyAccessOut: {
+            /**
+             * Referral Code
+             * @description Share /early-access?ref=CODE to bring a study partner
+             */
+            referral_code: string;
+            /** Confirmation Email Sent */
+            confirmation_email_sent: boolean;
         };
         /** ErrorBody */
         ErrorBody: {
@@ -8316,6 +8412,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShareCardOut"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    join_early_access_api_v1_early_access_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EarlyAccessCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EarlyAccessOut"];
                 };
             };
             /** @description Missing or invalid session */

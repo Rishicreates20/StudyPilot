@@ -9,3 +9,9 @@ export const env = {
 export const isDemo = process.env.NEXT_PUBLIC_DEMO_MODE === "1";
 
 export const isAuthConfigured = isDemo || Boolean(env.supabaseUrl && env.supabaseAnonKey);
+
+/**
+ * Pre-launch build: the website asks visitors to join early access instead of creating an account, and the
+ * no-account preview is hidden. Pair it with INVITE_ONLY=1 on the API so only invited testers can use the app.
+ */
+export const isPrelaunch = !isDemo && process.env.NEXT_PUBLIC_PRELAUNCH === "1";
