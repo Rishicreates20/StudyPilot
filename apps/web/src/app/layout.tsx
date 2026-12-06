@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import Script from "next/script";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { THEME_BOOT_SCRIPT } from "@/design-system/theme-boot";
@@ -30,6 +31,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="sp-grid">
         <Providers>{children}</Providers>
+        {/* Vercel Web Analytics: the script Vercel serves on its own deployments, without the npm package. */}
+        <Script id="vercel-analytics-queue" strategy="afterInteractive">
+          {"window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };"}
+        </Script>
+        <Script src="/_vercel/insights/script.js" strategy="afterInteractive" />
       </body>
     </html>
   );
