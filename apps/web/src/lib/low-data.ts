@@ -62,9 +62,9 @@ export function rememberLowData(setting: boolean) {
 }
 
 /** Whether low-data mode is on: the learner's setting, or the browser asking to save data. */
-export function useLowData(): { on: boolean; setting: boolean; fromBrowser: boolean } {
+export function useLowData(): { on: boolean; setting: boolean; fromBrowser: boolean; ready: boolean } {
   const me = useMe({ staleTime: 5 * 60_000 });
   const fromBrowser = useSyncExternalStore(subscribe, browserWantsLowData, () => false);
   const setting = !!me.data?.preferences?.low_bandwidth;
-  return { on: setting || fromBrowser, setting, fromBrowser };
+  return { on: setting || fromBrowser, setting, fromBrowser, ready: !!me.data };
 }
