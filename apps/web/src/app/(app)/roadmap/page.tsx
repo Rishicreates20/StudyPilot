@@ -13,8 +13,9 @@ import { AppSheet } from "@/components/shell/sheet";
 import { ErrorNotice, ScreenSkeleton } from "@/components/shell/states";
 import { ExportButton } from "@/features/export-button";
 import { ShareSheet } from "@/features/share-sheet";
+import { ShareToGroupSheet } from "@/features/study/share-to-group-sheet";
 import { errorMessage } from "@/lib/api/errors";
-import { useCurrentRoadmap, useGoalProgress, useGoals, useJob, useRoadmapVersions } from "@/lib/api/queries";
+import { qk, useCoverage, useCurrentRoadmap, useGoalProgress, useGoals, useJob, useRoadmapVersions } from "@/lib/api/queries";
 import type { Goal, Roadmap as RoadmapT, Topic } from "@/lib/api/types";
 import { minutesLabel, plural } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
@@ -124,6 +125,15 @@ function GoalRoadmap({ goal }: { goal: Goal }) {
     onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
   });
 
+  const fromModule = useMutation({
+    mutationFn: (moduleId: string) => mutations.playlistFromModule(moduleId),
+    onSuccess: (p) => {
+      qc.invalidateQueries({ queryKey: qk.playlists });
+      toast({ message: `Playlist “${p.title}” made`, actionLabel: "Open", onAction: () => router.push(`/playlists/${p.id}`) });
+    },
+    onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
+  });
+
   const generating = !!jobId && !(job.data && ["failed", "dead", "cancelled"].includes(job.data.status));
   const jobFailed = job.data && ["failed", "dead", "cancelled"].includes(job.data.status);
 
@@ -203,6 +213,8 @@ function GoalRoadmap({ goal }: { goal: Goal }) {
         )}
       </Panel>
 
+      {!isDraft ? <StudyTools goal={goal} /> : null}
+
       {isDraft ? (
         <NoticeBanner tone="info" title={`Version ${rm.version} · not started`}>
           Look through the plan below. Start it when it looks right, or regenerate it with your own instructions.
@@ -246,7 +258,7 @@ function GoalRoadmap({ goal }: { goal: Goal }) {
           }))}
         />
       ) : (
-        <TopicList rm={rm} onOpen={(t) => router.push(`/learn/${t.id}`)} />
+        <TopicList rm={rm} onOpen={(t) => router.push(`/learn/${t.id}`)} onPlaylist={isDraft ? undefined : (moduleId) => fromModule.mutate(moduleId)} />
       )}
 
       {progress.data && progress.data.weakest_topics.length ? (
@@ -273,15 +285,45 @@ function GoalRoadmap({ goal }: { goal: Goal }) {
   );
 }
 
-function TopicList({ rm, onOpen }: { rm: RoadmapT; onOpen: (t: Topic) => void }) {
+/** Syllabus coverage, study groups and playlists for this goal. */
+function StudyTools({ goal }: { goal: Goal }) {
+  const router = useRouter();
+  const cov = useCoverage(goal.id);
+  const [shareOpen, setShareOpen] = useState(false);
+  const c = cov.data;
+  return (
+    <section className="app-stack app-stack--sm" aria-label="Study tools">
+      <TopicRow
+        title={c ? c.syllabus.title : "Match to a syllabus"}
+        meta={c ? `${c.units_matched} of ${plural(c.units_total, "unit")} covered${c.weak_units ? ` · ${c.weak_units} weak` : ""}` : "See which exam or course units your roadmap covers"}
+        icon="graduation-cap"
+        tone="sun"
+        action={<IconButton icon="chevron-right" label="Open syllabus" onClick={() => router.push(`/syllabus?goal=${goal.id}`)} />}
+      />
+      <TopicRow
+        title="Share with a study group"
+        meta="Classmates or a mentor see this roadmap read-only"
+        icon="users"
+        tone="sage"
+        action={<IconButton icon="chevron-right" label="Share with a study group" onClick={() => setShareOpen(true)} />}
+      />
+      <ShareToGroupSheet open={shareOpen} onClose={() => setShareOpen(false)} target={{ kind: "roadmap", goalId: goal.id, title: goal.title }} />
+    </section>
+  );
+}
+
+function TopicList({ rm, onOpen, onPlaylist }: { rm: RoadmapT; onOpen: (t: Topic) => void; onPlaylist?: (moduleId: string) => void }) {
   let day = 0;
   return (
     <div className="app-stack">
       {rm.modules.map((m, mi) => (
         <section key={m.id} className="app-stack app-stack--sm" aria-label={m.title}>
-          <h3 className="app-p" style={{ fontWeight: 700 }}>
-            {m.title} <span className="app-caption app-muted">Module {mi + 1}</span>
-          </h3>
+          <div className="app-row app-row--between">
+            <h3 className="app-p" style={{ fontWeight: 700 }}>
+              {m.title} <span className="app-caption app-muted">Module {mi + 1}</span>
+            </h3>
+            {onPlaylist ? <Button size="sm" variant="ghost" icon="list-video" onClick={() => onPlaylist(m.id)}>Playlist</Button> : null}
+          </div>
           {m.topics.map((t) => {
             day++;
             return (

@@ -645,6 +645,14 @@ on("DELETE", "/notifications", () => {
   return null;
 });
 
+// Playlists, syllabus mapping and study groups need the real API; the demo shows their empty states.
+on("GET", "/playlists", () => []);
+on("GET", "/groups", () => []);
+on("GET", "/syllabi", () => []);
+on("GET", "/goals/{id}/syllabus", () => {
+  throw new HttpError(404, "SYLLABUS_NOT_SET", "This goal has no syllabus yet.");
+});
+
 const json = (status: number, body: unknown) =>
   new Response(body === null ? null : JSON.stringify(body), { status: body === null ? 204 : status, headers: { "content-type": "application/json" } });
 

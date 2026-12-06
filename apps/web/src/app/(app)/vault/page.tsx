@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Button, Chip, EmptyState, IconButton, Input, MasteryBadge, NoticeBanner, SourceCard, Switch, TopBar,
+  Button, Chip, EmptyState, IconButton, Input, MasteryBadge, NoticeBanner, SourceCard, Switch, TopBar, TopicRow,
 } from "@/components/ds";
 import { useToast } from "@/components/providers/toast";
 import { Frame, Nav } from "@/components/shell/frame";
@@ -81,6 +81,13 @@ export default function VaultPage() {
         </div>
       </div>
       <main className="app-main app-main--tight" style={{ paddingTop: 0 }}>
+        <TopicRow
+          title="Playlists"
+          meta="Lectures, reading, practice and revision in your order"
+          icon="list-video"
+          tone="lilac"
+          action={<IconButton icon="chevron-right" label="Open playlists" onClick={() => router.push("/playlists")} />}
+        />
         {docs.error ? <ErrorNotice error={docs.error} title="Couldn't load your library" onRetry={() => docs.refetch()} /> : null}
         {loading ? (
           <SourceSkeletons count={3} type={filter === "quizzes" ? "quiz" : filter === "assignments" ? "assignment" : filter === "sources" ? "link" : "note"} />

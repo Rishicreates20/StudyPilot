@@ -32,7 +32,8 @@ export interface CountUpProps {
 
 export type IconName = "book-open" | "map" | "layers" | "library" | "chevron-right" | "chevron-left" | "chevron-down" | "x" | "check" | "plus" | "upload" | "search" | "flame" | "clock" | "sun" | "moon" | "lightbulb" | "file-text" | "link" | "target" | "graduation-cap" | "rotate-ccw" | "copy" | "chart-column" | "pause" | "play" | "circle-alert" | "info" | "cloud-off" | "cloud" | "refresh-cw" | "notebook-pen" | "house" | "calendar-days" | "trophy" | "timer" | "filter" | "arrow-right" | "monitor" | "save" | "user" | "mail" | "lock" | "eye" | "eye-off" | "heart" | "log-out" | "bell" | "settings" | "pencil" | "shield-check" | "languages" | "camera" | "circle-check" | "globe" | "share" | "smartphone" | "download" | "square-plus" | "party-popper" | "bell-ring" | "sparkles" | "menu" | "arrow-up-right"
   | "maximize-2" | "minimize-2" | "bookmark" | "message-square" | "panel-left" | "panel-right" | "a-large-small" | "send"
-  | "reply" | "thumbs-up" | "list" | "highlighter" | "ellipsis" | "book-marked" | "list-checks";
+  | "reply" | "thumbs-up" | "list" | "highlighter" | "ellipsis" | "book-marked" | "list-checks"
+  | "users" | "user-plus" | "arrow-up" | "arrow-down" | "trash-2" | "wifi-off" | "list-video";
 export interface IconProps {
   name: IconName;
   /** px. @default 16 */

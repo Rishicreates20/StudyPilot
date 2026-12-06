@@ -86,7 +86,7 @@ def parse_outline(text: str) -> list[ParsedUnit]:
 
 
 def _stem(tok: str) -> str:
-    for suf, keep in (("ies", "y"), ("sses", "ss"), ("es", ""), ("s", "")):
+    for suf, keep in (("ical", "ic"), ("ies", "y"), ("sses", "ss"), ("es", ""), ("s", "")):
         if tok.endswith(suf) and len(tok) - len(suf) >= 4 and not tok.endswith("ss"):
             return tok[: -len(suf)] + keep
     return tok
@@ -117,15 +117,16 @@ def score(unit_title: str, unit_keywords: list[str], topic_title: str, topic_obj
         hit_t = _covered(u, t)
         hit_o = _covered([w for w in u if not any(_same(w, x) for x in t)], o)
         best = (hit_t + 0.6 * hit_o) / len(u)
-    hits = 0
+    # A sub-topic named in the topic title is strong evidence; one only in the objective is weak on its own.
+    hits = 0.0
     for kw in unit_keywords:
         k = tokens(kw)
         if k and _covered(k, t) == len(k):
             hits += 2
         elif k and _covered(k, t + o) == len(k):
-            hits += 1
+            hits += 0.5
     if hits:
-        best = max(best, min(0.9, 0.45 + 0.15 * hits))
+        best = max(best, min(0.9, 0.4 + 0.15 * hits))
     return round(min(best, 1.0), 4)
 
 

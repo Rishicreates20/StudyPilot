@@ -6,6 +6,7 @@ import { NoticeBanner } from "@/components/ds";
 import { useAuth } from "@/components/providers/auth";
 import { isAuthConfigured } from "@/lib/env";
 import { Frame } from "./frame";
+import { LowDataSync } from "./low-data-sync";
 import { ProfileSync } from "./profile-sync";
 import { ScreenSkeleton } from "./states";
 import { welcomeSeen } from "@/features/auth/welcome";
@@ -46,6 +47,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   return (
     <>
       <ProfileSync />
+      <LowDataSync />
       {children}
     </>
   );

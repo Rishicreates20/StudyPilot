@@ -224,19 +224,47 @@ begin
   end loop;
 end $$;
 
--- GATE section keywords help automatic matching against roadmap topic titles.
+-- Sub-topic keywords help automatic matching against roadmap topic titles.
 update public.syllabus_units u set keywords = k.words
 from public.syllabi s,
   (values
-    ('Engineering Mathematics', array['discrete mathematics', 'linear algebra', 'calculus', 'probability', 'graph theory', 'combinatorics']),
-    ('Digital Logic', array['boolean algebra', 'combinational circuits', 'sequential circuits', 'number representation']),
-    ('Computer Organization and Architecture', array['pipelining', 'cache', 'memory hierarchy', 'instruction set', 'addressing modes']),
-    ('Programming and Data Structures', array['arrays', 'stacks', 'queues', 'linked lists', 'trees', 'binary search trees', 'heaps', 'graphs', 'recursion']),
-    ('Algorithms', array['searching', 'sorting', 'hashing', 'asymptotic complexity', 'greedy', 'dynamic programming', 'divide and conquer', 'shortest paths', 'spanning trees']),
-    ('Theory of Computation', array['regular expressions', 'finite automata', 'context-free grammars', 'pushdown automata', 'turing machines', 'undecidability']),
-    ('Compiler Design', array['lexical analysis', 'parsing', 'syntax-directed translation', 'intermediate code', 'code optimisation']),
-    ('Operating System', array['processes', 'threads', 'scheduling', 'synchronization', 'deadlock', 'memory management', 'virtual memory', 'file systems']),
-    ('Databases', array['er model', 'relational algebra', 'sql', 'normalization', 'transactions', 'indexing', 'b+ trees']),
-    ('Computer Networks', array['osi', 'tcp/ip', 'routing', 'ip addressing', 'tcp', 'udp', 'dns', 'http', 'flow control'])
-  ) as k(title, words)
-where u.syllabus_id = s.id and s.code = 'gate-cs' and u.title = k.title and u.keywords = '{}';
+    ('cbse-12-physics', 'Electric Charges and Fields', array['coulomb''s law', 'electric field', 'electric dipole', 'gauss''s law', 'electric flux']),
+    ('cbse-12-physics', 'Electrostatic Potential and Capacitance', array['electric potential', 'equipotential surfaces', 'capacitor', 'capacitance', 'dielectric']),
+    ('cbse-12-physics', 'Current Electricity', array['ohm''s law', 'resistivity', 'drift velocity', 'kirchhoff''s rules', 'wheatstone bridge', 'emf', 'internal resistance']),
+    ('cbse-12-physics', 'Moving Charges and Magnetism', array['biot-savart law', 'ampere''s circuital law', 'lorentz force', 'solenoid', 'galvanometer']),
+    ('cbse-12-physics', 'Magnetism and Matter', array['bar magnet', 'magnetic dipole', 'earth''s magnetism', 'diamagnetism', 'paramagnetism', 'ferromagnetism']),
+    ('cbse-12-physics', 'Electromagnetic Induction', array['faraday''s law', 'lenz''s law', 'eddy currents', 'self induction', 'mutual induction', 'inductance']),
+    ('cbse-12-physics', 'Alternating Current', array['ac circuits', 'lcr circuit', 'resonance', 'reactance', 'impedance', 'transformer', 'power factor']),
+    ('cbse-12-physics', 'Electromagnetic Waves', array['displacement current', 'electromagnetic spectrum']),
+    ('cbse-12-physics', 'Ray Optics and Optical Instruments', array['reflection', 'refraction', 'mirrors', 'lenses', 'total internal reflection', 'prism', 'microscope', 'telescope']),
+    ('cbse-12-physics', 'Wave Optics', array['huygens principle', 'interference', 'young''s double slit', 'diffraction', 'polarisation']),
+    ('cbse-12-physics', 'Dual Nature of Radiation and Matter', array['photoelectric effect', 'de broglie wavelength', 'photon', 'work function']),
+    ('cbse-12-physics', 'Atoms', array['rutherford model', 'bohr model', 'hydrogen spectrum', 'alpha particle scattering']),
+    ('cbse-12-physics', 'Nuclei', array['binding energy', 'mass defect', 'radioactivity', 'nuclear fission', 'nuclear fusion']),
+    ('cbse-12-physics', 'Semiconductor Electronics', array['semiconductors', 'p-n junction', 'diode', 'rectifier', 'doping']),
+    ('cbse-10-maths', 'Real Numbers', array['fundamental theorem of arithmetic', 'hcf', 'lcm', 'irrational numbers']),
+    ('cbse-10-maths', 'Polynomials', array['zeroes of a polynomial', 'quadratic polynomial']),
+    ('cbse-10-maths', 'Pair of Linear Equations in Two Variables', array['linear equations', 'substitution method', 'elimination method', 'simultaneous equations']),
+    ('cbse-10-maths', 'Quadratic Equations', array['factorisation', 'quadratic formula', 'discriminant', 'nature of roots']),
+    ('cbse-10-maths', 'Arithmetic Progressions', array['nth term', 'sum of n terms']),
+    ('cbse-10-maths', 'Triangles', array['similar triangles', 'similarity', 'basic proportionality theorem']),
+    ('cbse-10-maths', 'Coordinate Geometry', array['distance formula', 'section formula']),
+    ('cbse-10-maths', 'Introduction to Trigonometry', array['trigonometric ratios', 'trigonometric identities']),
+    ('cbse-10-maths', 'Some Applications of Trigonometry', array['heights and distances', 'angle of elevation', 'angle of depression']),
+    ('cbse-10-maths', 'Circles', array['tangent to a circle']),
+    ('cbse-10-maths', 'Areas Related to Circles', array['sector of a circle', 'segment of a circle', 'arc length']),
+    ('cbse-10-maths', 'Surface Areas and Volumes', array['cylinder', 'cone', 'sphere', 'hemisphere', 'combination of solids']),
+    ('cbse-10-maths', 'Statistics', array['mean of grouped data', 'median', 'mode of grouped data']),
+    ('cbse-10-maths', 'Probability', array['classical probability', 'random experiment']),
+    ('gate-cs', 'Engineering Mathematics', array['discrete mathematics', 'linear algebra', 'calculus', 'probability', 'graph theory', 'combinatorics']),
+    ('gate-cs', 'Digital Logic', array['boolean algebra', 'combinational circuits', 'sequential circuits', 'number representation']),
+    ('gate-cs', 'Computer Organization and Architecture', array['pipelining', 'cache', 'memory hierarchy', 'instruction set', 'addressing modes']),
+    ('gate-cs', 'Programming and Data Structures', array['arrays', 'stacks', 'queues', 'linked lists', 'trees', 'binary search trees', 'heaps', 'graphs', 'recursion']),
+    ('gate-cs', 'Algorithms', array['searching', 'sorting', 'hashing', 'asymptotic complexity', 'greedy', 'dynamic programming', 'divide and conquer', 'shortest paths', 'spanning trees']),
+    ('gate-cs', 'Theory of Computation', array['regular expressions', 'finite automata', 'context-free grammars', 'pushdown automata', 'turing machines', 'undecidability']),
+    ('gate-cs', 'Compiler Design', array['lexical analysis', 'parsing', 'syntax-directed translation', 'intermediate code', 'code optimisation']),
+    ('gate-cs', 'Operating System', array['processes', 'threads', 'scheduling', 'synchronization', 'deadlock', 'memory management', 'virtual memory', 'file systems']),
+    ('gate-cs', 'Databases', array['er model', 'relational algebra', 'sql', 'normalization', 'transactions', 'indexing', 'b+ trees']),
+    ('gate-cs', 'Computer Networks', array['osi', 'tcp/ip', 'routing', 'ip addressing', 'tcp', 'udp', 'dns', 'http', 'flow control'])
+  ) as k(code, title, words)
+where u.syllabus_id = s.id and s.code = k.code and u.title = k.title and u.keywords = '{}';
