@@ -27,6 +27,7 @@ class Goal(Base):
     include_practice: Mapped[bool] = mapped_column(Boolean, default=True)
     status: Mapped[str] = mapped_column(Text, default="active")
     active_roadmap_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    syllabus_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
 

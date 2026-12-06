@@ -24,6 +24,16 @@ from app.models.resources import (
     UserResourceSave,
     VideoProgress,
 )
+from app.models.study import (
+    Playlist,
+    PlaylistItem,
+    StudyGroup,
+    StudyGroupMember,
+    StudyGroupShare,
+    Syllabus,
+    SyllabusTopicOverride,
+    SyllabusUnit,
+)
 
 __all__ = [
     "AIGeneration", "AnswerResponse", "Assessment", "AuditLog", "Base", "Document", "DocumentChunk", "Export",
@@ -32,4 +42,6 @@ __all__ = [
     "Roadmap", "RoadmapModule", "RoadmapTopic", "StudySession", "TopicMastery",
     "LearningResource", "ResourceFeedback", "ResourceNote", "ResourceRecommendationEvent", "ResourceTopicMap",
     "SourceRegistry", "UserResourceSave", "VideoProgress", "ReminderDelivery", "ShareLink",
+    "Playlist", "PlaylistItem", "StudyGroup", "StudyGroupMember", "StudyGroupShare", "Syllabus",
+    "SyllabusTopicOverride", "SyllabusUnit",
 ]
