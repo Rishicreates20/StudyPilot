@@ -141,6 +141,15 @@ class Settings(BaseSettings):
     reminder_window_hours: int = 4  # a missed cron run still sends up to this long after the learner's time
     reminder_batch_limit: int = 300  # learners considered per run; stays under serverless time limits
 
+    # --- pre-launch: early-access form and invite gating ---
+    # INVITE_ONLY=1: only addresses in early_access_signups with invited_at set, or listed in FOUNDER_EMAILS, can
+    # use the app; everyone else (anonymous preview accounts included) gets 403 INVITE_REQUIRED. Off by default.
+    invite_only: bool = False
+    founder_emails: str = ""  # comma-separated; always allowed in while INVITE_ONLY is on
+    early_access_rate_limit_per_minute: int = 5  # form submissions per client IP
+    # Signs the confirm and delete links in early-access emails. Falls back to CRON_SECRET. Unset = no emails.
+    early_access_token_secret: SecretStr = SecretStr("")
+
     # --- flashcards ---
     flashcard_scheduler: Literal["fsrs", "sm2"] = "fsrs"
     fsrs_desired_retention: float = 0.9
@@ -178,6 +187,10 @@ class Settings(BaseSettings):
         if self.db_ssl != "auto":
             return self.db_ssl == "require"
         return self.db_host.endswith((".supabase.co", ".supabase.com"))
+
+    @property
+    def founder_email_set(self) -> frozenset[str]:
+        return frozenset(e.strip().lower() for e in self.founder_emails.split(",") if e.strip())
 
     @property
     def embedding_provider_name(self) -> str:

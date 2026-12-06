@@ -4,13 +4,39 @@
 import { Button, WebFooter, WebNav } from "@/components/ds";
 import type { WebLink } from "@/components/ds";
 import { useAuth } from "@/components/providers/auth";
+import { isPrelaunch } from "@/lib/env";
 
 export const AUTHOR_HREF = "https://rishicreates20.github.io/portfolio";
 
+/** Where a signed-out visitor is sent to start: the early-access form before launch, sign-up after. */
+export const START = isPrelaunch
+  ? { href: "/early-access", label: "Join early access" }
+  : { href: "/login?mode=signup", label: "Get started" };
+
 const FOOTER_COLUMNS = [
-  { title: "Product", links: [{ label: "Features", href: "/#features" }, { label: "How it works", href: "/#how" }, { label: "Open the app", href: "/today" }] },
-  { title: "Account", links: [{ label: "Sign in", href: "/login" }, { label: "Create account", href: "/login?mode=signup" }] },
-  { title: "Project", links: [{ label: "GitHub", href: "https://github.com/Rishicreates20/StudyPilot" }] },
+  {
+    title: "Product",
+    links: [
+      { label: "Features", href: "/#features" },
+      { label: "How it works", href: "/#how" },
+      isPrelaunch ? { label: "Early access", href: "/early-access" } : { label: "Open the app", href: "/today" },
+    ],
+  },
+  {
+    title: "Account",
+    links: [
+      { label: "Sign in", href: "/login" },
+      isPrelaunch ? { label: "Join early access", href: "/early-access" } : { label: "Create account", href: "/login?mode=signup" },
+    ],
+  },
+  {
+    title: "Project",
+    links: [
+      { label: "GitHub", href: "https://github.com/Rishicreates20/StudyPilot" },
+      { label: "Privacy", href: "/privacy" },
+      { label: "Terms", href: "/terms" },
+    ],
+  },
 ];
 
 export function SiteNav({ links = [] }: { links?: WebLink[] }) {
@@ -29,7 +55,7 @@ export function SiteNav({ links = [] }: { links?: WebLink[] }) {
         ) : (
           <>
             <Button key="s" variant="ghost" size="sm" href="/login">Sign in</Button>
-            <Button key="g" size="sm" href="/login?mode=signup">Get started</Button>
+            <Button key="g" size="sm" href={START.href}>{START.label}</Button>
           </>
         )
       }
@@ -41,7 +67,7 @@ export function SiteNav({ links = [] }: { links?: WebLink[] }) {
           </>
         ) : (
           <>
-            <Button fullWidth href="/login?mode=signup">Get started</Button>
+            <Button fullWidth href={START.href}>{START.label}</Button>
             <Button variant="secondary" fullWidth href="/login">Sign in</Button>
           </>
         )

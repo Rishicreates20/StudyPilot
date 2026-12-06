@@ -5,12 +5,13 @@
  * Only the logic and the form fields (Core components) are shared; each surface keeps its own layout.
  */
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Input, NoticeBanner, PasswordInput, SegmentedControl } from "@/components/ds";
 import { useAuth } from "@/components/providers/auth";
 import { useToast } from "@/components/providers/toast";
 import { getSupabase } from "@/lib/supabase";
-import { isAuthConfigured, isDemo } from "@/lib/env";
+import { isAuthConfigured, isDemo, isPrelaunch } from "@/lib/env";
 
 export type Mode = "signin" | "signup";
 
@@ -172,6 +173,12 @@ export function AuthFields({ form, surface }: { form: ReturnType<typeof useAuthF
       ) : null}
       {notice ? <NoticeBanner tone="success">{notice}</NoticeBanner> : null}
       {errors.form ? <NoticeBanner tone="error">{errors.form}</NoticeBanner> : null}
+      {isPrelaunch && up && !isPreview ? (
+        <NoticeBanner tone="info" title="Invite-only for now">
+          Create your account with the email address your invitation went to. Not invited yet?{" "}
+          <Link href="/early-access" className="text-primary-ink">Join early access</Link>.
+        </NoticeBanner>
+      ) : null}
       <SegmentedControl
         label="Account"
         fullWidth
@@ -216,13 +223,17 @@ export function AuthFields({ form, surface }: { form: ReturnType<typeof useAuthF
       <Button type="submit" size="lg" fullWidth iconEnd="chevron-right" loading={busy === "email"} disabled={!isAuthConfigured}>
         {busy === "email" ? (up ? "Creating account…" : "Signing in…") : up ? (isPreview ? "Save my progress" : "Create account") : "Sign in"}
       </Button>
-      {session || surface === "web" ? null : (
+      {session || surface === "web" || isPrelaunch ? null : (
         <Button variant="ghost" fullWidth onClick={form.demo} loading={busy === "demo"} disabled={!isAuthConfigured}>
           Try the demo first
         </Button>
       )}
       {up ? (
-        <p className="type-caption text-ink-muted m-0 text-center">By creating an account you agree to the Terms and Privacy Policy.</p>
+        <p className="type-caption text-ink-muted m-0 text-center">
+          By creating an account you confirm you&apos;re 18 or older and agree to the{" "}
+          <Link href="/terms" className="text-primary-ink">Terms</Link> and{" "}
+          <Link href="/privacy" className="text-primary-ink">Privacy notice</Link>.
+        </p>
       ) : null}
     </form>
   );

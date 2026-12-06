@@ -83,3 +83,11 @@ body:has(.sp-desk) .app-toasts { bottom: var(--space-6); }
 .sp-comments__pending button { border: 0; background: none; color: var(--ink-muted); cursor: pointer; padding: 4px; border-radius: var(--radius-full); }
 .sp-comments__pending button:hover { color: var(--ink); }
 .sp-rtool .sp-crumbs a:first-child { flex: none; }
+
+/* Web · privacy notice and terms (components/web/legal.tsx): readable prose from plain elements. */
+.sp-legal p,
+.sp-legal li { font-size: 17px; line-height: 28px; color: var(--ink); }
+.sp-legal p { margin: 0; }
+.sp-legal h2 { margin: var(--space-4) 0 0; font-size: 22px; line-height: 30px; font-weight: 700; color: var(--ink); }
+.sp-legal ul { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--space-2); }
+.sp-legal a { color: var(--primary-ink); }

@@ -180,6 +180,29 @@ dimensions.
 
 GitHub pauses scheduled workflows in a repository with no activity for 60 days; any push turns them back on.
 
+## Pre-launch: early access and invite-only mode
+
+- **The form.** `POST /early-access` (public, rate-limited per IP by `EARLY_ACCESS_RATE_LIMIT_PER_MINUTE`) stores
+  one row per email in `early_access_signups`: name, college, graduation year, main goal, optional exam month,
+  whether they're open to a feedback call, the 18+ and contact consents with the exact wording shown, UTM tags and
+  a referral code. Sending it again corrects the details but never the consent record or first-touch attribution.
+  A hidden spam-trap field (`website`) makes bots look successful and stores nothing. The table is server-only.
+- **Confirmation email.** With an email provider and `EARLY_ACCESS_TOKEN_SECRET` (or `CRON_SECRET`) set, the form
+  sends a double opt-in email, at most once an hour per address. Its two HMAC-signed links open
+  `/early-access/confirm` and `/early-access/delete`; each shows a button, so mail scanners can't confirm or delete.
+  Deleting removes the row.
+- **Invite-only access.** With `INVITE_ONLY=true`, every signed-in request needs an address whose row has
+  `invited_at` set, or one listed in `FOUNDER_EMAILS`. Everyone else, anonymous preview accounts included, gets
+  `403 INVITE_REQUIRED`, and the web app shows an "invite-only" screen. Invite a cohort in the Supabase SQL editor:
+
+  ```sql
+  update public.early_access_signups set invited_at = now(), cohort = 1
+  where email in ('first@college.edu.in', 'second@college.edu.in');
+  ```
+
+  Set `NEXT_PUBLIC_PRELAUNCH=1` on the web project at the same time: it swaps sign-up buttons for the form and
+  hides the no-account preview.
+
 ## Learning resources and video lectures (blueprint v1.1)
 
 The v1.1 patch adds a resource subsystem. Each roadmap topic gets ranked video lectures, readings and practice,
