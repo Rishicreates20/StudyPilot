@@ -7,7 +7,7 @@ import { useAuth } from "@/components/providers/auth";
 import { Frame } from "@/components/shell/frame";
 import { useSignOutOnArrival } from "@/features/auth/sign-out";
 import { getSupabase } from "@/lib/supabase";
-import { isAuthConfigured, isDemo } from "@/lib/env";
+import { isAuthConfigured, isDemo, isPrelaunch } from "@/lib/env";
 
 /** App · AppSignOut: shown right after Sign out in Profile. Says plainly what is kept. */
 export default function SignedOutPage() {
@@ -61,9 +61,11 @@ export default function SignedOutPage() {
       </main>
       <div className="grid gap-2.5 px-5 pt-2 pb-2">
         <Button size="lg" fullWidth iconEnd="chevron-right" onClick={() => router.push("/sign-in")}>Sign in again</Button>
-        <Button size="lg" variant="ghost" fullWidth loading={busy} disabled={!done || !isAuthConfigured} onClick={preview}>
-          Use without an account
-        </Button>
+        {isPrelaunch ? null : (
+          <Button size="lg" variant="ghost" fullWidth loading={busy} disabled={!done || !isAuthConfigured} onClick={preview}>
+            Use without an account
+          </Button>
+        )}
       </div>
       <Footer authorHref="https://rishicreates20.github.io/portfolio" />
     </Frame>

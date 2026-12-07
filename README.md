@@ -57,6 +57,10 @@ cd apps/web && cp .env.example .env.local && npm install && npm run dev   # http
 
 Set `NEXT_PUBLIC_DEMO_MODE=1` in `apps/web` to run the web app with an in-browser sample API and no backend.
 
+Before launch, set `NEXT_PUBLIC_PRELAUNCH=1` on the web app and `INVITE_ONLY=true` on the API: visitors join the
+early-access list instead of signing up, and only invited testers can use the app. See
+[apps/api/README.md](apps/api/README.md#pre-launch-early-access-and-invite-only-mode).
+
 ## Fonts and licences
 
 Noto fonts are under the SIL OFL. The display font **Moubaru Bold** is a demo font licensed for personal use only.

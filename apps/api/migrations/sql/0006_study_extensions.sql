@@ -1,4 +1,4 @@
--- 0005_study_extensions: blueprint v1.1 P2/P3 items.
+-- 0006_study_extensions: blueprint v1.1 P2/P3 items.
 --   * Personal learning playlists (ordered lectures, reading, practice, lessons, quizzes and revision tasks)
 --   * Syllabus and exam mapping (built-in outlines + learner-pasted syllabi, topic <-> unit overrides)
 --   * Study groups and mentor sharing (invite codes, roles, read-only shares of roadmaps and playlists)

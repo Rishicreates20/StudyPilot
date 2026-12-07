@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.database import user_session
-from app.core.errors import AuthError, NotFoundError, RateLimited
+from app.core.errors import AuthError, ForbiddenError, NotFoundError, RateLimited
 from app.core.observability import set_user
 from app.core.redis import get_rate_limiter
 
@@ -143,8 +143,24 @@ async def get_current_user(
     user = await verify_token(creds.credentials)
     request.state.user_id = user.id
     set_user(str(user.id))
-    await _rate_limit(user.id, "default", get_settings().rate_limit_default_per_minute)
+    settings = get_settings()
+    await _rate_limit(user.id, "default", settings.rate_limit_default_per_minute)
+    if settings.invite_only:
+        await _require_invite(user)
     return user
+
+
+async def _require_invite(user: CurrentUser) -> None:
+    """Pre-launch: only invited early-access addresses (and FOUNDER_EMAILS) may use the app."""
+    from app.modules.early_access.service import is_invited
+
+    if user.is_moderator or await is_invited(user.email):
+        return
+    raise ForbiddenError(
+        "StudyPilot is invite-only during early access. You're not invited yet, or you signed in with a "
+        "different email from the one on the list.",
+        code="INVITE_REQUIRED",
+    )
 
 
 async def ensure_profile(user: CurrentUser) -> None:

@@ -4,13 +4,20 @@ import {
   Badge, Button, Card, CtaBand, FeatureGrid, Illustration, MobileNav, Panel, PortalFrame, ProgressRing, StatCard, TopBar,
   WebHero, WebSteps,
 } from "@/components/ds";
+import { useEffect } from "react";
 import { useAuth } from "@/components/providers/auth";
-import { SiteFooter, SiteNav } from "@/components/web/site";
+import { SiteFooter, SiteNav, START } from "@/components/web/site";
+import { captureAttribution } from "@/features/early-access/attribution";
+import { isPrelaunch } from "@/lib/env";
 
 /** Web · WebHomePage: explains and converts; the study itself happens in the app. */
 export default function HomePage() {
   const { session } = useAuth();
-  const start = session ? { href: "/today", label: "Open the app" } : { href: "/login?mode=signup", label: "Start for free" };
+  const start = session
+    ? { href: "/today", label: "Open the app" }
+    : isPrelaunch ? START : { href: "/login?mode=signup", label: "Start for free" };
+  // Visitors arrive here from posts and shared links: keep the tags for the early-access form.
+  useEffect(() => { captureAttribution(window.location.search); }, []);
   return (
     <div className="min-h-dvh bg-canvas">
       <SiteNav links={[{ label: "Features", href: "#features" }, { label: "How it works", href: "#how" }]} />
@@ -25,7 +32,7 @@ export default function HomePage() {
               <Button size="lg" variant="secondary" icon="play" href="#how">See how it works</Button>
             </>
           }
-          note="Works in the browser on your phone and laptop"
+          note={isPrelaunch ? "Now in early testing with a small group of students" : "Works in the browser on your phone and laptop"}
           sceneLabel="A paper plane flying over a desk with books and a mug"
         />
 
@@ -77,7 +84,7 @@ export default function HomePage() {
               ))}
             </ul>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Button href={start.href} iconEnd="arrow-up-right">Open on the web</Button>
+              <Button href={start.href} iconEnd="arrow-up-right">{isPrelaunch && !session ? start.label : "Open on the web"}</Button>
             </div>
           </div>
           {/* An example of the Today screen (sample content, not anyone's data). */}
@@ -107,8 +114,10 @@ export default function HomePage() {
 
         <div className="px-6 pb-16">
           <CtaBand
-            title="Ready for day one?"
-            description="It takes a minute to set up your first plan."
+            title={isPrelaunch && !session ? "Want in early?" : "Ready for day one?"}
+            description={isPrelaunch && !session
+              ? "We're letting students in a small group at a time. Join the list and we'll email you."
+              : "It takes a minute to set up your first plan."}
             actions={<Button size="lg" variant="secondary" iconEnd="chevron-right" href={start.href}>{start.label}</Button>}
           />
         </div>
