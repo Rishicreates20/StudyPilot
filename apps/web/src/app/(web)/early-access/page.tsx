@@ -174,8 +174,8 @@ export default function EarlyAccessPage() {
               </div>
 
               <p className="type-caption m-0 text-ink-muted">
-                We keep your answers to plan early access and to invite you. They&apos;re stored with Supabase and emails
-                go out through Resend. Read the <Link href="/privacy" className="text-primary-ink">privacy notice</Link>.
+                We keep your answers to plan early access and to invite you. They&apos;re stored with Supabase. Read
+                the <Link href="/privacy" className="text-primary-ink">privacy notice</Link>.
               </p>
               <Button type="submit" size="lg" fullWidth iconEnd="chevron-right" loading={busy}>
                 {busy ? "Joining…" : "Join early access"}
