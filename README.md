@@ -1,4 +1,5 @@
 # StudyPilot
+<img width="2560" height="1280" alt="social-preview" src="https://github.com/user-attachments/assets/466dc3bf-bd7b-4754-bf65-5c587fbeef96" />
 
 **An AI learning coach that turns a goal into a day-by-day plan you'll actually finish.** You tell it what you want to
 learn (a topic, an exam or a certification) and how many minutes you have each day, or you give it your own study
