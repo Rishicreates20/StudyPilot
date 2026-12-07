@@ -25,7 +25,16 @@ jobs:
           fi
           curl --fail-with-body --silent --show-error --max-time 240 --retry 2 --retry-delay 20 \
             -X POST -H "Authorization: Bearer $CRON_SECRET" "$API_URL/api/v1/cron/reminders"
-          echo
-          # Early-access "you're in" emails for anyone invited since the last run.
+      # Its own step, so a failed reminder run doesn't hold back invite emails.
+      - name: Send early-access invite emails
+        if: ${{ !cancelled() }}
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          API_URL: ${{ vars.STUDYPILOT_API_URL || 'https://studypilot-api-phi.vercel.app' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET isn't set for this repository; skipping."
+            exit 0
+          fi
           curl --fail-with-body --silent --show-error --max-time 240 --retry 2 --retry-delay 20 \
             -X POST -H "Authorization: Bearer $CRON_SECRET" "$API_URL/api/v1/cron/invites"
