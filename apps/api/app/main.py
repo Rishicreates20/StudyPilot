@@ -33,13 +33,13 @@ from app.modules.lessons.router import router as lessons_router
 from app.modules.mastery.router import router as mastery_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.playlists.router import router as playlists_router
-from app.modules.today.router import router as today_router
 from app.modules.profiles.router import router as profiles_router
 from app.modules.rag.router import router as rag_router
 from app.modules.resources.admin import router as moderation_router
 from app.modules.resources.router import router as resources_router
 from app.modules.roadmaps.router import router as roadmaps_router
 from app.modules.syllabus.router import router as syllabus_router
+from app.modules.today.router import router as today_router
 from app.schemas.common import ErrorEnvelope
 
 log = logging.getLogger("studypilot")
