@@ -15,7 +15,15 @@ export function LegalPage({ title, updated, children }: { title: string; updated
   );
 }
 
-/** Shown until the founder has reviewed the text. Remove it together with the [contact email] placeholders. */
+/** Where privacy and terms questions go. */
+export const CONTACT_EMAIL = "rishikeshsarangi122004@gmail.com";
+
+/** The contact address as a mail link. */
+export function ContactEmail() {
+  return <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
+}
+
+/** Shown until the founder has reviewed the text. */
 export function LegalDraftNotice() {
   return (
     <NoticeBanner tone="info" title="Draft">

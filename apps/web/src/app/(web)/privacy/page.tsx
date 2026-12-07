@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter, SiteNav } from "@/components/web/site";
-import { LegalDraftNotice, LegalPage } from "@/components/web/legal";
+import { ContactEmail, LegalDraftNotice, LegalPage } from "@/components/web/legal";
 
 export const metadata: Metadata = { title: "Privacy notice" };
 
 /**
- * DRAFT. The founder must review this text, fill in the contact address and confirm every processor and
- * retention period before StudyPilot opens to anyone outside invited testers.
+ * DRAFT. The founder must review this text and confirm every processor and retention period before StudyPilot
+ * opens to anyone outside invited testers.
  */
 export default function PrivacyPage() {
   return (
     <div className="min-h-dvh bg-canvas">
       <SiteNav />
-      <LegalPage title="Privacy notice" updated="6 December 2026">
+      <LegalPage title="Privacy notice" updated="7 December 2026">
         <LegalDraftNotice />
 
         <p>
@@ -52,7 +52,7 @@ export default function PrivacyPage() {
           <li><strong>Supabase</strong> stores the database, sign-in and uploaded files.</li>
           <li><strong>Google (Gemini API)</strong> generates roadmaps, lessons, quizzes and answers from what you type or upload.</li>
           <li><strong>Vercel</strong> hosts the website and app.</li>
-          <li><strong>Resend</strong> sends our emails.</li>
+          <li><strong>Resend</strong> will send our automated emails once they&apos;re switched on.</li>
           <li><strong>YouTube</strong> is searched for videos that match a topic. Your personal details aren&apos;t sent with these searches.</li>
           <li><strong>Sentry</strong> receives error reports, when error tracking is switched on.</li>
         </ul>
@@ -67,13 +67,13 @@ export default function PrivacyPage() {
 
         <h2>Your choices and rights</h2>
         <ul>
-          <li>You can have your early-access details deleted at any time: reply to any early-access email, or write to [contact email].</li>
+          <li>You can have your early-access details deleted at any time: reply to any early-access email, or write to <ContactEmail />.</li>
           <li>You can delete your account from Profile in the app.</li>
-          <li>You can ask to see or correct what we hold, or withdraw consent, by writing to [contact email].</li>
+          <li>You can ask to see or correct what we hold, or withdraw consent, by writing to <ContactEmail />.</li>
         </ul>
 
         <h2>Contact</h2>
-        <p>Questions or requests: [contact email]. We aim to reply within 7 days.</p>
+        <p>Questions or requests: <ContactEmail />. We aim to reply within 7 days.</p>
         <p>See also the <Link href="/terms">terms of use</Link>.</p>
       </LegalPage>
       <SiteFooter />
