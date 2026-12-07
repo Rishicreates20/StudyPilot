@@ -13,8 +13,8 @@ export const GOALS: { value: MainGoal; label: string }[] = [
 /** The contact switch's label and the line under it. Together they're stored as the consent record. */
 export const CONSENT_LABEL = "Email me about early access";
 export const CONSENT_DETAIL =
-  "A confirmation now, and an invitation when my group opens. I can delete my details at any time from the " +
-  "link in those emails.";
+  "An invitation when my group opens, and the odd update about early access. I can have my details deleted at " +
+  "any time by replying to any of those emails.";
 export const CONSENT_TEXT = `${CONSENT_LABEL}: ${CONSENT_DETAIL}`;
 
 export interface EarlyAccessValues {

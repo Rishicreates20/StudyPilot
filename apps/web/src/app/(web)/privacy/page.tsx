@@ -40,7 +40,7 @@ export default function PrivacyPage() {
 
         <h2>Why we use it</h2>
         <ul>
-          <li>To run early access: confirm your email, invite you, and ask for feedback if you said that&apos;s fine.</li>
+          <li>To run early access: invite you, keep you updated, and ask for feedback if you said that&apos;s fine.</li>
           <li>To make your study plan, lessons and quizzes, and to keep your progress.</li>
           <li>To send the emails you chose, such as study reminders. You can turn them off at any time.</li>
           <li>To keep the service working and safe, and to understand which parts students use, in aggregate.</li>
@@ -67,7 +67,7 @@ export default function PrivacyPage() {
 
         <h2>Your choices and rights</h2>
         <ul>
-          <li>Every early-access email has a link to delete your details. One tap removes them.</li>
+          <li>You can have your early-access details deleted at any time: reply to any early-access email, or write to [contact email].</li>
           <li>You can delete your account from Profile in the app.</li>
           <li>You can ask to see or correct what we hold, or withdraw consent, by writing to [contact email].</li>
         </ul>
