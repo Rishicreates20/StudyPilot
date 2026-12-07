@@ -33,6 +33,13 @@ export const qk = {
   shareLinks: (goalId: string) => ["share-links", goalId] as const,
   usage: ["usage"] as const,
   library: ["resources", "library"] as const,
+  playlists: ["playlists"] as const,
+  playlist: (id: string) => ["playlists", id] as const,
+  syllabi: ["syllabi"] as const,
+  coverage: (goalId: string) => ["syllabus-coverage", goalId] as const,
+  groups: ["groups"] as const,
+  group: (id: string) => ["groups", id] as const,
+  groupShare: (id: string) => ["group-share", id] as const,
 };
 
 type Opts<T> = Omit<UseQueryOptions<T>, "queryKey" | "queryFn">;
@@ -201,4 +208,45 @@ export const useShareLink = (goalId?: string) =>
     enabled: !!goalId,
     queryFn: () =>
       unwrap(api.GET("/api/v1/share-links", { params: { query: { goal_id: goalId! } } })).then((l) => l[0] ?? null),
+  });
+
+export const usePlaylists = () =>
+  useQuery({ queryKey: qk.playlists, queryFn: () => unwrap(api.GET("/api/v1/playlists")) });
+
+export const usePlaylist = (id?: string) =>
+  useQuery({
+    queryKey: qk.playlist(id ?? ""),
+    enabled: !!id,
+    queryFn: () => unwrap(api.GET("/api/v1/playlists/{playlist_id}", { params: { path: { playlist_id: id! } } })),
+  });
+
+export const useSyllabi = (enabled = true) =>
+  useQuery({ queryKey: qk.syllabi, enabled, staleTime: 5 * 60_000, queryFn: () => unwrap(api.GET("/api/v1/syllabi")) });
+
+/** The goal's syllabus coverage; `null` when no syllabus is linked yet. */
+export const useCoverage = (goalId?: string) =>
+  useQuery({
+    queryKey: qk.coverage(goalId ?? ""),
+    enabled: !!goalId,
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/goals/{goal_id}/syllabus", { params: { path: { goal_id: goalId! } } })).catch((e) => {
+        if (isNotFound(e)) return null;
+        throw e;
+      }),
+  });
+
+export const useGroups = () => useQuery({ queryKey: qk.groups, queryFn: () => unwrap(api.GET("/api/v1/groups")) });
+
+export const useGroup = (id?: string) =>
+  useQuery({
+    queryKey: qk.group(id ?? ""),
+    enabled: !!id,
+    queryFn: () => unwrap(api.GET("/api/v1/groups/{group_id}", { params: { path: { group_id: id! } } })),
+  });
+
+export const useGroupShare = (id?: string) =>
+  useQuery({
+    queryKey: qk.groupShare(id ?? ""),
+    enabled: !!id,
+    queryFn: () => unwrap(api.GET("/api/v1/group-shares/{share_id}", { params: { path: { share_id: id! } } })),
   });

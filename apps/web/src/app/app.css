@@ -84,6 +84,21 @@ body:has(.sp-desk) .app-toasts { bottom: var(--space-6); }
 .sp-comments__pending button:hover { color: var(--ink); }
 .sp-rtool .sp-crumbs a:first-child { flex: none; }
 
+/* Low-data mode (src/lib/low-data.ts). System fonts instead of the ~2 MB of web fonts, which are then never
+   requested; no motion. Set on <html> before first paint by the theme boot script. */
+html[data-low-data="on"] {
+  --font-display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+}
+html[data-low-data="on"] *,
+html[data-low-data="on"] *::before,
+html[data-low-data="on"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
 /* Web · privacy notice and terms (components/web/legal.tsx): readable prose from plain elements. */
 .sp-legal p,
 .sp-legal li { font-size: 17px; line-height: 28px; color: var(--ink); }

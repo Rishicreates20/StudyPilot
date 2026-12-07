@@ -26,6 +26,8 @@ class StudyPreferences(BaseModel):
     auto_play_next_lesson: bool = False
     use_my_documents_in_lessons: bool = True
     review_missed_questions: bool = True
+    # Low-bandwidth mode (blueprint v1.1 P3): text first, small thumbnails, videos only on request, data estimates.
+    low_bandwidth: bool = False
     reminders: ReminderSettings = Field(default_factory=ReminderSettings)
 
 

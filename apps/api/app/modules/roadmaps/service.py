@@ -249,6 +249,13 @@ async def generate_for_goal(db: AsyncSession, *, user_id: uuid.UUID, goal_id: uu
         parts.append(untrusted_block("exam_or_certification", goal.exam_target))
     if goal.description:
         parts.append(untrusted_block("goal_description", goal.description))
+    if goal.syllabus_id:
+        from app.modules.syllabus.router import outline_for_prompt
+
+        outline = await outline_for_prompt(db, goal.syllabus_id, user_id)
+        if outline:
+            parts.append("Cover every unit of this syllabus, in a sensible order, and name topics after its units.")
+            parts.append(untrusted_block("syllabus_outline", outline[1], title=outline[0]))
     if instructions:
         parts.append(untrusted_block("learner_notes", instructions))
     if document_ids:

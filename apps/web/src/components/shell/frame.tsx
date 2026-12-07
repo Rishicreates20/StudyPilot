@@ -27,10 +27,10 @@ export function Frame({ children }: { children: ReactNode }) {
 }
 
 const NAV: { id: string; label: string; icon: IconName; href: string; match: string[] }[] = [
-  { id: "today", label: "Today", icon: "house", href: "/today", match: ["/today", "/notifications", "/profile"] },
-  { id: "roadmap", label: "Roadmap", icon: "map", href: "/roadmap", match: ["/roadmap", "/goals"] },
+  { id: "today", label: "Today", icon: "house", href: "/today", match: ["/today", "/notifications", "/profile", "/groups"] },
+  { id: "roadmap", label: "Roadmap", icon: "map", href: "/roadmap", match: ["/roadmap", "/goals", "/syllabus"] },
   { id: "review", label: "Review", icon: "layers", href: "/review", match: ["/review"] },
-  { id: "vault", label: "Vault", icon: "library", href: "/vault", match: ["/vault"] },
+  { id: "vault", label: "Vault", icon: "library", href: "/vault", match: ["/vault", "/playlists"] },
 ];
 
 /** The four destinations: Today, Roadmap, Review, Vault. Hidden in the quiz and the lesson reader, and on desktop. */

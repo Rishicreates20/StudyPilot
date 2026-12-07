@@ -36,9 +36,11 @@ export function useDesktopShell(): boolean {
 
 const ITEMS: (SideNavItem & { href: string; match: string[] })[] = [
   { id: "today", label: "Today", icon: "house", href: "/today", match: ["/today", "/onboarding"] },
-  { id: "roadmap", label: "Roadmap", icon: "map", href: "/roadmap", match: ["/roadmap", "/goals", "/learn", "/quiz"] },
+  { id: "roadmap", label: "Roadmap", icon: "map", href: "/roadmap", match: ["/roadmap", "/goals", "/learn", "/quiz", "/syllabus"] },
   { id: "review", label: "Review", icon: "layers", href: "/review", match: ["/review"] },
   { id: "vault", label: "Vault", icon: "library", href: "/vault", match: ["/vault"] },
+  { id: "playlists", label: "Playlists", icon: "list-video", href: "/playlists", match: ["/playlists"] },
+  { id: "groups", label: "Study groups", icon: "users", href: "/groups", match: ["/groups"] },
   { id: "notifications", label: "Notifications", icon: "bell", href: "/notifications", match: ["/notifications"] },
 ];
 

@@ -8,6 +8,7 @@ import { isApiError } from "@/lib/api/errors";
 import { useMe } from "@/lib/api/queries";
 import { isAuthConfigured, isPrelaunch } from "@/lib/env";
 import { Frame } from "./frame";
+import { LowDataSync } from "./low-data-sync";
 import { ProfileSync } from "./profile-sync";
 import { ScreenSkeleton } from "./states";
 import { welcomeSeen } from "@/features/auth/welcome";
@@ -54,6 +55,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   return (
     <>
       <ProfileSync />
+      <LowDataSync />
       {children}
     </>
   );

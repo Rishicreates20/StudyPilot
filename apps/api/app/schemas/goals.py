@@ -50,6 +50,7 @@ class GoalOut(Output):
     include_practice: bool
     status: str
     active_roadmap_id: uuid.UUID | None
+    syllabus_id: uuid.UUID | None = None
     created_at: datetime
     updated_at: datetime
     plan_days: int = Field(description="Days to finish at daily_minutes (same rule as the MinutesPicker)")

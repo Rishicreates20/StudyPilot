@@ -36,6 +36,19 @@ export type ExportType = S["ExportCreate"]["export_type"];
 export type Notification = S["NotificationOut"];
 export type ShareLink = S["ShareLinkOut"];
 export type ShareCard = S["ShareCardOut"];
+export type Playlist = S["PlaylistSummary"];
+export type PlaylistDetail = S["PlaylistDetail"];
+export type PlaylistItem = S["PlaylistItemOut"];
+export type PlaylistItemCreate = S["PlaylistItemCreate"];
+export type Syllabus = S["SyllabusSummary"];
+export type SyllabusDetail = S["SyllabusDetail"];
+export type SyllabusCoverage = S["SyllabusCoverage"];
+export type UnitCoverage = S["UnitCoverage"];
+export type Group = S["GroupSummary"];
+export type GroupDetail = S["GroupDetail"];
+export type GroupShare = S["GroupShareOut"];
+export type GroupShareView = S["GroupShareView"];
+export type ResourceCard = S["ResourceCard"];
 export type Language = "en" | "hi" | "or";
 
 /** Shape of LessonOut.content (lesson.v1 in apps/api/app/ai/schemas.py). */
