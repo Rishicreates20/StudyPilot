@@ -43,6 +43,15 @@ async def cron_reminders(authorization: str | None = Header(default=None)) -> Cr
     return CronRunOut(**await reminders.run_reminders())
 
 
+@router.post("/cron/invites", include_in_schema=False)
+@router.get("/cron/invites", include_in_schema=False)
+async def cron_invites(authorization: str | None = Header(default=None)) -> dict[str, int]:
+    """Hourly with the reminders: sends the "you're in" email to addresses invited since the last run."""
+    _check_cron(authorization)
+    from app.modules.early_access.service import send_invite_emails
+    return await send_invite_emails()
+
+
 def _page(title: str, body: str, form: str = "") -> HTMLResponse:
     e = html.escape
     return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">

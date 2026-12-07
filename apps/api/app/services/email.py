@@ -33,6 +33,7 @@ class Email:
     html: str
     text: str
     headers: dict[str, str] = field(default_factory=dict)
+    bcc: list[str] = field(default_factory=list)
 
 
 def email_enabled(settings: Settings | None = None) -> bool:
@@ -47,6 +48,8 @@ def email_enabled(settings: Settings | None = None) -> bool:
 async def _send_resend(msg: Email, s: Settings) -> str:
     body: dict = {"from": s.email_from, "to": [msg.to], "subject": msg.subject, "html": msg.html,
                   "text": msg.text, "headers": msg.headers}
+    if msg.bcc:
+        body["bcc"] = msg.bcc
     if s.email_reply_to:
         body["reply_to"] = s.email_reply_to
     async with httpx.AsyncClient(timeout=15) as client:
@@ -67,6 +70,8 @@ def _send_smtp_sync(msg: Email, s: Settings) -> str:
     m["From"] = s.email_from
     m["To"] = msg.to
     m["Subject"] = msg.subject
+    if msg.bcc:
+        m["Bcc"] = ", ".join(msg.bcc)  # send_message delivers to these and strips the header
     if s.email_reply_to:
         m["Reply-To"] = s.email_reply_to
     mid = make_msgid(domain="studypilot")

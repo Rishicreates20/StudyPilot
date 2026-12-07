@@ -149,6 +149,14 @@ class Settings(BaseSettings):
     early_access_rate_limit_per_minute: int = 5  # form submissions per client IP
     # Signs the confirm and delete links in early-access emails. Falls back to CRON_SECRET. Unset = no emails.
     early_access_token_secret: SecretStr = SecretStr("")
+    # Invite emails ("you're in"): sent to each invited address once, by the hourly cron run and right after an
+    # auto-invite. Each email shows the feedback form and the founder's contact, and a blind copy goes to
+    # INVITE_COPY_TO (falls back to FOUNDER_EMAILS). Needs an email provider.
+    feedback_form_url: str = ""
+    founder_contact_email: str = ""
+    invite_copy_to: str = ""
+    # >0: each new signup is invited at once while fewer than this many addresses are invited. 0 = invite by hand.
+    auto_invite_limit: int = 0
 
     # --- flashcards ---
     flashcard_scheduler: Literal["fsrs", "sm2"] = "fsrs"
@@ -191,6 +199,11 @@ class Settings(BaseSettings):
     @property
     def founder_email_set(self) -> frozenset[str]:
         return frozenset(e.strip().lower() for e in self.founder_emails.split(",") if e.strip())
+
+    @property
+    def invite_copy_set(self) -> list[str]:
+        raw = self.invite_copy_to or self.founder_emails
+        return sorted({e.strip().lower() for e in raw.split(",") if e.strip()})
 
     @property
     def embedding_provider_name(self) -> str:

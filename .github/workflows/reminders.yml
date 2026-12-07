@@ -1,6 +1,7 @@
 name: Study reminders
 
-# Hourly: the API sends each learner's reminder once their local reminder time has passed (at most one a day).
+# Hourly: the API sends each learner's reminder once their local reminder time has passed (at most one a day),
+# and the early-access invite email to anyone invited since the last run.
 on:
   schedule:
     - cron: "7 * * * *"
@@ -24,3 +25,7 @@ jobs:
           fi
           curl --fail-with-body --silent --show-error --max-time 240 --retry 2 --retry-delay 20 \
             -X POST -H "Authorization: Bearer $CRON_SECRET" "$API_URL/api/v1/cron/reminders"
+          echo
+          # Early-access "you're in" emails for anyone invited since the last run.
+          curl --fail-with-body --silent --show-error --max-time 240 --retry 2 --retry-delay 20 \
+            -X POST -H "Authorization: Bearer $CRON_SECRET" "$API_URL/api/v1/cron/invites"
