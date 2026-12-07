@@ -52,7 +52,7 @@ export default function PrivacyPage() {
           <li><strong>Supabase</strong> stores the database, sign-in and uploaded files.</li>
           <li><strong>Google (Gemini API)</strong> generates roadmaps, lessons, quizzes and answers from what you type or upload.</li>
           <li><strong>Vercel</strong> hosts the website and app.</li>
-          <li><strong>Resend</strong> will send our automated emails once they&apos;re switched on.</li>
+          <li><strong>An email delivery service</strong> (such as Resend or an SMTP provider) will send automated emails once they&apos;re switched on. We&apos;ll name it here when we do.</li>
           <li><strong>YouTube</strong> is searched for videos that match a topic. Your personal details aren&apos;t sent with these searches.</li>
           <li><strong>Sentry</strong> receives error reports, when error tracking is switched on.</li>
         </ul>
