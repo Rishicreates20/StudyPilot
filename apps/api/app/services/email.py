@@ -81,22 +81,30 @@ def _send_smtp_sync(msg: Email, s: Settings) -> str:
     m.set_content(msg.text)
     m.add_alternative(msg.html, subtype="html")
     ctx = ssl.create_default_context()
+    host, port = s.smtp_host.strip(), s.smtp_port
+    stage = ["connect"]
     try:
-        if s.smtp_port == 465:
-            with smtplib.SMTP_SSL(s.smtp_host, s.smtp_port, timeout=20, context=ctx) as srv:
-                _login_and_send(srv, m, s)
+        if port == 465:
+            with smtplib.SMTP_SSL(host, port, timeout=20, context=ctx) as srv:
+                _login_and_send(srv, m, s, stage)
         else:
-            with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=20) as srv:
+            with smtplib.SMTP(host, port, timeout=20) as srv:
+                stage[0] = "starttls"
                 srv.starttls(context=ctx)
-                _login_and_send(srv, m, s)
+                _login_and_send(srv, m, s, stage)
     except (smtplib.SMTPException, OSError) as exc:
-        raise EmailSendError(f"smtp: {type(exc).__name__}") from exc
+        # Host, port and stage are not secret and make a misconfiguration obvious in the logs.
+        detail = str(exc).replace(s.smtp_password.get_secret_value() or "\0", "***")[:200]
+        raise EmailSendError(f"smtp {host}:{port} at {stage[0]}: {type(exc).__name__}: {detail}") from exc
     return mid
 
 
-def _login_and_send(srv: smtplib.SMTP, m: EmailMessage, s: Settings) -> None:
-    if s.smtp_username:
-        srv.login(s.smtp_username, s.smtp_password.get_secret_value())
+def _login_and_send(srv: smtplib.SMTP, m: EmailMessage, s: Settings, stage: list[str]) -> None:
+    user = s.smtp_username.strip()
+    if user:
+        stage[0] = "login"
+        srv.login(user, s.smtp_password.get_secret_value())
+    stage[0] = "send"
     srv.send_message(m)
 
 
