@@ -7,7 +7,10 @@ confirm the address, or delete the row. Both open a page with a button, because 
 that must not confirm or delete anything.
 
 With INVITE_ONLY=1, `is_invited` decides who may use the app: addresses whose row has invited_at set, plus
-FOUNDER_EMAILS. The founder invites a cohort by setting invited_at (see migrations/sql/0005_early_access.sql).
+FOUNDER_EMAILS. The founder invites a cohort by setting invited_at (see migrations/sql/0005_early_access.sql), or
+AUTO_INVITE_LIMIT invites each new signup until that many are in. Every invited address gets one "you're in"
+email (`send_invite_emails`, run by the hourly cron and right after an auto-invite) with the feedback form and the
+founder's contact; a blind copy goes to INVITE_COPY_TO.
 """
 
 from __future__ import annotations
@@ -24,7 +27,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 from urllib.parse import urlencode
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, text, update
 
 from app.core.config import get_settings
 from app.core.database import service_session
@@ -104,16 +107,36 @@ async def submit(body: EarlyAccessCreate) -> EarlyAccessOut:
                 row.utm_source, row.utm_medium = body.utm_source, body.utm_medium
                 row.utm_campaign, row.utm_content = body.utm_campaign, body.utm_content
         await db.flush()
+        auto_invited = await _auto_invite(db, row, now)
         signup_id, code, name, email = row.id, row.referral_code, row.name, row.email
         due = row.confirmed_at is None and (row.confirm_sent_at is None or now - row.confirm_sent_at >= RESEND_AFTER)
 
     # Sent after the commit, so the links in the email always find the row.
+    if auto_invited:
+        # The invite email stands in for the confirmation: it carries the same delete link.
+        await send_invite_emails(only_id=signup_id)
+        return EarlyAccessOut(referral_code=code, confirmation_email_sent=False)
     sent = await _send_confirmation(signup_id, email, name) if due else False
     if sent:
         async with service_session() as db:
             await db.execute(update(EarlyAccessSignup).where(EarlyAccessSignup.id == signup_id)
                              .values(confirm_sent_at=now))
     return EarlyAccessOut(referral_code=code, confirmation_email_sent=sent)
+
+
+async def _auto_invite(db, row: EarlyAccessSignup, now: datetime) -> bool:  # type: ignore[no-untyped-def]
+    """Invites the row when AUTO_INVITE_LIMIT is on and fewer than that many addresses are invited."""
+    limit = get_settings().auto_invite_limit
+    if limit <= 0 or row.invited_at is not None:
+        return False
+    # Serialises concurrent signups so two can't both take the last slot.
+    await db.execute(text("select pg_advisory_xact_lock(hashtext('early_access_auto_invite'))"))
+    invited = (await db.execute(select(func.count()).select_from(EarlyAccessSignup)
+                                .where(EarlyAccessSignup.invited_at.is_not(None)))).scalar_one()
+    if invited >= limit:
+        return False
+    row.invited_at, row.cohort = now, row.cohort or 1
+    return True
 
 
 async def _unused_code(db) -> str:  # type: ignore[no-untyped-def]
@@ -165,6 +188,82 @@ mind? <a href="{e(delete_url)}" style="color:#565c69">Delete my details</a>.</p>
     text_body = (f"{hi}\n\n{lines[0]}\n\nConfirm my email: {confirm_url}\n\n"
                  f"Not you, or changed your mind? Delete my details: {delete_url}\n")
     return Email(to=to, subject=subject, html=html_body, text=text_body)
+
+
+# ------------------------------------------------------------------------------------------------ invite emails
+async def send_invite_emails(limit: int = 50, only_id: uuid.UUID | None = None) -> dict[str, int]:
+    """Emails each invited address that hasn't had its invite email yet, oldest invite first. Idempotent: a row
+    is marked as soon as its email is accepted by the provider."""
+    counts = {"considered": 0, "sent": 0, "failed": 0}
+    if not email_enabled():
+        return counts
+    s = get_settings()
+    async with service_session() as db:
+        q = (select(EarlyAccessSignup.id, EarlyAccessSignup.email, EarlyAccessSignup.name)
+             .where(EarlyAccessSignup.invited_at.is_not(None), EarlyAccessSignup.invite_email_sent_at.is_(None))
+             .order_by(EarlyAccessSignup.invited_at).limit(limit))
+        if only_id is not None:
+            q = q.where(EarlyAccessSignup.id == only_id)
+        due = (await db.execute(q)).all()
+    for signup_id, email, name in due:
+        counts["considered"] += 1
+        msg = render_invite(email, name, app_url=s.public_web_base_url.rstrip("/") + "/sign-in",
+                            feedback_url=s.feedback_form_url, contact=s.founder_contact_email,
+                            delete_url=link_url("delete", signup_id))
+        msg.bcc = [c for c in s.invite_copy_set if c != email.lower()]
+        try:
+            await send_email(msg)
+        except EmailSendError as exc:
+            counts["failed"] += 1
+            log.warning("early-access invite email failed: %s", exc)
+            continue
+        async with service_session() as db:
+            await db.execute(update(EarlyAccessSignup).where(EarlyAccessSignup.id == signup_id)
+                             .values(invite_email_sent_at=datetime.now(UTC)))
+        counts["sent"] += 1
+    return counts
+
+
+def render_invite(to: str, name: str, *, app_url: str, feedback_url: str = "", contact: str = "",
+                  delete_url: str | None = None) -> Email:
+    first = name.split()[0] if name.split() else ""
+    hi = f"Hi {first}," if first else "Hi,"
+    e = html.escape
+    p = 'style="margin:0 0 16px;font:400 16px/26px Arial,sans-serif;color:#111827"'
+    intro = ("You're in. Your StudyPilot early-access invite is ready: sign in with this email address and "
+             "StudyPilot will build your day-by-day study plan.")
+    paras_html = [f"<p {p}>{e(hi)}</p>", f"<p {p}>{e(intro)}</p>",
+                  f'<p style="margin:0 0 24px"><a href="{e(app_url)}" style="display:inline-block;background:#f2d36b;'
+                  f'color:#1f1a05;text-decoration:none;font:700 16px/20px Arial,sans-serif;padding:14px 24px;'
+                  f'border-radius:999px">Open StudyPilot</a></p>']
+    paras_text = [hi, intro, f"Open StudyPilot: {app_url}"]
+    if feedback_url:
+        line = "You're one of our first students, so your feedback shapes what we build next. It takes 2 minutes:"
+        paras_html.append(f'<p {p}>{e(line)} <a href="{e(feedback_url)}" style="color:#1d4ed8">Share feedback</a></p>')
+        paras_text.append(f"{line} {feedback_url}")
+    if contact:
+        line = "Stuck, or have an idea? Write to me directly at"
+        paras_html.append(f'<p {p}>{e(line)} <a href="mailto:{e(contact)}" style="color:#1d4ed8">{e(contact)}</a>.</p>')
+        paras_text.append(f"{line} {contact}.")
+    footer_html = footer_text = ""
+    if delete_url:
+        footer_html = (f'<p style="max-width:480px;margin:16px auto 0;font:400 12px/18px Arial,sans-serif;'
+                       f'color:#565c69">You get this because you joined StudyPilot\'s early-access list. '
+                       f'<a href="{e(delete_url)}" style="color:#565c69">Delete my details</a>.</p>')
+        footer_text = ("\n\nYou get this because you joined StudyPilot's early-access list. "
+                       f"Delete my details: {delete_url}")
+    html_body = f"""<!doctype html><html><body style="margin:0;background:#faf9f6;padding:24px 12px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;background:#ffffff;
+border:1px solid #e4e1d8;border-radius:20px"><tr><td style="padding:28px">
+<p style="margin:0 0 20px;font:700 18px/22px Arial,sans-serif;letter-spacing:.06em;color:#111827">
+STUDYPILOT</p>
+<h1 style="margin:0 0 12px;font:700 24px/30px Arial,sans-serif;color:#111827">You're in</h1>
+{"".join(paras_html)}
+</td></tr></table>{footer_html}
+</td></tr></table></body></html>"""
+    return Email(to=to, subject="You're in: your StudyPilot early access is ready", html=html_body,
+                 text="\n\n".join(paras_text) + footer_text + "\n")
 
 
 # ------------------------------------------------------------------------------------------- confirm and delete

@@ -173,3 +173,66 @@ async def test_invite_only_gate(make_user, client, monkeypatch):
     # Off again: everyone signed in gets through.
     monkeypatch.setattr(settings, "invite_only", False)
     assert (await make_user().get("/api/v1/users/me")).status_code == 200
+
+
+async def test_invite_emails_sent_once_with_copy(client, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "early_access_token_secret", type(settings.early_access_token_secret)("k" * 32))
+    monkeypatch.setattr(settings, "feedback_form_url", "https://forms.example/fb")
+    monkeypatch.setattr(settings, "founder_contact_email", "founder@example.in")
+    monkeypatch.setattr(settings, "invite_copy_to", "copy@example.in")
+    monkeypatch.setattr(settings, "auto_invite_limit", 0)  # invite by hand below
+    sent = []
+
+    async def fake_send(msg):
+        sent.append(msg)
+        return "id"
+
+    monkeypatch.setattr(service, "send_email", fake_send)
+    monkeypatch.setattr(service, "email_enabled", lambda s=None: True)
+
+    email = f"{uuid.uuid4().hex[:8]}@example.com"
+    await client.post("/api/v1/early-access", json=_form(email), headers=_ip())
+    sent.clear()  # the confirmation email
+    async with service_session() as db:
+        row = (await db.execute(select(EarlyAccessSignup).where(EarlyAccessSignup.email == email))).scalar_one()
+        row.invited_at, row.cohort = row.created_at, 1
+
+    await service.send_invite_emails()
+    mine = [m for m in sent if m.to == email]
+    assert len(mine) == 1
+    msg = mine[0]
+    assert msg.bcc == ["copy@example.in"]
+    assert "https://forms.example/fb" in msg.text and "founder@example.in" in msg.text
+    assert "/sign-in" in msg.text and "Hi Priya," in msg.text
+    assert (await _row(email)).invite_email_sent_at is not None
+
+    # A second run doesn't send it again.
+    sent.clear()
+    await service.send_invite_emails()
+    assert not [m for m in sent if m.to == email]
+
+
+async def test_auto_invite_until_limit(client, monkeypatch):
+    settings = get_settings()
+    sent = []
+
+    async def fake_send(msg):
+        sent.append(msg)
+        return "id"
+
+    monkeypatch.setattr(service, "send_email", fake_send)
+    monkeypatch.setattr(service, "email_enabled", lambda s=None: True)
+    async with service_session() as db:
+        from sqlalchemy import func as f
+        already = (await db.execute(select(f.count()).select_from(EarlyAccessSignup)
+                                    .where(EarlyAccessSignup.invited_at.is_not(None)))).scalar_one()
+    monkeypatch.setattr(settings, "auto_invite_limit", already + 1)
+
+    first, second = (f"{uuid.uuid4().hex[:8]}@example.com" for _ in range(2))
+    await client.post("/api/v1/early-access", json=_form(first), headers=_ip())
+    await client.post("/api/v1/early-access", json=_form(second), headers=_ip())
+    a, b = await _row(first), await _row(second)
+    assert a.invited_at is not None and a.invite_email_sent_at is not None
+    assert b.invited_at is None
+    assert [m.subject for m in sent if m.to == first] == ["You're in: your StudyPilot early access is ready"]

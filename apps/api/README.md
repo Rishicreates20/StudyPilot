@@ -200,6 +200,11 @@ GitHub pauses scheduled workflows in a repository with no activity for 60 days; 
   where email in ('first@college.edu.in', 'second@college.edu.in');
   ```
 
+- **Invite emails.** Every invited address gets one "you're in" email with the app link, `FEEDBACK_FORM_URL` and
+  `FOUNDER_CONTACT_EMAIL`, with a blind copy to `INVITE_COPY_TO` (default `FOUNDER_EMAILS`). The hourly cron
+  (`POST /api/v1/cron/invites`, run by `.github/workflows/reminders.yml`) sends them to anyone invited since the
+  last run. With `AUTO_INVITE_LIMIT=100`, each new signup is invited and emailed at once until 100 are in.
+
   Set `NEXT_PUBLIC_PRELAUNCH=1` on the web project at the same time: it swaps sign-up buttons for the form and
   hides the no-account preview.
 

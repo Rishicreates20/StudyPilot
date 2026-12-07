@@ -35,6 +35,7 @@ class EarlyAccessSignup(Base):
     confirm_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     invited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    invite_email_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cohort: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
