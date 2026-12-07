@@ -27,7 +27,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 from urllib.parse import urlencode
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select, text, update
 
 from app.core.config import get_settings
 from app.core.database import service_session
@@ -129,6 +129,8 @@ async def _auto_invite(db, row: EarlyAccessSignup, now: datetime) -> bool:  # ty
     limit = get_settings().auto_invite_limit
     if limit <= 0 or row.invited_at is not None:
         return False
+    # Serialises concurrent signups so two can't both take the last slot.
+    await db.execute(text("select pg_advisory_xact_lock(hashtext('early_access_auto_invite'))"))
     invited = (await db.execute(select(func.count()).select_from(EarlyAccessSignup)
                                 .where(EarlyAccessSignup.invited_at.is_not(None)))).scalar_one()
     if invited >= limit:

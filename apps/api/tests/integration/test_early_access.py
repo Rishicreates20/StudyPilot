@@ -181,6 +181,7 @@ async def test_invite_emails_sent_once_with_copy(client, monkeypatch):
     monkeypatch.setattr(settings, "feedback_form_url", "https://forms.example/fb")
     monkeypatch.setattr(settings, "founder_contact_email", "founder@example.in")
     monkeypatch.setattr(settings, "invite_copy_to", "copy@example.in")
+    monkeypatch.setattr(settings, "auto_invite_limit", 0)  # invite by hand below
     sent = []
 
     async def fake_send(msg):
