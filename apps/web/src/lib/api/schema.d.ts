@@ -1775,6 +1775,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Today
+         * @description Today's lessons. The first visit of a day fills the plan with the learner's usual number of lessons.
+         */
+        get: operations["get_today_api_v1_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/today/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Lessons
+         * @description Add the next `count` lessons of a goal's roadmap to today. Each pick also teaches the API the learner's pace.
+         */
+        post: operations["add_lessons_api_v1_today_lessons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/today/lessons/{topic_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Lesson
+         * @description Take a lesson off today's plan (it stays on the roadmap). A finished lesson stays as today's work.
+         */
+        delete: operations["remove_lesson_api_v1_today_lessons__topic_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -4730,6 +4790,80 @@ export interface components {
             goal_id?: string | null;
             /** Language */
             language?: ("en" | "hi" | "or") | null;
+        };
+        /** TodayAdd */
+        TodayAdd: {
+            /**
+             * Count
+             * @default 1
+             */
+            count?: number;
+            /**
+             * Goal Id
+             * @description Take lessons from this goal (default: Today's goal)
+             */
+            goal_id?: string | null;
+        };
+        /** TodayLessonOut */
+        TodayLessonOut: {
+            /**
+             * Topic Id
+             * Format: uuid
+             */
+            topic_id: string;
+            /** Topic Title */
+            topic_title: string;
+            /** Module Title */
+            module_title: string;
+            /**
+             * Goal Id
+             * Format: uuid
+             */
+            goal_id: string;
+            /** Goal Title */
+            goal_title: string;
+            /** Estimated Minutes */
+            estimated_minutes: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "upcoming" | "active" | "completed";
+            /**
+             * Source
+             * @description auto = from the learner's usual pace; added = picked with +
+             * @enum {string}
+             */
+            source: "auto" | "added";
+        };
+        /** TodayPlan */
+        TodayPlan: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Items */
+            items: components["schemas"]["TodayLessonOut"][];
+            /** Completed */
+            completed: number;
+            /** Total Minutes */
+            total_minutes: number;
+            /**
+             * Can Add
+             * @description How many more lessons + can add today (0 = roadmap finished or day full)
+             */
+            can_add: number;
+            /**
+             * Lessons Per Day
+             * @description Learned pace: average lessons a day over the last two weeks of plans
+             */
+            lessons_per_day: number;
+            /**
+             * Pace Days Observed
+             * @description Days the pace was learned from (0 = default of 1)
+             */
+            pace_days_observed: number;
         };
         /** TopicEdit */
         TopicEdit: {
@@ -11074,6 +11208,153 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EarlyAccessOut"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_today_api_v1_today_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayPlan"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    add_lessons_api_v1_today_lessons_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TodayAdd"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayPlan"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    remove_lesson_api_v1_today_lessons__topic_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayPlan"];
                 };
             };
             /** @description Missing or invalid session */

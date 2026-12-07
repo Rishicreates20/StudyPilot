@@ -18,6 +18,7 @@ import { useGoals, useMe, useOverview, useRecommendations, useUnreadCount } from
 import type { Recommendation } from "@/lib/api/types";
 import { greeting, minutesLabel, plural } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
+import { TodayLessons } from "@/features/today/today-lessons";
 
 const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 const enter = (i: number) => ({ className: "sp-enter", style: { ["--i" as string]: i } });
@@ -107,6 +108,12 @@ export default function TodayPage() {
                 </Panel>
               </div>
             )}
+
+            {o?.up_next ? (
+              <div {...enter(1)}>
+                <TodayLessons />
+              </div>
+            ) : null}
 
             {o && o.has_data && me.data?.preferences?.show_streak !== false ? (
               <div {...enter(1)}>

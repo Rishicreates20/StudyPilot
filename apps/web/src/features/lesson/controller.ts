@@ -154,14 +154,14 @@ export function useLessonController(topicId: string) {
     onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
   });
 
-  // Coming from "Take the quiz" elsewhere.
+  // Coming from "Take the quiz" elsewhere: the lesson counts as finished, so Up next can move on after the quiz.
   const quizRequested = useRef(false);
   useEffect(() => {
-    if (search.get("quiz") === "1" && !quizRequested.current) {
+    if (search.get("quiz") === "1" && !quizRequested.current && topic.data) {
       quizRequested.current = true;
-      quiz.mutate();
+      finishAndQuiz.mutate();
     }
-  }, [search, quiz]);
+  }, [search, finishAndQuiz, topic.data]);
 
   async function leave() {
     await recordSession();
