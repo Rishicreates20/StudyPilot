@@ -9119,6 +9119,199 @@
         }
       }
     },
+    "/api/v1/today": {
+      "get": {
+        "tags": [
+          "today"
+        ],
+        "summary": "Get Today",
+        "description": "Today's lessons. The first visit of a day fills the plan with the learner's usual number of lessons.",
+        "operationId": "get_today_api_v1_today_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayPlan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/today/lessons": {
+      "post": {
+        "tags": [
+          "today"
+        ],
+        "summary": "Add Lessons",
+        "description": "Add the next `count` lessons of a goal's roadmap to today. Each pick also teaches the API the learner's pace.",
+        "operationId": "add_lessons_api_v1_today_lessons_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodayAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayPlan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/today/lessons/{topic_id}": {
+      "delete": {
+        "tags": [
+          "today"
+        ],
+        "summary": "Remove Lesson",
+        "description": "Take a lesson off today's plan (it stays on the roadmap). A finished lesson stays as today's work.",
+        "operationId": "remove_lesson_api_v1_today_lessons__topic_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "topic_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Topic Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayPlan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "tags": [
@@ -17722,6 +17915,143 @@
         ],
         "title": "TextSourceCreate"
       },
+      "TodayAdd": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "default": 1
+          },
+          "goal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Id",
+            "description": "Take lessons from this goal (default: Today's goal)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TodayAdd"
+      },
+      "TodayLessonOut": {
+        "properties": {
+          "topic_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Topic Id"
+          },
+          "topic_title": {
+            "type": "string",
+            "title": "Topic Title"
+          },
+          "module_title": {
+            "type": "string",
+            "title": "Module Title"
+          },
+          "goal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Goal Id"
+          },
+          "goal_title": {
+            "type": "string",
+            "title": "Goal Title"
+          },
+          "estimated_minutes": {
+            "type": "integer",
+            "title": "Estimated Minutes"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "active",
+              "completed"
+            ],
+            "title": "Status"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "added"
+            ],
+            "title": "Source",
+            "description": "auto = from the learner's usual pace; added = picked with +"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic_id",
+          "topic_title",
+          "module_title",
+          "goal_id",
+          "goal_title",
+          "estimated_minutes",
+          "status",
+          "source"
+        ],
+        "title": "TodayLessonOut"
+      },
+      "TodayPlan": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TodayLessonOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed"
+          },
+          "total_minutes": {
+            "type": "integer",
+            "title": "Total Minutes"
+          },
+          "can_add": {
+            "type": "integer",
+            "title": "Can Add",
+            "description": "How many more lessons + can add today (0 = roadmap finished or day full)"
+          },
+          "lessons_per_day": {
+            "type": "integer",
+            "title": "Lessons Per Day",
+            "description": "Learned pace: average lessons a day over the last two weeks of plans"
+          },
+          "pace_days_observed": {
+            "type": "integer",
+            "title": "Pace Days Observed",
+            "description": "Days the pace was learned from (0 = default of 1)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "items",
+          "completed",
+          "total_minutes",
+          "can_add",
+          "lessons_per_day",
+          "pace_days_observed"
+        ],
+        "title": "TodayPlan"
+      },
       "TopicEdit": {
         "properties": {
           "id": {
@@ -18385,4 +18715,3 @@
     }
   }
 }
-

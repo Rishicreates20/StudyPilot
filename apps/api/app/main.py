@@ -39,6 +39,7 @@ from app.modules.resources.admin import router as moderation_router
 from app.modules.resources.router import router as resources_router
 from app.modules.roadmaps.router import router as roadmaps_router
 from app.modules.syllabus.router import router as syllabus_router
+from app.modules.today.router import router as today_router
 from app.schemas.common import ErrorEnvelope
 
 log = logging.getLogger("studypilot")
@@ -97,7 +98,7 @@ def create_app() -> FastAPI:
     for r in (profiles_router, goals_router, roadmaps_router, lessons_router, documents_router, rag_router,
               assessments_router, mastery_router, flashcards_router, analytics_router, resources_router,
               exports_router, jobs_router, notifications_router, moderation_router, engagement_router,
-              playlists_router, syllabus_router, groups_router, early_access_router):
+              playlists_router, syllabus_router, groups_router, early_access_router, today_router):
         app.include_router(r, prefix=settings.api_prefix)
     if settings.storage_backend in ("local", "memory"):
         app.include_router(local_storage_router, prefix=settings.api_prefix)

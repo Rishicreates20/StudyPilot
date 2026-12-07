@@ -16,6 +16,10 @@ export const mutations = {
   activateRoadmap: (id: string) => unwrap(api.POST("/api/v1/roadmaps/{roadmap_id}/activate", { params: { path: { roadmap_id: id } } })),
   setTopicStatus: (id: string, status: "active" | "completed") =>
     unwrap(api.PATCH("/api/v1/topics/{topic_id}/progress", { params: { path: { topic_id: id } }, body: { status } })),
+  addTodayLessons: (count: number, goalId?: string) =>
+    unwrap(api.POST("/api/v1/today/lessons", { body: { count, goal_id: goalId ?? null } })),
+  removeTodayLesson: (topicId: string) =>
+    unwrap(api.DELETE("/api/v1/today/lessons/{topic_id}", { params: { path: { topic_id: topicId } } })),
   generateLesson: (topicId: string, mode: LessonMode, regenerate = false) =>
     unwrap(
       api.POST("/api/v1/lessons/generate", {

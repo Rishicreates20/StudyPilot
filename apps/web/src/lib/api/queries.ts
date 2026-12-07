@@ -16,6 +16,8 @@ export const qk = {
   topic: (id: string) => ["topic", id] as const,
   lesson: (topicId: string, mode: string) => ["lesson", topicId, mode] as const,
   overview: ["analytics", "overview"] as const,
+  /** Under "analytics" so finishing a lesson (which refreshes analytics) refreshes today's plan too. */
+  today: ["analytics", "today"] as const,
   goalProgress: (goalId: string) => ["analytics", "goal", goalId] as const,
   mastery: (goalId: string) => ["mastery", goalId] as const,
   recommendations: (goalId?: string) => ["recommendations", goalId ?? "all"] as const,
@@ -120,6 +122,9 @@ export const useLesson = (topicId: string | undefined, mode: "simpler" | "standa
   });
 
 export const useOverview = () => useQuery({ queryKey: qk.overview, queryFn: () => unwrap(api.GET("/api/v1/analytics/overview")) });
+
+/** Today's lessons: seeded at the learner's usual pace on the first visit of the day. */
+export const useToday = () => useQuery({ queryKey: qk.today, queryFn: () => unwrap(api.GET("/api/v1/today")) });
 
 export const useGoalProgress = (goalId?: string) =>
   useQuery({

@@ -34,6 +34,7 @@ from app.models.study import (
     Syllabus,
     SyllabusTopicOverride,
     SyllabusUnit,
+    TodayLesson,
 )
 
 __all__ = [
@@ -44,5 +45,5 @@ __all__ = [
     "LearningResource", "ResourceFeedback", "ResourceNote", "ResourceRecommendationEvent", "ResourceTopicMap",
     "SourceRegistry", "UserResourceSave", "VideoProgress", "ReminderDelivery", "ShareLink", "EarlyAccessSignup",
     "Playlist", "PlaylistItem", "StudyGroup", "StudyGroupMember", "StudyGroupShare", "Syllabus",
-    "SyllabusTopicOverride", "SyllabusUnit",
+    "SyllabusTopicOverride", "SyllabusUnit", "TodayLesson",
 ]

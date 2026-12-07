@@ -26,6 +26,7 @@ from app.models import (
 )
 from app.modules.common import get_owned, plan_days
 from app.modules.engagement.streaks import streak_info
+from app.modules.today import service as today_service
 from app.schemas.misc import (
     AnalyticsOverview,
     DayActivity,
@@ -86,26 +87,44 @@ async def overview(user: CurrentUser = Depends(get_current_user),
     any_sessions = (await db.execute(select(func.count()).select_from(StudySession).where(
         StudySession.user_id == user.id))).scalar_one()
 
+    # Up next follows today's plan (the first lesson on it not finished yet), then the roadmap order.
+    pace = await today_service.learned_pace(db, user.id, today)
+    planned_ids = [r.topic_id for r in await today_service.rows_for(db, user.id, today)]
     up_next = None
+    planned_row = None
+    if planned_ids:
+        found = {t.id: (t, mt) for t, mt in (await db.execute(
+            select(RoadmapTopic, RoadmapModule.title)
+            .join(RoadmapModule, RoadmapModule.id == RoadmapTopic.module_id)
+            .where(RoadmapTopic.id.in_(planned_ids), RoadmapTopic.status.in_(("active", "upcoming"))))).all()}
+        planned_row = next((found[i] for i in planned_ids if i in found), None)
+    if planned_row is not None:  # its goal goes first
+        active_goals = sorted(active_goals, key=lambda g: g.active_roadmap_id != planned_row[0].roadmap_id)
     for g in active_goals:
         if not g.active_roadmap_id:
             continue
-        row = (await db.execute(
-            select(RoadmapTopic, RoadmapModule.title)
-            .join(RoadmapModule, RoadmapModule.id == RoadmapTopic.module_id)
-            .where(RoadmapTopic.roadmap_id == g.active_roadmap_id, RoadmapTopic.status.in_(("active", "upcoming")))
-            .order_by(RoadmapTopic.status != "active", RoadmapModule.position, RoadmapTopic.position).limit(1)
-        )).first()
+        row = planned_row if planned_row is not None and planned_row[0].roadmap_id == g.active_roadmap_id else None
+        if row is None:
+            row = (await db.execute(
+                select(RoadmapTopic, RoadmapModule.title)
+                .join(RoadmapModule, RoadmapModule.id == RoadmapTopic.module_id)
+                .where(RoadmapTopic.roadmap_id == g.active_roadmap_id, RoadmapTopic.status.in_(("active", "upcoming")))
+                .order_by(RoadmapTopic.status != "active", RoadmapModule.position, RoadmapTopic.position).limit(1)
+            )).first()
         if row is None:
             continue
         topic, module_title = row
         rm = (await db.execute(select(Roadmap.total_minutes).where(Roadmap.id == g.active_roadmap_id))).scalar_one()
         done_minutes = (await db.execute(select(func.coalesce(func.sum(RoadmapTopic.estimated_minutes), 0)).where(
             RoadmapTopic.roadmap_id == g.active_roadmap_id, RoadmapTopic.status == "completed"))).scalar_one()
-        total_days = plan_days(rm, g.daily_minutes)
+        n_topics = (await db.execute(select(func.count()).select_from(RoadmapTopic).where(
+            RoadmapTopic.roadmap_id == g.active_roadmap_id))).scalar_one()
+        # A learner who takes on more lessons a day than their minutes allow finishes sooner: plan at their pace.
+        daily = max(g.daily_minutes, pace.lessons_per_day * (rm // max(n_topics, 1)))
+        total_days = plan_days(rm, daily)
         up_next = UpNext(goal_id=g.id, goal_title=g.title, topic_id=topic.id, topic_title=topic.title,
                          module_title=module_title, estimated_minutes=topic.estimated_minutes,
-                         day_number=min(total_days, done_minutes // max(g.daily_minutes, 1) + 1),
+                         day_number=min(total_days, done_minutes // max(daily, 1) + 1),
                          plan_days=total_days)
         break
 
