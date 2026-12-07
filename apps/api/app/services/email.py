@@ -100,9 +100,10 @@ def _send_smtp_sync(msg: Email, s: Settings) -> str:
 
 
 def _login_and_send(srv: smtplib.SMTP, m: EmailMessage, s: Settings, stage: list[str]) -> None:
-    if s.smtp_username:
+    user = s.smtp_username.strip()
+    if user:
         stage[0] = "login"
-        srv.login(s.smtp_username.strip(), s.smtp_password.get_secret_value())
+        srv.login(user, s.smtp_password.get_secret_value())
     stage[0] = "send"
     srv.send_message(m)
 
