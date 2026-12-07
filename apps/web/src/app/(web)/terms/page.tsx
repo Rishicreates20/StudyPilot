@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter, SiteNav } from "@/components/web/site";
-import { LegalDraftNotice, LegalPage } from "@/components/web/legal";
+import { ContactEmail, LegalDraftNotice, LegalPage } from "@/components/web/legal";
 
 export const metadata: Metadata = { title: "Terms of use" };
 
@@ -10,7 +10,7 @@ export default function TermsPage() {
   return (
     <div className="min-h-dvh bg-canvas">
       <SiteNav />
-      <LegalPage title="Terms of use" updated="6 December 2026">
+      <LegalPage title="Terms of use" updated="7 December 2026">
         <LegalDraftNotice />
 
         <p>
@@ -52,7 +52,7 @@ export default function TermsPage() {
         </p>
 
         <h2>Contact</h2>
-        <p>Questions about these terms: [contact email].</p>
+        <p>Questions about these terms: <ContactEmail />.</p>
       </LegalPage>
       <SiteFooter />
     </div>
