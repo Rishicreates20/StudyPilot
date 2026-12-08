@@ -12,6 +12,7 @@ from app.core.database import service_session
 from app.core.security import CurrentUser, _provisioned, get_current_user, get_db
 from app.models import AuditLog, Document, Export, Profile
 from app.schemas.profile import ProfileOut, ProfileUpdate, UsageAllowance, UsageOut
+from app.services.doc_files import stored_paths
 from app.services.storage import get_storage
 
 router = APIRouter(prefix="/users", tags=["profile"])
@@ -60,9 +61,10 @@ async def delete_me(request: Request, user: CurrentUser = Depends(get_current_us
     retryable), then the profile, which cascades to every user-owned row. The Supabase Auth identity itself is
     removed through Supabase Auth."""
     settings = get_settings()
-    doc_paths = [p for (p,) in (await db.execute(
-        select(Document.storage_path).where(Document.user_id == user.id, Document.storage_path.is_not(None))
-    )).all()]
+    doc_paths = [p for (path, meta) in (await db.execute(
+        select(Document.storage_path, Document.metadata_)
+        .where(Document.user_id == user.id, Document.storage_path.is_not(None))
+    )).all() for p in stored_paths(path, meta)]
     export_paths = [p for (p,) in (await db.execute(
         select(Export.storage_path).where(Export.user_id == user.id, Export.storage_path.is_not(None))
     )).all()]

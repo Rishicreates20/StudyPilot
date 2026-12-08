@@ -2,7 +2,7 @@ import type { DocumentItem } from "@/lib/api/types";
 import { dueLabel, fileSize, hostOf } from "@/lib/format";
 
 export const ACCEPT = ".pdf,.docx,.txt,.md,.markdown,.png,.jpg,.jpeg,.webp";
-export const MAX_UPLOAD_MB = 25;
+export const MAX_UPLOAD_MB = 100;
 export const IN_FLIGHT = ["awaiting_upload", "uploaded", "queued", "processing"];
 
 const SOURCE_LABEL: Record<string, string> = { pdf: "PDF", docx: "Word", text: "Text", markdown: "Markdown", image: "Photo" };
@@ -46,4 +46,14 @@ export function matchesFilter(d: DocumentItem, f: Filter): boolean {
   if (f === "sources") return d.kind === "video" || d.kind === "link";
   if (f === "assignments") return d.kind === "assignment";
   return false;
+}
+
+/** What to say while a source is being read. Long scans are read a few pages at a time and only move on while the app is open. */
+export function readingNote(metadata: Record<string, unknown> | null | undefined): string {
+  const ocr = metadata?.ocr as { batches?: number; done?: number; pages?: number } | undefined;
+  if (ocr?.batches && ocr.batches > 1) {
+    const pct = Math.round(((ocr.done ?? 0) / ocr.batches) * 100);
+    return `Reading ${ocr.pages ?? "the"} scanned pages: ${pct}% done. Keep StudyPilot open until it finishes.`;
+  }
+  return "We're reading this now. It's ready to search in a minute or two.";
 }

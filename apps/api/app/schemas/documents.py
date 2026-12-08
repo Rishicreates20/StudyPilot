@@ -79,6 +79,10 @@ class DocumentOut(Output):
 class UploadSessionOut(Output):
     document: DocumentOut
     upload: SignedUploadOut
+    parts: list[SignedUploadOut] = Field(
+        default_factory=list, description="Large files: upload byte range i*part_size_bytes.. to parts[i]. "
+                                          "When empty, upload the whole file to `upload`.")
+    part_size_bytes: int | None = None
 
 
 class DocumentStatusOut(Output):
@@ -102,3 +106,5 @@ class DocumentCreatedOut(Output):
 class DownloadOut(Output):
     url: str
     expires_in: int
+    parts: list[str] = Field(default_factory=list,
+                             description="Large files are stored in parts: fetch these in order and join them.")

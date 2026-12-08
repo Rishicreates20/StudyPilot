@@ -76,7 +76,7 @@ async def test_multipart_upload_validation(make_user):
                                                           "size_bytes": 10})
     assert mism.status_code == 415
     big = await u.post("/api/v1/documents/upload", json={"filename": "x.pdf", "mime_type": "application/pdf",
-                                                         "size_bytes": 26 * 1024 * 1024})
+                                                         "size_bytes": 101 * 1024 * 1024})
     assert big.status_code == 413
     await drain_jobs()
 
@@ -114,6 +114,61 @@ async def test_long_scanned_pdf_is_refused_before_spending_ai(make_user, monkeyp
     r = await u_post_file(make_user(), _scanned_pdf(3))
     assert r[0] == "failed"
     assert r[1]["failure_code"] == "SCAN_TOO_LARGE"
+
+
+async def test_long_scanned_pdf_is_read_in_batches(make_user, monkeypatch):
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "ocr_batch_pages", 2)
+    u = make_user()
+    r = await u.post("/api/v1/documents/file", files={"file": ("scan.pdf", _scanned_pdf(5), "application/pdf")})
+    doc_id = r.json()["document"]["id"]
+    ran = await drain_jobs()
+    assert ran == ["completed"] * 4  # split + 3 batches of 2, 2, 1 pages
+    st = (await u.get(f"/api/v1/documents/{doc_id}/status")).json()
+    assert st["status"] == "ready", st
+    assert st["page_count"] == 5 and st["chunk_count"] >= 1
+    doc = (await u.get(f"/api/v1/documents/{doc_id}")).json()
+    assert doc["metadata"]["ocr"]["done"] == doc["metadata"]["ocr"]["batches"] == 3
+    assert (await u.delete(f"/api/v1/documents/{doc_id}")).status_code == 204
+
+
+async def test_large_upload_is_split_into_parts(make_user, monkeypatch):
+    from app.core.config import get_settings
+
+    data = _pdf("Mitochondria are the powerhouse of the cell. " * 40)
+    part = len(data) // 3 + 1
+    monkeypatch.setattr(get_settings(), "upload_part_bytes", part)
+    u = make_user()
+    r = await u.post("/api/v1/documents/upload", json={"filename": "big.pdf", "mime_type": "application/pdf",
+                                                       "size_bytes": len(data)})
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert len(body["parts"]) == 3 and body["part_size_bytes"] == part
+    for i, p in enumerate(body["parts"]):
+        put = await u.client.put(p["url"].replace("http://localhost:8000", ""),
+                                 content=data[i * part:(i + 1) * part], headers={"content-type": "application/pdf"})
+        assert put.status_code == 200
+    doc_id = body["document"]["id"]
+    assert (await u.post(f"/api/v1/documents/{doc_id}/complete")).status_code == 202
+    await drain_jobs()
+    st = (await u.get(f"/api/v1/documents/{doc_id}/status")).json()
+    assert st["status"] == "ready", st
+    dl = (await u.get(f"/api/v1/documents/{doc_id}/download")).json()
+    assert len(dl["parts"]) == 3
+    assert (await u.delete(f"/api/v1/documents/{doc_id}")).status_code == 204
+
+
+def test_split_pdf_keeps_batches_small():
+    from pypdf import PdfReader
+
+    from app.services.extraction import split_pdf
+
+    batches = split_pdf(_scanned_pdf(5), [1, 2, 4, 5], max_pages=3, max_bytes=10**7)
+    assert [pages for pages, _ in batches] == [[1, 2, 4], [5]]
+    assert len(PdfReader(__import__("io").BytesIO(batches[0][1])).pages) == 3
+    tiny = split_pdf(_scanned_pdf(4), [1, 2, 3, 4], max_pages=4, max_bytes=1)
+    assert [pages for pages, _ in tiny] == [[1], [2], [3], [4]]
 
 
 async def u_post_file(u, data):

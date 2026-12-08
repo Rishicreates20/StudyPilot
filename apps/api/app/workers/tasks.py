@@ -4,6 +4,8 @@ export rendering and storage cleanup. Handlers re-check ownership and write user
 
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
@@ -19,16 +21,22 @@ from app.core.config import get_settings
 from app.core.database import service_session, user_session
 from app.core.errors import AIGenerationError, AppError, NotConfigured
 from app.models import Document, DocumentChunk, Export, Job
-from app.modules.common import notify
+from app.modules.common import enqueue_job, notify
 from app.services.chunking import Page, chunk_pages
+from app.services.doc_files import batch_names, download_original, ocr_path
 from app.services.extraction import (
+    NO_PDF_TEXT,
     Extracted,
     ExtractionError,
+    check_ocr_allowed,
     clean_text,
     extract_file,
     extract_url,
     extract_youtube,
+    ocr_pdf_batch,
+    pages_to_ocr,
     sniff_matches,
+    split_pdf,
 )
 from app.services.storage import StorageNotFound, get_storage
 from app.workers.exports import ExportInputError, build
@@ -76,6 +84,8 @@ async def _youtube_metadata(video_id: str) -> dict[str, Any]:
 
 
 async def document_ingest(job: Job) -> dict[str, Any]:
+    if "ocr_batch" in job.payload:
+        return await _ocr_batch(job)
     settings = get_settings()
     doc_id = uuid.UUID(job.payload["document_id"])
     async with user_session(job.user_id) as s:
@@ -104,13 +114,19 @@ async def document_ingest(job: Job) -> dict[str, Any]:
                 updates["title"] = extracted.metadata["page_title"][:300]
         else:
             try:
-                data = await get_storage().download(settings.storage_bucket_documents, storage_path)
+                data = await download_original(storage_path, meta)
             except StorageNotFound as exc:
                 raise ExtractionError("UPLOAD_NOT_FOUND", "We didn't receive the file. Upload it again.") from exc
             if not sniff_matches(source_type, data[:4096]):
                 raise ExtractionError("FILE_SIGNATURE_MISMATCH", "The file's contents don't match its type.")
             updates["size_bytes"] = len(data)
             extracted = await extract_file(source_type, data, mime or "")
+            ocr_pages = pages_to_ocr(extracted) if source_type == "pdf" else []
+            if ocr_pages and settings.scanned_pdf_ocr_enabled:
+                check_ocr_allowed(len(ocr_pages))
+                return await _start_ocr(job, doc_id, storage_path, meta, data, extracted, ocr_pages, updates)
+            if ocr_pages and not extracted.pages:
+                raise ExtractionError("NO_TEXT_FOUND", NO_PDF_TEXT)
     except ExtractionError as exc:
         if exc.code == "TRANSCRIPT_UNAVAILABLE":
             # The video is still a useful saved link; it just can't be searched.
@@ -121,6 +137,13 @@ async def document_ingest(job: Job) -> dict[str, Any]:
     except AppError as exc:  # e.g. UnsafeURL / URL fetch errors
         raise JobFailure(exc.code, exc.message, retryable=exc.retryable) from exc
 
+    return await _index(job, doc_id, extracted, meta, updates, title)
+
+
+async def _index(job: Job, doc_id: uuid.UUID, extracted: Extracted, meta: dict[str, Any], updates: dict[str, Any],
+                 title: str) -> dict[str, Any]:
+    """Scan, chunk, embed and store a source's text, then mark it ready."""
+    settings = get_settings()
     extracted.pages = [Page(p.number, clean_text(p.text)) for p in extracted.pages]
     full_text = "\n".join(p.text for p in extracted.pages)
     match = guard.scan(full_text)
@@ -170,6 +193,89 @@ async def document_ingest(job: Job) -> dict[str, Any]:
         await notify(s, job.user_id, "document_ready", "Your source is ready",
                      f"“{updates.get('title', title)}” is ready to study from.", {"document_id": str(doc_id)})
     return {"document_id": str(doc_id), "chunks": len(chunks), "status": status}
+
+
+# ------------------------------------------------------------------------------------- scanned PDFs, in batches
+async def _start_ocr(job: Job, doc_id: uuid.UUID, storage_path: str, meta: dict[str, Any], data: bytes,
+                     extracted: Extracted, ocr_pages: list[int], updates: dict[str, Any]) -> dict[str, Any]:
+    """Cut the scanned pages into small PDFs and queue one job per batch. Each batch runs in its own request
+    (on Vercel, inside a status poll), so a 300-page scan never has to fit in one function call."""
+    settings = get_settings()
+    storage, bucket = get_storage(), settings.storage_bucket_documents
+    await set_progress(job.id, 8, "splitting scanned pages")
+    batches = await asyncio.to_thread(split_pdf, data, ocr_pages, settings.ocr_batch_pages,
+                                      settings.ocr_batch_max_bytes)
+    for i, (_, blob) in enumerate(batches):
+        await storage.upload(bucket, ocr_path(storage_path, batch_names(i)[0]), blob, "application/pdf")
+    manifest = {"page_count": extracted.page_count, "batches": [nums for nums, _ in batches], "updates": updates,
+                "text_pages": [[p.number, p.text] for p in extracted.pages]}
+    await storage.upload(bucket, ocr_path(storage_path, "manifest.json"), json.dumps(manifest).encode(),
+                         "application/json")
+    meta["ocr"] = {"batches": len(batches), "done": 0, "pages": len(ocr_pages)}
+    await _mark_document(job.user_id, doc_id, metadata_=meta, **updates)
+    await _queue_ocr_batch(job.user_id, doc_id, 0, len(batches))
+    return {"document_id": str(doc_id), "status": "reading_scans", "batches": len(batches)}
+
+
+def _ocr_progress(done: int, total: int) -> int:
+    return 10 + int(75 * done / max(total, 1))
+
+
+async def _queue_ocr_batch(user_id: uuid.UUID, doc_id: uuid.UUID, i: int, total: int) -> None:
+    async with service_session() as s:
+        nxt = await enqueue_job(s, user_id=user_id, job_type="document_ingest",
+                                payload={"document_id": str(doc_id), "ocr_batch": i},
+                                dedupe_key=f"ocr:{doc_id}:{i}", max_attempts=4)
+        nxt.progress, nxt.stage = _ocr_progress(i, total), f"reading scanned pages ({i + 1} of {total})"
+
+
+async def _ocr_batch(job: Job) -> dict[str, Any]:
+    settings = get_settings()
+    storage, bucket = get_storage(), settings.storage_bucket_documents
+    doc_id, i = uuid.UUID(job.payload["document_id"]), int(job.payload["ocr_batch"])
+    async with user_session(job.user_id) as s:
+        doc = (await s.execute(select(Document).where(Document.id == doc_id, Document.user_id == job.user_id))
+               ).scalar_one_or_none()
+        if doc is None or not doc.storage_path:
+            return {"skipped": "document deleted"}
+        storage_path, meta, title = doc.storage_path, dict(doc.metadata_ or {}), doc.title
+    total = int((meta.get("ocr") or {}).get("batches") or 0)
+    if i >= total:
+        return {"skipped": "stale batch"}
+    await _mark_document(job.user_id, doc_id, status="processing")
+    await set_progress(job.id, _ocr_progress(i, total), f"reading scanned pages ({i + 1} of {total})")
+    pdf_name, json_name = batch_names(i)
+    try:
+        manifest = json.loads(await storage.download(bucket, ocr_path(storage_path, "manifest.json")))
+        try:  # already read on an earlier attempt or before a retry: don't pay for it twice
+            json.loads(await storage.download(bucket, ocr_path(storage_path, json_name)))
+        except StorageNotFound:
+            blob = await storage.download(bucket, ocr_path(storage_path, pdf_name))
+            pages = await ocr_pdf_batch(blob, manifest["batches"][i])
+            await storage.upload(bucket, ocr_path(storage_path, json_name),
+                                 json.dumps([[p.number, p.text] for p in pages]).encode(), "application/json")
+    except StorageNotFound as exc:
+        raise JobFailure("UPLOAD_NOT_FOUND", "We lost track of this file. Tap Try again.", retryable=False) from exc
+    except ExtractionError as exc:
+        raise JobFailure(exc.code, exc.message, retryable=exc.retryable) from exc
+
+    meta["ocr"] = {**meta["ocr"], "done": i + 1}
+    await _mark_document(job.user_id, doc_id, metadata_=meta)
+    if i + 1 < total:
+        await _queue_ocr_batch(job.user_id, doc_id, i + 1, total)
+        return {"document_id": str(doc_id), "batch": i + 1, "of": total}
+
+    # Last batch: put every page back in order and index the whole document.
+    pages = [Page(n, t) for n, t in manifest["text_pages"]]
+    for b in range(total):
+        rows = json.loads(await storage.download(bucket, ocr_path(storage_path, batch_names(b)[1])))
+        pages += [Page(n, t) for n, t in rows]
+    pages.sort(key=lambda p: p.number or 0)
+    if sum(len(p.text.strip()) for p in pages) < 20:
+        raise JobFailure("NO_TEXT_FOUND", "We couldn't find readable text in this scanned PDF.", retryable=False)
+    extracted = Extracted([p for p in pages if p.text.strip()], page_count=manifest["page_count"],
+                          metadata={"scanned_pages": meta["ocr"]["pages"]})
+    return await _index(job, doc_id, extracted, meta, dict(manifest.get("updates") or {}), title)
 
 
 async def on_document_failure(job: Job, failure: JobFailure, final: bool) -> None:

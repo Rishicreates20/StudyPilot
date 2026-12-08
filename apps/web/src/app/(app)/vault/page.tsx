@@ -12,7 +12,8 @@ import { AppSheet } from "@/components/shell/sheet";
 import { ErrorNotice, SourceSkeletons } from "@/components/shell/states";
 import { AddSourceSheet } from "@/features/add-source-sheet";
 import { AskSheet } from "@/features/ask-sheet";
-import { matchesFilter, sourceCardProps, type Filter } from "@/features/sources";
+import { matchesFilter, readingNote, sourceCardProps, type Filter } from "@/features/sources";
+import { downloadParts } from "@/features/upload";
 import { api, unwrap } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
 import { qk, useAssessments, useDocuments } from "@/lib/api/queries";
@@ -177,8 +178,15 @@ function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => voi
     onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
   });
   const download = useMutation({
-    mutationFn: () => unwrap(api.GET("/api/v1/documents/{document_id}/download", { params: { path: { document_id: doc.id } } })),
-    onSuccess: (d) => window.open(d.url, "_blank", "noopener"),
+    mutationFn: async () => {
+      const d = await unwrap(api.GET("/api/v1/documents/{document_id}/download", { params: { path: { document_id: doc.id } } }));
+      if (!d.parts?.length) return window.open(d.url, "_blank", "noopener");
+      // Big files are stored in parts: join them into one file in the browser.
+      const href = URL.createObjectURL(await downloadParts(d.parts));
+      const a = Object.assign(document.createElement("a"), { href, download: doc.filename ?? doc.title });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(href), 60_000);
+    },
     onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
   });
   const quiz = useMutation({
@@ -210,7 +218,7 @@ function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => voi
         ) : doc.status === "partial" ? (
           <NoticeBanner tone="info">We could only read part of this file. Answers may miss some pages.</NoticeBanner>
         ) : !ready ? (
-          <NoticeBanner tone="info">We&apos;re reading this now. It&apos;s ready to search in a minute or two.</NoticeBanner>
+          <NoticeBanner tone="info">{readingNote(doc.metadata)}</NoticeBanner>
         ) : (
           <p className="app-p app-muted">{plural(doc.chunk_count, "passage")} indexed{doc.page_count ? ` from ${plural(doc.page_count, "page")}` : ""}.</p>
         )}

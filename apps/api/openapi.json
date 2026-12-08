@@ -1662,7 +1662,7 @@
           "documents"
         ],
         "summary": "Create Upload",
-        "description": "Step 1 of a direct-to-storage upload: returns a signed upload URL into the private bucket. PUT the file\nthere, then call POST /documents/{id}/complete to start processing.",
+        "description": "Step 1 of a direct-to-storage upload: returns a signed upload URL into the private bucket. PUT the file\nthere, then call POST /documents/{id}/complete to start processing. Files bigger than `part_size_bytes` get\none URL per byte range in `parts` (storage caps the size of one object); they're joined when read.",
         "operationId": "create_upload_api_v1_documents_upload_post",
         "requestBody": {
           "content": {
@@ -10919,6 +10919,14 @@
           "expires_in": {
             "type": "integer",
             "title": "Expires In"
+          },
+          "parts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Parts",
+            "description": "Large files are stored in parts: fetch these in order and join them."
           }
         },
         "type": "object",
@@ -18539,6 +18547,25 @@
           },
           "upload": {
             "$ref": "#/components/schemas/SignedUploadOut"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/SignedUploadOut"
+            },
+            "type": "array",
+            "title": "Parts",
+            "description": "Large files: upload byte range i*part_size_bytes.. to parts[i]. When empty, upload the whole file to `upload`."
+          },
+          "part_size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part Size Bytes"
           }
         },
         "type": "object",
