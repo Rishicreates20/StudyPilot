@@ -33,7 +33,7 @@ from app.services.extraction import (
     extract_file,
     extract_url,
     extract_youtube,
-    ocr_pdf_batch,
+    ocr_pages,
     pages_to_ocr,
     sniff_matches,
     split_pdf,
@@ -247,17 +247,24 @@ async def _ocr_batch(job: Job) -> dict[str, Any]:
     pdf_name, json_name = batch_names(i)
     try:
         manifest = json.loads(await storage.download(bucket, ocr_path(storage_path, "manifest.json")))
-        try:  # already read on an earlier attempt or before a retry: don't pay for it twice
-            json.loads(await storage.download(bucket, ocr_path(storage_path, json_name)))
+        numbers = manifest["batches"][i]
+        try:  # pages read on an earlier attempt aren't paid for twice
+            done = {int(n): t for n, t in json.loads(await storage.download(bucket, ocr_path(storage_path, json_name)))}
         except StorageNotFound:
+            done = {}
+        if any(n not in done for n in numbers):
             blob = await storage.download(bucket, ocr_path(storage_path, pdf_name))
-            pages = await ocr_pdf_batch(blob, manifest["batches"][i])
+            done, errors = await ocr_pages(blob, numbers, done, settings.ocr_concurrency)
             await storage.upload(bucket, ocr_path(storage_path, json_name),
-                                 json.dumps([[p.number, p.text] for p in pages]).encode(), "application/json")
+                                 json.dumps(sorted(done.items())).encode(), "application/json")
+            if errors:
+                log.warning("ocr batch %s of %s: %d of %d pages failed: %s", i + 1, doc_id, len(errors), len(numbers),
+                            errors[0])
+                retryable = any(getattr(e, "retryable", False) for e in errors)
+                raise JobFailure("OCR_FAILED", "We couldn't read some scanned pages. Tap Try again.",
+                                 retryable=retryable)
     except StorageNotFound as exc:
         raise JobFailure("UPLOAD_NOT_FOUND", "We lost track of this file. Tap Try again.", retryable=False) from exc
-    except ExtractionError as exc:
-        raise JobFailure(exc.code, exc.message, retryable=exc.retryable) from exc
 
     meta["ocr"] = {**meta["ocr"], "done": i + 1}
     await _mark_document(job.user_id, doc_id, metadata_=meta)
@@ -272,7 +279,8 @@ async def _ocr_batch(job: Job) -> dict[str, Any]:
         pages += [Page(n, t) for n, t in rows]
     pages.sort(key=lambda p: p.number or 0)
     if sum(len(p.text.strip()) for p in pages) < 20:
-        raise JobFailure("NO_TEXT_FOUND", "We couldn't find readable text in this scanned PDF.", retryable=False)
+        raise JobFailure("NO_TEXT_FOUND", "We couldn't read any text in this scan. If it's faint or blurry, try a "
+                         "clearer scan.", retryable=False)
     extracted = Extracted([p for p in pages if p.text.strip()], page_count=manifest["page_count"],
                           metadata={"scanned_pages": meta["ocr"]["pages"]})
     return await _index(job, doc_id, extracted, meta, dict(manifest.get("updates") or {}), title)
