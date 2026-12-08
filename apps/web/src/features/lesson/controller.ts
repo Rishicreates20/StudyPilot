@@ -72,8 +72,8 @@ export function useLessonController(topicId: string) {
     }
   }, [topic.data?.status, topicId, qc]);
 
-  const recordSession = useCallback(async () => {
-    if (recorded.current || timer.seconds < 30) return;
+  const recordSession = useCallback(async (force = false) => {
+    if (recorded.current || (!force && timer.seconds < 30)) return;
     recorded.current = true;
     await mutations
       .recordSession({ activity_type: "lesson", topic_id: topicId, started_at: timer.startedAt.toISOString(), ended_at: new Date().toISOString() })
@@ -90,7 +90,7 @@ export function useLessonController(topicId: string) {
 
   const finish = useMutation({
     mutationFn: async () => {
-      await recordSession();
+      await recordSession(true);
       return mutations.setTopicStatus(topicId, "completed");
     },
     onSuccess: (t) => {
@@ -124,7 +124,7 @@ export function useLessonController(topicId: string) {
   const finishAndQuiz = useMutation({
     mutationFn: async () => {
       if (topic.data?.status !== "completed" && !finished) {
-        await recordSession();
+        await recordSession(true);
         try {
           const t = await mutations.setTopicStatus(topicId, "completed");
           qc.setQueryData(qk.topic(topicId), t);
@@ -135,7 +135,7 @@ export function useLessonController(topicId: string) {
         }
         setFinished(true);
       }
-      await recordSession();
+      await recordSession(true);
       return mutations.generateAssessment(topicId);
     },
     onSuccess: (a) => {

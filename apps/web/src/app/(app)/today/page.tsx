@@ -19,9 +19,29 @@ import type { Recommendation } from "@/lib/api/types";
 import { greeting, minutesLabel, plural } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
 import { TodayLessons } from "@/features/today/today-lessons";
+import { evaluateStreak } from "@/features/today/streak";
 
 const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 const enter = (i: number) => ({ className: "sp-enter", style: { ["--i" as string]: i } });
+
+function StreakFireIcon() {
+  return (
+    <span className="app-streak-fire" role="img" aria-label="New streak record fire">
+      <span className="app-streak-fire__ember app-streak-fire__ember--1" aria-hidden="true" />
+      <span className="app-streak-fire__ember app-streak-fire__ember--2" aria-hidden="true" />
+      <svg className="app-streak-fire__svg" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          className="app-streak-fire__outer"
+          d="M12 2C10.5 6 7 8.5 7 13a5 5 0 0 0 10 0c0-2.5-1.2-4.6-2.5-6-.4 1.3-1.2 2-2.2 2 .5-2.2.7-4.5-.3-7Z"
+        />
+        <path
+          className="app-streak-fire__core"
+          d="M12 10.5c-1 1.5-2.2 2.6-2.2 4.3a2.2 2.2 0 1 0 4.4 0c0-1.4-.9-2.7-2.2-4.3Z"
+        />
+      </svg>
+    </span>
+  );
+}
 
 export default function TodayPage() {
   const router = useRouter();
@@ -115,32 +135,41 @@ export default function TodayPage() {
               </div>
             ) : null}
 
-            {o && o.has_data && me.data?.preferences?.show_streak !== false ? (
-              <div {...enter(1)}>
-                <Card surface="outlined">
-                  <div className="app-row app-row--between" style={{ marginBottom: 14 }}>
-                    <h2 className="sp-display app-h2" style={{ margin: 0 }}>
-                      <CountUp value={o.streak_days} />-day streak
-                    </h2>
-                    <span className="app-caption app-muted">{minutesLabel(o.study_minutes_7d)} this week</span>
-                  </div>
-                  <StreakNote streak={o.streak_days} best={o.best_streak_days ?? 0} studiedToday={!!o.studied_today} />
-                  <div className="sp-week">
-                    {o.week.map((d, i) => {
-                      const today = i === o.week.length - 1;
-                      return (
-                        <div key={d.date} className="sp-week__day">
-                          <span className="sp-week__dot" data-done={d.active ? "true" : undefined} data-today={today ? "true" : undefined} style={{ ["--i" as string]: i }}>
-                            {d.active ? <Icon name="check" size={16} strokeWidth={2.5} label="Studied" /> : null}
-                          </span>
-                          {DAY_LETTERS[new Date(d.date + "T00:00:00").getDay()]}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </Card>
-              </div>
-            ) : null}
+            {o && o.has_data && me.data?.preferences?.show_streak !== false ? (() => {
+              const streakInfo = evaluateStreak(o.streak_days, o.best_streak_days ?? 0, !!o.studied_today);
+              return (
+                <div {...enter(1)}>
+                  <Card surface="outlined" className={streakInfo.isNewRecord ? "app-streak-record-card" : undefined}>
+                    <div className="app-row app-row--between" style={{ marginBottom: 14, flexWrap: "wrap", rowGap: 6 }}>
+                      <div className="app-row" style={{ gap: 8 }}>
+                        {streakInfo.isNewRecord ? <StreakFireIcon /> : null}
+                        <h2 className="sp-display app-h2" style={{ margin: 0, whiteSpace: "nowrap" }}>
+                          <CountUp value={o.streak_days} />-day streak
+                        </h2>
+                        {streakInfo.isNewRecord ? (
+                          <Badge tone="developing" icon="flame">New record</Badge>
+                        ) : null}
+                      </div>
+                      <span className="app-caption app-muted" style={{ whiteSpace: "nowrap" }}>{minutesLabel(o.study_minutes_7d)} this week</span>
+                    </div>
+                    <StreakNote streak={o.streak_days} best={o.best_streak_days ?? 0} studiedToday={!!o.studied_today} />
+                    <div className="sp-week">
+                      {o.week.map((d, i) => {
+                        const today = i === o.week.length - 1;
+                        return (
+                          <div key={d.date} className="sp-week__day">
+                            <span className="sp-week__dot" data-done={d.active ? "true" : undefined} data-today={today ? "true" : undefined} style={{ ["--i" as string]: i }}>
+                              {d.active ? <Icon name="check" size={16} strokeWidth={2.5} label="Studied" /> : null}
+                            </span>
+                            {DAY_LETTERS[new Date(d.date + "T00:00:00").getDay()]}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </Card>
+                </div>
+              );
+            })() : null}
 
             {o && o.has_data ? (
               <div {...enter(2)} >
@@ -245,16 +274,12 @@ function RecommendationRow({ rec, index }: { rec: Recommendation; index: number 
 
 /** One line under the streak heading: a nudge before today's session, then the learner's best run. */
 function StreakNote({ streak, best, studiedToday }: { streak: number; best: number; studiedToday: boolean }) {
-  let text: string;
-  if (!studiedToday && streak > 0) text = `Study today to make it ${streak + 1}.`;
-  else if (!studiedToday) text = "Study today to start a new streak.";
-  else if (streak >= best && streak > 1) text = "Your best streak yet. Come back tomorrow to keep it going.";
-  else text = "Done for today. Come back tomorrow to keep it going.";
+  const { noteText, showBestBadge, isNewRecord } = evaluateStreak(streak, best, studiedToday);
   return (
     <div className="app-row" style={{ gap: 8, marginBottom: 14, alignItems: "center" }}>
-      <Icon name={studiedToday ? "circle-check" : "flame"} size={18} className={studiedToday ? "app-ok" : undefined} />
-      <span className="app-caption" style={{ flex: 1 }}>{text}</span>
-      {best > streak ? <Badge tone="neutral" icon="trophy">{`Best ${plural(best, "day")}`}</Badge> : null}
+      <Icon name={isNewRecord ? "flame" : studiedToday ? "circle-check" : "flame"} size={18} className={studiedToday ? "app-ok" : undefined} />
+      <span className="app-caption" style={{ flex: 1 }}>{noteText}</span>
+      {showBestBadge ? <Badge tone="neutral" icon="trophy">{`Best ${plural(best, "day")}`}</Badge> : null}
     </div>
   );
 }

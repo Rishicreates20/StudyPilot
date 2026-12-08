@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* ThemeSwitcher logic, run before React mounts so the page never flashes the wrong theme. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
-      <body className="sp-grid">
+      <body className="sp-grid" suppressHydrationWarning>
         <Providers>{children}</Providers>
         {/* Vercel Web Analytics: the script Vercel serves on its own deployments, without the npm package. */}
         {process.env.VERCEL ? (
