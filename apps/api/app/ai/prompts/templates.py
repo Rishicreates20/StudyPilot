@@ -102,7 +102,7 @@ FLASHCARDS_V1 = Prompt(
 
 STUDY_SECTION_V1 = Prompt(
     name="study_section",
-    version="1",
+    version="2",
     role="exam-revision notes writer",
     task=(
         "Turn one section of the learner's own study material into interactive revision notes for a student who "
@@ -121,6 +121,8 @@ STUDY_SECTION_V1 = Prompt(
         "scenario or the reason behind a rule. Each has 4 distinct options of similar length with exactly one "
         "correct; answer_index is its 0-based index. Never use 'all of the above' or 'none of the above'.\n"
         "- page: the source page number of the item when the material marks it as [p.N]; otherwise null.\n"
+        "- Formulas: write every formula or equation in LaTeX wrapped in $...$ (for example "
+        "$t = \\sqrt{C^2 - \\frac{(D-d)^2}{2}}$), in any field. Plain values with units stay plain text (25 mm).\n"
         "Any list may be empty when the material has nothing of that kind. Never invent content to fill a field."
     ),
     schema=StudySectionDraft,
@@ -128,7 +130,7 @@ STUDY_SECTION_V1 = Prompt(
 
 STUDY_QUESTIONS_V1 = Prompt(
     name="study_questions",
-    version="1",
+    version="2",
     role="practice question writer",
     task=(
         "Write new multiple-choice practice questions on one section of the learner's study material. Use only "
@@ -136,7 +138,7 @@ STUDY_QUESTIONS_V1 = Prompt(
         "is a multi-step scenario or the reason behind a rule. Each question has 4 distinct options of similar "
         "length with exactly one correct; answer_index is its 0-based index. Never use 'all of the above' or "
         "'none of the above'. Do not repeat or reword any existing question. page is the source page when the "
-        "material marks it as [p.N]; otherwise null."
+        "material marks it as [p.N]; otherwise null. Write formulas in LaTeX wrapped in $...$."
     ),
     schema=StudyQuestionSetDraft,
 )

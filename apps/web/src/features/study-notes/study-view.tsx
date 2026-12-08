@@ -13,6 +13,7 @@ import { qk } from "@/lib/api/queries";
 import type { AskAnswer, StudyGuide, StudyNotes, StudyQuestion, StudySection } from "@/lib/api/types";
 import { plural } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
+import { MathText } from "./math-text";
 import { askSection, useMoreQuestions, useSectionWriter, useStudyProgress } from "./api";
 import { LEVELS, QUICK_ASKS, pageRange, score } from "./logic";
 
@@ -142,7 +143,7 @@ function ReadySection(props: {
   return (
     <article className="app-stack study-section sp-enter">
       {props.head}
-      <p className="study-summary">{notes.summary}</p>
+      <p className="study-summary"><MathText text={notes.summary} /></p>
       <div className="app-row" style={{ gap: 8, flexWrap: "wrap" }}>
         <Button size="sm" variant={props.revised ? "secondary" : "primary"} icon={props.revised ? "circle-check" : "check"} aria-pressed={props.revised} onClick={() => props.onRevised(!props.revised)}>
           {props.revised ? "Revised" : "Mark as revised"}
@@ -160,7 +161,7 @@ function ReadySection(props: {
           <ul className="study-points">
             {notes.key_points.map((k, i) => (
               <li key={i}>
-                <span>{k.exam_likely ? <mark className="study-mark">{k.text}</mark> : k.text}</span>
+                <span>{k.exam_likely ? <mark className="study-mark"><MathText text={k.text} /></mark> : <MathText text={k.text} />}</span>
                 {pg(k.page)}
               </li>
             ))}
@@ -177,8 +178,8 @@ function ReadySection(props: {
           <dl className="study-terms">
             {notes.terms.map((t, i) => (
               <div key={i} className="study-term">
-                <dt><span>{t.term}</span>{pg(t.page)}</dt>
-                <dd>{hidden(`t${i}`) ? <RevealButton onClick={() => reveal(`t${i}`)} /> : t.definition}</dd>
+                <dt><span><MathText text={t.term} /></span>{pg(t.page)}</dt>
+                <dd>{hidden(`t${i}`) ? <RevealButton onClick={() => reveal(`t${i}`)} /> : <MathText text={t.definition} />}</dd>
               </div>
             ))}
           </dl>
@@ -191,9 +192,9 @@ function ReadySection(props: {
           <div className="study-values" role="table" aria-label="Values to remember">
             {notes.values.map((v, i) => (
               <div key={i} role="row" className="study-value">
-                <span role="rowheader">{v.label}</span>
-                <strong role="cell">{hidden(`v${i}`) ? <RevealButton onClick={() => reveal(`v${i}`)} /> : v.value}</strong>
-                <span role="cell">{pg(v.page)}</span>
+                <span role="rowheader" className="study-value__label"><MathText text={v.label} /></span>
+                <strong role="cell" className="study-value__value">{hidden(`v${i}`) ? <RevealButton onClick={() => reveal(`v${i}`)} /> : <MathText text={v.value} />}</strong>
+                <span role="cell" className="study-value__page">{pg(v.page)}</span>
               </div>
             ))}
           </div>
@@ -202,21 +203,21 @@ function ReadySection(props: {
 
       {notes.steps.map((s, i) => (
         <section key={i} className="app-stack app-stack--sm">
-          <h3 className="study-h3">{s.title}</h3>
-          <ol className="study-steps">{s.steps.map((x, j) => <li key={j}>{x}</li>)}</ol>
+          <h3 className="study-h3"><MathText text={s.title} /></h3>
+          <ol className="study-steps">{s.steps.map((x, j) => <li key={j}><MathText text={x} /></li>)}</ol>
         </section>
       ))}
 
       {notes.traps.length ? (
         <Callout tone="mistake" title="Exam traps">
-          <ul className="app-list">{notes.traps.map((t, i) => <li key={i}>{t}</li>)}</ul>
+          <ul className="app-list">{notes.traps.map((t, i) => <li key={i}><MathText text={t} /></li>)}</ul>
         </Callout>
       ) : null}
 
       {notes.memory_hooks.length ? (
         <Callout tone="tip" title="Memory hooks" icon="lightbulb">
           <ul className="app-list">
-            {notes.memory_hooks.map((h, i) => <li key={i}><strong>{h.hook}</strong>{h.remember ? <span className="app-muted"> · {h.remember}</span> : null}</li>)}
+            {notes.memory_hooks.map((h, i) => <li key={i}><strong><MathText text={h.hook} /></strong>{h.remember ? <span className="app-muted"> · <MathText text={h.remember} /></span> : null}</li>)}
           </ul>
         </Callout>
       ) : null}
@@ -302,7 +303,7 @@ function PracticeQuestion({ n, q, chosen, onAnswer, pageUnit }: {
           <span className="study-eyebrow">Question {n}</span>
           <Badge tone="neutral">Level {q.level} · {LEVELS[q.level]}</Badge>
         </div>
-        <p className="study-qtext">{q.prompt}</p>
+        <p className="study-qtext"><MathText text={q.prompt} /></p>
         <div className="app-stack app-stack--sm" role="group" aria-label={`Answers for question ${n}`}>
           {q.options.map((o, i) => (
             <OptionCard
@@ -315,13 +316,13 @@ function PracticeQuestion({ n, q, chosen, onAnswer, pageUnit }: {
                 onAnswer(i);
               }}
             >
-              {o}
+              <MathText text={o} />
             </OptionCard>
           ))}
         </div>
         {show ? (
           <div className={ok ? "study-fb" : "study-fb study-fb--no"} role="status">
-            <strong>{ok ? "Correct." : `Not quite. The answer is ${LETTERS[q.answer_index]}.`}</strong> {q.explanation}
+            <strong>{ok ? "Correct." : `Not quite. The answer is ${LETTERS[q.answer_index]}.`}</strong> <MathText text={q.explanation} />
             {q.page != null && pageUnit === "page" ? <span className="study-pref"> (p.{q.page})</span> : null}
             {!ok ? (
               <div style={{ marginTop: 8 }}>
@@ -367,7 +368,7 @@ function AskSection({ docId, title }: { docId: string; title: string }) {
                 <PersonaTag tone="primary" pointer="right">{q}</PersonaTag>
               </div>
               <div className="study-answer">
-                <p className="app-p" style={{ whiteSpace: "pre-line" }}>{a.answer}</p>
+                <p className="app-p" style={{ whiteSpace: "pre-line" }}><MathText text={a.answer} /></p>
                 {a.citations.length ? (
                   <p className="app-caption app-muted app-p">
                     From your note: {a.citations.map((c) => (c.page_number != null && c.page_unit === "page" ? `p.${c.page_number}` : c.section ?? "")).filter(Boolean).join(", ") || "this section"}

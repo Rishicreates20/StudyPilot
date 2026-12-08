@@ -151,6 +151,6 @@ _RENDERERS = {
     "short_answer_grade.1": _grade,
     "rag_answer.1": _rag,
     "flashcards.1": _flashcards,
-    "study_section.1": _study_section,
-    "study_questions.1": _study_questions,
+    "study_section.2": _study_section,
+    "study_questions.2": _study_questions,
 }
