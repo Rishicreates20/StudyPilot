@@ -220,7 +220,7 @@ function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => voi
         ) : !ready ? (
           <NoticeBanner tone="info">{readingNote(doc.metadata)}</NoticeBanner>
         ) : (
-          <p className="app-p app-muted">{plural(doc.chunk_count, "passage")} indexed{doc.page_count ? ` from ${plural(doc.page_count, "page")}` : ""}.</p>
+          <p className="app-p app-muted">{plural(doc.chunk_count, "passage")} indexed{doc.page_count ? ` from ${plural(doc.page_count, "page")}` : ""}. Study it as interactive notes with key points, practice questions and Q&amp;A.</p>
         )}
         {doc.kind === "assignment" ? (
           <Switch label="Done" description={doc.due_date ? props.statusLabel : undefined} checked={doc.assignment_done} disabled={setDone.isPending} onChange={(on) => setDone.mutate(on)} />
@@ -237,7 +237,8 @@ function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => voi
           </NoticeBanner>
         ) : (
           <div className="app-stack app-stack--sm">
-            {ready && doc.kind !== "assignment" ? <Button fullWidth icon="map" onClick={planFromNotes}>Make a study plan from this</Button> : null}
+            {ready ? <Button fullWidth icon="book-open" onClick={() => router.push(`/vault/${doc.id}`)}>Study these notes</Button> : null}
+            {ready && doc.kind !== "assignment" ? <Button fullWidth variant="secondary" icon="map" onClick={planFromNotes}>Make a study plan from this</Button> : null}
             {ready ? <Button fullWidth variant="secondary" icon="circle-check" loading={quiz.isPending} onClick={() => quiz.mutate()}>Quiz me on this</Button> : null}
             {ready ? <Button fullWidth variant="secondary" icon="sparkles" onClick={() => setAsk(true)}>Ask about this</Button> : null}
             {ready ? <Button fullWidth variant="secondary" icon="layers" loading={cards.isPending} onClick={() => cards.mutate()}>Make flashcards</Button> : null}

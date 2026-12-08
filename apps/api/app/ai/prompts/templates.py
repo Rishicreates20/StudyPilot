@@ -11,6 +11,8 @@ from app.ai.schemas import (
     RagAnswerDraft,
     RoadmapDraft,
     ShortAnswerGrade,
+    StudyQuestionSetDraft,
+    StudySectionDraft,
 )
 
 ROADMAP_V1 = Prompt(
@@ -95,4 +97,46 @@ FLASHCARDS_V1 = Prompt(
         "question or cue, the back is the shortest complete answer. Avoid yes/no fronts and duplicate cards."
     ),
     schema=FlashcardSetDraft,
+)
+
+
+STUDY_SECTION_V1 = Prompt(
+    name="study_section",
+    version="1",
+    role="exam-revision notes writer",
+    task=(
+        "Turn one section of the learner's own study material into interactive revision notes for a student who "
+        "will be tested on it. Use only facts in the material; keep exact numbers, units, names, codes, formulas "
+        "and definitions. Write tersely, with no filler such as 'this section discusses'.\n"
+        "- title: a short, specific section title (use the material's own heading where it has one).\n"
+        "- summary: 2-3 sentences on what the section covers and why it matters.\n"
+        "- key_points: 4-10 single facts or rules; set exam_likely on the 2-3 most testable.\n"
+        "- terms: up to 8 key terms with one-sentence definitions as the material gives them.\n"
+        "- values: every number, limit, ratio, formula or code worth memorising (label + exact value), up to 12.\n"
+        "- steps: only where the material gives an order (procedures, sequences), up to 3.\n"
+        "- traps: 2-4 things easy to confuse, exceptions or look-alike values.\n"
+        "- memory_hooks: up to 2 short mnemonics, only where they genuinely help.\n"
+        "- questions: exactly 3 multiple-choice questions, one at each level: level 1 recalls a stated fact, "
+        "level 2 applies it (classify a case, pick a method, one-step calculation), level 3 is a multi-step "
+        "scenario or the reason behind a rule. Each has 4 distinct options of similar length with exactly one "
+        "correct; answer_index is its 0-based index. Never use 'all of the above' or 'none of the above'.\n"
+        "- page: the source page number of the item when the material marks it as [p.N]; otherwise null.\n"
+        "Any list may be empty when the material has nothing of that kind. Never invent content to fill a field."
+    ),
+    schema=StudySectionDraft,
+)
+
+STUDY_QUESTIONS_V1 = Prompt(
+    name="study_questions",
+    version="1",
+    role="practice question writer",
+    task=(
+        "Write new multiple-choice practice questions on one section of the learner's study material. Use only "
+        "facts in the material. Mix levels as requested: level 1 recalls a stated fact, level 2 applies it, level 3 "
+        "is a multi-step scenario or the reason behind a rule. Each question has 4 distinct options of similar "
+        "length with exactly one correct; answer_index is its 0-based index. Never use 'all of the above' or "
+        "'none of the above'. Do not repeat or reword any existing question. page is the source page when the "
+        "material marks it as [p.N]; otherwise null."
+    ),
+    schema=StudyQuestionSetDraft,
 )

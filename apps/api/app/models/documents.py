@@ -57,3 +57,19 @@ class DocumentChunk(Base):
     content_tsv: Mapped[Any] = mapped_column(TSVECTOR, Computed("to_tsvector('simple', content)"), deferred=True)
     metadata_: Mapped[dict[str, Any]] = mapped_column("metadata", JSONB, default=dict)
     created_at: Mapped[datetime] = created_at()
+
+
+class StudyGuide(Base):
+    """Interactive study notes for one document (migrations/sql/0009). `outline` is the list of sections,
+    `sections` maps a section id to its written notes, `progress` holds practice answers and revised marks."""
+
+    __tablename__ = "study_guides"
+
+    document_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    outline: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    sections: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    progress: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    source_chunk_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = created_at()
+    updated_at: Mapped[datetime] = updated_at()

@@ -1,6 +1,6 @@
 from app.models.assessment import AnswerResponse, Assessment, Question, QuestionAnswerKey, QuizAttempt
 from app.models.base import Base
-from app.models.documents import Document, DocumentChunk
+from app.models.documents import Document, DocumentChunk, StudyGuide
 from app.models.early_access import EarlyAccessSignup
 from app.models.engagement import ReminderDelivery, ShareLink
 from app.models.learning import Goal, Lesson, Roadmap, RoadmapModule, RoadmapTopic, StudySession
@@ -38,6 +38,7 @@ from app.models.study import (
 )
 
 __all__ = [
+    "StudyGuide",
     "AIGeneration", "AnswerResponse", "Assessment", "AuditLog", "Base", "Document", "DocumentChunk", "Export",
     "Flashcard", "FlashcardReview", "Goal", "IdempotencyKey", "Job", "Lesson", "Notification", "Profile",
     "PromptInjectionLog", "Question", "QuestionAnswerKey", "QuizAttempt", "Recommendation",

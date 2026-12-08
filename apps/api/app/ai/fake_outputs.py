@@ -119,6 +119,31 @@ def _flashcards(ctx: dict[str, Any]) -> dict[str, Any]:
                       for i in range(count)]}
 
 
+def _study_q(topic: str, i: int, level: int) -> dict[str, Any]:
+    return {"level": level, "prompt": f"{topic}: practice question {i + 1}?",
+            "options": [f"Right answer {i + 1}", f"Wrong A{i + 1}", f"Wrong B{i + 1}", f"Wrong C{i + 1}"],
+            "answer_index": 0, "explanation": "Offline sample explanation.", "page": None}
+
+
+def _study_section(ctx: dict[str, Any]) -> dict[str, Any]:
+    topic = ctx.get("section_title") or "This section"
+    return {
+        "title": topic, "summary": f"{topic} in brief: an offline sample summary for local development.",
+        "key_points": [{"text": f"{topic}: key point {i + 1}.", "page": None, "exam_likely": i == 0} for i in range(4)],
+        "terms": [{"term": f"Term {i + 1}", "definition": f"Definition {i + 1}.", "page": None} for i in range(2)],
+        "values": [{"label": "Sample value", "value": "42 mm", "page": None}],
+        "steps": [{"title": "Sample procedure", "steps": ["First step", "Second step"]}],
+        "traps": ["Don't confuse the two sample terms."], "memory_hooks": [{"remember": "the steps", "hook": "F-S"}],
+        "questions": [_study_q(topic, i, i + 1) for i in range(3)],
+    }
+
+
+def _study_questions(ctx: dict[str, Any]) -> dict[str, Any]:
+    topic = ctx.get("section_title") or "This section"
+    start = int(ctx.get("start") or 0)
+    return {"questions": [_study_q(topic, start + i, (i % 3) + 1) for i in range(int(ctx.get("count") or 3))]}
+
+
 _RENDERERS = {
     "roadmap.1": _roadmap,
     "lesson.1": _lesson,
@@ -126,4 +151,6 @@ _RENDERERS = {
     "short_answer_grade.1": _grade,
     "rag_answer.1": _rag,
     "flashcards.1": _flashcards,
+    "study_section.1": _study_section,
+    "study_questions.1": _study_questions,
 }

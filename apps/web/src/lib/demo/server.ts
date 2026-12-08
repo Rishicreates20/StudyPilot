@@ -546,6 +546,63 @@ on("GET", "/documents/{id}/download", () => {
   throw new HttpError(404, "DEMO_NO_FILES", "Files aren't stored in the demo.");
 });
 
+// Study notes: sample interactive notes so the study view can be tried without the API.
+const studyStore = (): Record<string, S["StudyGuideOut"]> => ((load() as unknown as { study?: Record<string, S["StudyGuideOut"]> }).study ??= {});
+function studyGuide(id: string): S["StudyGuideOut"] {
+  const d = doc(id);
+  const all = studyStore();
+  all[id] ??= {
+    document_id: id, title: d.title, page_unit: "page", progress: { answers: {}, revised: [] },
+    sections: ["Overview", "Key ideas", "Worked examples", "Common mistakes"].map((t, i) => ({
+      id: `s${i + 1}`, position: i, title: t, first_page: i * 2 + 1, last_page: i * 2 + 2, status: "pending", notes: null,
+    })),
+  };
+  return all[id];
+}
+const demoQ = (sid: string, n: number, level: 1 | 2 | 3): S["StudyQuestionOut"] => ({
+  id: `${sid}q${n}`, level, prompt: `Sample ${["recall", "applied", "tricky"][level - 1]} question ${n + 1} on this section?`,
+  options: ["A plausible wrong answer", "The right answer", "Another wrong answer", "A look-alike value"], answer_index: 1,
+  explanation: "In the real app the explanation comes from your own note, with the page.", page: 1,
+});
+on("GET", "/documents/{id}/study", (m) => studyGuide(m[1]));
+on("POST", "/documents/{id}/study/sections/{sid}", (m) => {
+  const g = studyGuide(m[1]);
+  const s = g.sections.find((x) => x.id === m[2]);
+  if (!s) throw new HttpError(404, "NOT_FOUND", "That section doesn't exist.");
+  s.status = "ready";
+  s.notes ??= {
+    summary: `A sample summary of “${s.title}”. In the real app this is written from your note, keeping its exact numbers and definitions.`,
+    key_points: [
+      { text: "The most testable fact in this section is highlighted.", page: s.first_page, exam_likely: true },
+      { text: "Each key point is one fact or rule, with the page it came from.", page: s.first_page, exam_likely: false },
+      { text: "Hide answers turns terms and values into a self-test.", page: s.last_page, exam_likely: false },
+    ],
+    terms: [{ term: "Module", definition: "Pitch circle diameter divided by the number of teeth.", page: s.first_page }],
+    values: [{ label: "Sample limit", value: "25 mm", page: s.first_page }],
+    steps: [], traps: ["Two look-alike values are easy to mix up."], memory_hooks: [],
+    questions: [1, 2, 3].map((l, i) => demoQ(s.id, i, l as 1 | 2 | 3)),
+  };
+  save();
+  return s;
+});
+on("POST", "/documents/{id}/study/sections/{sid}/questions", (m) => {
+  const s = studyGuide(m[1]).sections.find((x) => x.id === m[2]);
+  if (!s?.notes) throw new HttpError(409, "SECTION_NOT_WRITTEN", "Open this section first, then add questions.");
+  const n = s.notes.questions.length;
+  s.notes.questions.push(...[0, 1, 2].map((i) => demoQ(s.id, n + i, ((i % 3) + 1) as 1 | 2 | 3)));
+  save();
+  return s;
+});
+on("PATCH", "/documents/{id}/study/progress", (m, b) => {
+  const g = studyGuide(m[1]);
+  const a = b.answer as { question_id: string; choice: number } | undefined;
+  const r = b.revised as { section_id: string; done: boolean } | undefined;
+  if (a) g.progress.answers[a.question_id] = a.choice;
+  if (r) g.progress.revised = [...g.progress.revised.filter((x) => x !== r.section_id), ...(r.done ? [r.section_id] : [])];
+  save();
+  return g.progress;
+});
+
 on("POST", "/ai/ask", (_m, b) => {
   const d = load();
   const ready = d.docs.filter((x) => x.status === "ready" && (!(b.document_ids as string[])?.length || (b.document_ids as string[]).includes(x.id)));

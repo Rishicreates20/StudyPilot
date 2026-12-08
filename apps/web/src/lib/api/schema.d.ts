@@ -1836,6 +1836,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{document_id}/study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Study Guide
+         * @description The document split into sections, with the notes written so far and the learner's progress. Opening it
+         *     costs no AI: each section is written by POST .../study/sections/{section_id}.
+         */
+        get: operations["get_study_guide_api_v1_documents__document_id__study_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{document_id}/study/sections/{section_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write Section
+         * @description Write one section's interactive notes (one AI call), or return them if they're already written.
+         */
+        post: operations["write_section_api_v1_documents__document_id__study_sections__section_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{document_id}/study/sections/{section_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * More Questions
+         * @description Add practice questions to a written section (one at each level, then mixed), up to 15 a section.
+         */
+        post: operations["more_questions_api_v1_documents__document_id__study_sections__section_id__questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{document_id}/study/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Progress
+         * @description Record a practice answer and/or mark a section revised. Answers sync across the learner's devices.
+         */
+        patch: operations["update_progress_api_v1_documents__document_id__study_progress_patch"];
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -4533,6 +4614,74 @@ export interface components {
                 [key: string]: boolean;
             };
         };
+        /** StudyAnswerIn */
+        StudyAnswerIn: {
+            /** Question Id */
+            question_id: string;
+            /** Choice */
+            choice: number;
+        };
+        /** StudyGuideOut */
+        StudyGuideOut: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Page Unit
+             * @enum {string}
+             */
+            page_unit: "page" | "seconds" | "none";
+            /** Sections */
+            sections: components["schemas"]["StudySectionOut"][];
+            progress: components["schemas"]["StudyProgressOut"];
+        };
+        /** StudyHookOut */
+        StudyHookOut: {
+            /** Remember */
+            remember: string;
+            /** Hook */
+            hook: string;
+        };
+        /** StudyMoreQuestionsIn */
+        StudyMoreQuestionsIn: {
+            /**
+             * Count
+             * @default 3
+             */
+            count?: number;
+        };
+        /** StudyNotesOut */
+        StudyNotesOut: {
+            /** Summary */
+            summary: string;
+            /** Key Points */
+            key_points: components["schemas"]["StudyPointOut"][];
+            /** Terms */
+            terms: components["schemas"]["StudyTermOut"][];
+            /** Values */
+            values: components["schemas"]["StudyValueOut"][];
+            /** Steps */
+            steps: components["schemas"]["StudyStepsOut"][];
+            /** Traps */
+            traps: string[];
+            /** Memory Hooks */
+            memory_hooks: components["schemas"]["StudyHookOut"][];
+            /** Questions */
+            questions: components["schemas"]["StudyQuestionOut"][];
+        };
+        /** StudyPointOut */
+        StudyPointOut: {
+            /** Text */
+            text: string;
+            /** Page */
+            page: number | null;
+            /** Exam Likely */
+            exam_likely: boolean;
+        };
         /** StudyPreferences */
         StudyPreferences: {
             /**
@@ -4566,6 +4715,76 @@ export interface components {
              */
             low_bandwidth?: boolean;
             reminders?: components["schemas"]["ReminderSettings"];
+        };
+        /** StudyProgressOut */
+        StudyProgressOut: {
+            /**
+             * Answers
+             * @description question id -> chosen option index
+             */
+            answers: {
+                [key: string]: number;
+            };
+            /**
+             * Revised
+             * @description section ids marked as revised
+             */
+            revised: string[];
+        };
+        /** StudyProgressUpdate */
+        StudyProgressUpdate: {
+            answer?: components["schemas"]["StudyAnswerIn"] | null;
+            revised?: components["schemas"]["StudyRevisedIn"] | null;
+        };
+        /**
+         * StudyQuestionOut
+         * @description A practice question inside the notes. These are self-checks, so the answer ships with the question and
+         *     the reader marks it instantly; graded quizzes still go through /assessments and never expose keys.
+         */
+        StudyQuestionOut: {
+            /** Id */
+            id: string;
+            /**
+             * Level
+             * @enum {integer}
+             */
+            level: 1 | 2 | 3;
+            /** Prompt */
+            prompt: string;
+            /** Options */
+            options: string[];
+            /** Answer Index */
+            answer_index: number;
+            /** Explanation */
+            explanation: string;
+            /** Page */
+            page: number | null;
+        };
+        /** StudyRevisedIn */
+        StudyRevisedIn: {
+            /** Section Id */
+            section_id: string;
+            /** Done */
+            done: boolean;
+        };
+        /** StudySectionOut */
+        StudySectionOut: {
+            /** Id */
+            id: string;
+            /** Position */
+            position: number;
+            /** Title */
+            title: string;
+            /** First Page */
+            first_page: number | null;
+            /** Last Page */
+            last_page: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "ready";
+            notes: components["schemas"]["StudyNotesOut"] | null;
         };
         /** StudySessionCreate */
         StudySessionCreate: {
@@ -4614,6 +4833,31 @@ export interface components {
             ended_at: string;
             /** Duration Seconds */
             duration_seconds: number;
+        };
+        /** StudyStepsOut */
+        StudyStepsOut: {
+            /** Title */
+            title: string;
+            /** Steps */
+            steps: string[];
+        };
+        /** StudyTermOut */
+        StudyTermOut: {
+            /** Term */
+            term: string;
+            /** Definition */
+            definition: string;
+            /** Page */
+            page: number | null;
+        };
+        /** StudyValueOut */
+        StudyValueOut: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+            /** Page */
+            page: number | null;
         };
         /** SubmissionIn */
         SubmissionIn: {
@@ -11368,6 +11612,215 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TodayPlan"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_study_guide_api_v1_documents__document_id__study_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyGuideOut"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    write_section_api_v1_documents__document_id__study_sections__section_id__post: {
+        parameters: {
+            query?: {
+                /** @description Write the notes again even if they exist */
+                rewrite?: boolean;
+            };
+            header?: never;
+            path: {
+                document_id: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudySectionOut"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    more_questions_api_v1_documents__document_id__study_sections__section_id__questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StudyMoreQuestionsIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudySectionOut"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    update_progress_api_v1_documents__document_id__study_progress_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyProgressUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyProgressOut"];
                 };
             };
             /** @description Missing or invalid session */
