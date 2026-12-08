@@ -143,10 +143,12 @@ dimensions.
   (`parts` in the upload response) and joined again on the server. Downloads return the part URLs in order.
 - Typed PDFs, Word, text and Markdown are parsed on the server (pypdf, python-docx), which costs no AI credits.
   Only photos and **scanned** PDFs (no selectable text) go to the vision model. Scanned pages are read in
-  batches of `OCR_BATCH_PAGES` (8) pages and at most `OCR_BATCH_MAX_BYTES` (12 MB), one background job per batch,
-  so with inline jobs each status poll reads one batch and no single function call runs long. Batch PDFs and
-  results sit under `{dir}/ocr/` so a retried batch doesn't pay twice. Limits: `SCANNED_PDF_OCR_MAX_PAGES` (400),
-  `OCR_TIMEOUT_SECONDS` (120); `SCANNED_PDF_OCR_ENABLED=false` turns it off. A PDF where at least a quarter of
+  background jobs of `OCR_BATCH_PAGES` (12) pages, one job per status poll when jobs run inline. Inside a job,
+  `OCR_CONCURRENCY` (6) pages are read at once, each sent as a ~250 KB JPEG (the page's scan photo shrunk to
+  1600 px) or, for other pages, as a one-page PDF. When Gemini refuses to copy a printed page word for word
+  (finish reason RECITATION) the page is read again as complete study notes. Pages already read are kept in
+  `{dir}/ocr/bNNN.json`, so a retry only reads the pages that failed. Limits: `SCANNED_PDF_OCR_MAX_PAGES` (400),
+  `OCR_TIMEOUT_SECONDS` (60, per page); `SCANNED_PDF_OCR_ENABLED=false` turns it off. A PDF where at least a quarter of
   the pages have no text gets those pages read too.
 - Roadmaps built from notes see chunks sampled evenly across the whole source (up to 16,000 characters), so a
   long PDF shapes the plan by all its chapters. Lessons pull matching passages from the learner's notes, and

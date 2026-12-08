@@ -101,9 +101,10 @@ class Settings(BaseSettings):
     # a serverless request. Typed PDFs are parsed locally for free.
     scanned_pdf_ocr_enabled: bool = True
     scanned_pdf_ocr_max_pages: int = 400
-    ocr_batch_pages: int = 8
-    ocr_batch_max_bytes: int = 12 * 1024 * 1024  # stays under Gemini's 20 MB inline request limit
-    ocr_timeout_seconds: float = 120.0
+    ocr_batch_pages: int = 12  # pages per background job (one status poll on serverless)
+    ocr_concurrency: int = 6  # pages read at the same time inside a job
+    ocr_batch_max_bytes: int = 40 * 1024 * 1024  # batch PDFs are only stored; pages go to the model one by one
+    ocr_timeout_seconds: float = 60.0  # per page
     max_documents_per_user: int = 200
     chunk_max_tokens: int = 512
     chunk_overlap_tokens: int = 64

@@ -195,26 +195,114 @@ def split_pdf(data: bytes, page_numbers: list[int], max_pages: int, max_bytes: i
     return out
 
 
-async def ocr_pdf_batch(data: bytes, page_numbers: list[int]) -> list[Page]:
-    """Read one small PDF of scanned pages with the vision model. Its pages are numbered 1..n inside the file;
-    they're mapped back to page_numbers (the pages' numbers in the original upload)."""
-    from app.ai.provider import PDF_OCR_PROMPT, ProviderError, get_llm
+OCR_MAX_SIDE = 1600  # px: plenty for printed notes, and a ~150 KB JPEG uploads and reads far faster than a 3 MB scan
+
+
+def _dominant_jpeg(page) -> tuple[bytes, int] | None:
+    """The JPEG that covers a scanned page (scanner apps save one big photo per page), and the page rotation."""
+    from pypdf.generic import IndirectObject
+
+    res = page.get("/Resources")
+    res = res.get_object() if isinstance(res, IndirectObject) else res
+    xobjs = (res or {}).get("/XObject")
+    if not xobjs:
+        return None
+    images = []
+    for ref in xobjs.get_object().values():
+        obj = ref.get_object()
+        if obj.get("/Subtype") != "/Image":
+            continue
+        images.append((int(obj.get("/Width", 0)) * int(obj.get("/Height", 0)), obj))
+    if not images:
+        return None
+    images.sort(key=lambda x: x[0], reverse=True)
+    area, obj = images[0]
+    filters = obj.get("/Filter")
+    filters = [filters] if not isinstance(filters, list) else list(filters)
+    if area < 300_000 or area < 0.8 * sum(a for a, _ in images) or [str(f) for f in filters] != ["/DCTDecode"]:
+        return None
+    return obj._data, int(page.get("/Rotate", 0) or 0)
+
+
+def page_payloads(data: bytes) -> list[tuple[bytes, str]]:
+    """One small upload per page of a scanned PDF: a downscaled JPEG when the page is a single scan photo,
+    otherwise that page alone as a PDF."""
+    from pypdf import PdfReader, PdfWriter
+
+    reader = PdfReader(io.BytesIO(data))
+    out: list[tuple[bytes, str]] = []
+    for page in reader.pages:
+        try:
+            found = _dominant_jpeg(page)
+            if found:
+                out.append((_shrink_jpeg(*found), "image/jpeg"))
+                continue
+        except Exception:  # noqa: BLE001  (odd image encodings fall back to the page as a PDF)
+            pass
+        w = PdfWriter()
+        w.add_page(page)
+        buf = io.BytesIO()
+        w.write(buf)
+        out.append((buf.getvalue(), "application/pdf"))
+    return out
+
+
+def _shrink_jpeg(jpeg: bytes, rotate: int = 0) -> bytes:
+    from PIL import Image
+
+    im = Image.open(io.BytesIO(jpeg))
+    im.draft("RGB", (OCR_MAX_SIDE, OCR_MAX_SIDE))  # decode at 1/2, 1/4 or 1/8 scale: fast even for 12 MP scans
+    im = im.convert("RGB")
+    im.thumbnail((OCR_MAX_SIDE, OCR_MAX_SIDE))
+    if rotate % 360:
+        im = im.rotate(-rotate, expand=True)
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=80, optimize=True)
+    return buf.getvalue()
+
+
+async def ocr_page(data: bytes, mime_type: str) -> str:
+    """Read one scanned page. When the model won't copy a printed page word for word (RECITATION), ask it for
+    complete study notes of the page instead; a page it still can't read comes back empty."""
+    from app.ai.provider import PAGE_NOTES_PROMPT, PAGE_OCR_PROMPT, ProviderError, get_llm
     from app.core.config import get_settings
 
+    llm, model = get_llm(), get_settings().ai_text_model
     try:
-        res = await get_llm().extract_image_text(data, "application/pdf", get_settings().ai_text_model,
-                                                 prompt=PDF_OCR_PROMPT)
+        res = await llm.extract_image_text(data, mime_type, model, prompt=PAGE_OCR_PROMPT)
     except ProviderError as exc:
-        if exc.code == "OCR_UNSUPPORTED":
-            raise ExtractionError("NO_TEXT_FOUND", NO_PDF_TEXT) from exc
-        raise ExtractionError("OCR_FAILED", "We couldn't read the text in this scanned PDF.",
-                              retryable=exc.retryable) from exc
-    pages = []
-    for p in split_ocr_pages(clean_text(res.text)):
-        idx = (p.number or 1) - 1
-        number = page_numbers[idx] if 0 <= idx < len(page_numbers) else page_numbers[-1]
-        pages.append(Page(number, p.text))
-    return pages
+        if exc.code not in ("RECITATION", "EMPTY_OUTPUT"):
+            raise
+        try:
+            res = await llm.extract_image_text(data, mime_type, model, prompt=PAGE_NOTES_PROMPT)
+        except ProviderError as again:
+            if again.code in ("RECITATION", "EMPTY_OUTPUT"):
+                return ""
+            raise
+    text = clean_text(res.text)
+    return "\n\n".join(p.text for p in split_ocr_pages(text))  # drop any '=== Page N ===' marker it added
+
+
+async def ocr_pages(data: bytes, page_numbers: list[int], done: dict[int, str],
+                    concurrency: int) -> tuple[dict[int, str], list[Exception]]:
+    """Read the pages of one batch PDF, several at a time. Pages in `done` are skipped (read on an earlier
+    attempt). Returns every page read so far and the errors of the pages that failed."""
+    from app.ai.provider import ProviderError
+
+    payloads = await asyncio.to_thread(page_payloads, data)
+    sem = asyncio.Semaphore(max(1, concurrency))
+    results = dict(done)
+    errors: list[Exception] = []
+
+    async def one(number: int, payload: tuple[bytes, str]) -> None:
+        async with sem:
+            try:
+                results[number] = await ocr_page(*payload)
+            except ProviderError as exc:
+                errors.append(exc)
+
+    await asyncio.gather(*(one(n, p) for n, p in zip(page_numbers, payloads, strict=False) if n not in done))
+    return results, errors
 
 
 async def extract_file(source_type: str, data: bytes, mime_type: str) -> Extracted:

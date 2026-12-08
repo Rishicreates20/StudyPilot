@@ -233,3 +233,75 @@ async def test_nul_characters_in_extracted_text_are_dropped(make_user, monkeypat
     u = make_user()
     r = await u_post_file(u, _pdf("Servlets handle HTTP requests in Java web applications. " * 5))
     assert r[0] == "ready", r[1]
+
+
+def _photo_pdf(pages: int = 2) -> bytes:
+    """A phone-scanner style PDF: each page is one big JPEG photo."""
+    from fpdf import FPDF
+    from PIL import Image, ImageDraw
+
+    pdf = FPDF()
+    for i in range(pages):
+        im = Image.new("RGB", (1400, 2000), "white")
+        ImageDraw.Draw(im).text((100, 100), f"Belt drive page {i + 1}", fill="black")
+        buf = __import__("io").BytesIO()
+        im.save(buf, "JPEG")
+        pdf.add_page()
+        pdf.image(buf, x=0, y=0, w=210, h=297)
+    return bytes(pdf.output())
+
+
+def test_scan_photos_are_sent_small():
+    from app.services.extraction import OCR_MAX_SIDE, page_payloads
+
+    payloads = page_payloads(_photo_pdf(2))
+    assert [m for _, m in payloads] == ["image/jpeg", "image/jpeg"]
+    from PIL import Image
+
+    im = Image.open(__import__("io").BytesIO(payloads[0][0]))
+    assert max(im.size) <= OCR_MAX_SIDE
+    assert [m for _, m in page_payloads(_scanned_pdf(1))] == ["application/pdf"]
+
+
+async def test_printed_page_the_model_wont_copy_is_read_as_notes(make_user, monkeypatch):
+    from app.ai.provider import PAGE_OCR_PROMPT, FakeProvider, LLMResult, ProviderError
+
+    async def picky(self, data, mime_type, model, prompt=None):
+        if prompt == PAGE_OCR_PROMPT:
+            raise ProviderError("no text", retryable=False, code="RECITATION")
+        return LLMResult(text="Belt drives transmit power between parallel shafts using friction.",
+                         provider="fake", model=model)
+
+    monkeypatch.setattr(FakeProvider, "extract_image_text", picky)
+    r = await u_post_file(make_user(), _photo_pdf(2))
+    assert r[0] == "ready", r[1]
+    assert r[1]["page_count"] == 2
+
+
+async def test_failed_pages_are_retried_without_rereading_the_rest(make_user, monkeypatch):
+    from app.ai.provider import FakeProvider, LLMResult, ProviderError
+
+    calls = {"n": 0}
+
+    async def flaky(self, data, mime_type, model, prompt=None):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise ProviderError("rate limited", retryable=True, code="PROVIDER_ERROR", status=429)
+        return LLMResult(text="Gear drives give a positive drive with no slip.", provider="fake", model=model)
+
+    monkeypatch.setattr(FakeProvider, "extract_image_text", flaky)
+    u = make_user()
+    r = await u.post("/api/v1/documents/file", files={"file": ("scan.pdf", _photo_pdf(3), "application/pdf")})
+    doc_id = r.json()["document"]["id"]
+    for _ in range(4):
+        await drain_jobs()
+        from sqlalchemy import func, update
+
+        from app.core.database import service_session
+        from app.models import Job
+
+        async with service_session() as s:  # skip the retry backoff
+            await s.execute(update(Job).where(Job.status == "queued").values(run_after=func.now()))
+    st = (await u.get(f"/api/v1/documents/{doc_id}/status")).json()
+    assert st["status"] == "ready", st
+    assert calls["n"] == 4  # 3 pages + 1 retry of the failed page
