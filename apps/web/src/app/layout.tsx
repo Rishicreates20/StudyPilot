@@ -7,7 +7,8 @@ import { THEME_BOOT_SCRIPT } from "@/design-system/theme-boot";
 
 // Link previews (X, LinkedIn, WhatsApp) need absolute image URLs on a domain crawlers can open. The per-deployment
 // *.vercel.app URLs sit behind Vercel Authentication, so point at the public production domain unless told otherwise.
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://studypilot-web-ten.vercel.app";
+// `||` rather than `??`: an empty NEXT_PUBLIC_SITE_URL must fall back too, since `new URL("")` throws.
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://studypilot-web-ten.vercel.app";
 const SHARE_TITLE = "StudyPilot · From learning confusion to learning clarity";
 const SHARE_DESCRIPTION =
   "Your goal in, a day-by-day study plan out, with lessons, quick quizzes and reviews of what you missed. Free early access for students.";
