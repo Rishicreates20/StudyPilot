@@ -6,7 +6,9 @@ export const env = {
 };
 
 /** Demo build: an in-browser sample API and a pretend sign-in, so the screens can be tried with no backend. */
-export const isDemo = process.env.NEXT_PUBLIC_DEMO_MODE === "1";
+export const isDemo =
+  process.env.NEXT_PUBLIC_DEMO_MODE === "1" ||
+  (process.env.NEXT_PUBLIC_DEMO_MODE !== "0" && !(env.supabaseUrl && env.supabaseAnonKey));
 
 export const isAuthConfigured = isDemo || Boolean(env.supabaseUrl && env.supabaseAnonKey);
 

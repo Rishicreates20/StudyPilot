@@ -44,10 +44,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="sp-grid">
         <Providers>{children}</Providers>
         {/* Vercel Web Analytics: the script Vercel serves on its own deployments, without the npm package. */}
-        <Script id="vercel-analytics-queue" strategy="afterInteractive">
-          {"window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };"}
-        </Script>
-        <Script src="/_vercel/insights/script.js" strategy="afterInteractive" />
+        {process.env.VERCEL ? (
+          <>
+            <Script id="vercel-analytics-queue" strategy="afterInteractive">
+              {"window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };"}
+            </Script>
+            <Script src="/_vercel/insights/script.js" strategy="afterInteractive" />
+          </>
+        ) : null}
       </body>
     </html>
   );
