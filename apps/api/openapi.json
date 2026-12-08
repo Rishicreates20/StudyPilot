@@ -9312,6 +9312,339 @@
         }
       }
     },
+    "/api/v1/documents/{document_id}/study": {
+      "get": {
+        "tags": [
+          "study notes"
+        ],
+        "summary": "Get Study Guide",
+        "description": "The document split into sections, with the notes written so far and the learner's progress. Opening it\ncosts no AI: each section is written by POST .../study/sections/{section_id}.",
+        "operationId": "get_study_guide_api_v1_documents__document_id__study_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyGuideOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{document_id}/study/sections/{section_id}": {
+      "post": {
+        "tags": [
+          "study notes"
+        ],
+        "summary": "Write Section",
+        "description": "Write one section's interactive notes (one AI call), or return them if they're already written.",
+        "operationId": "write_section_api_v1_documents__document_id__study_sections__section_id__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "section_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Section Id"
+            }
+          },
+          {
+            "name": "rewrite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Write the notes again even if they exist",
+              "default": false,
+              "title": "Rewrite"
+            },
+            "description": "Write the notes again even if they exist"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudySectionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{document_id}/study/sections/{section_id}/questions": {
+      "post": {
+        "tags": [
+          "study notes"
+        ],
+        "summary": "More Questions",
+        "description": "Add practice questions to a written section (one at each level, then mixed), up to 15 a section.",
+        "operationId": "more_questions_api_v1_documents__document_id__study_sections__section_id__questions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "section_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Section Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/StudyMoreQuestionsIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudySectionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{document_id}/study/progress": {
+      "patch": {
+        "tags": [
+          "study notes"
+        ],
+        "summary": "Update Progress",
+        "description": "Record a practice answer and/or mark a section revised. Answers sync across the learner's devices.",
+        "operationId": "update_progress_api_v1_documents__document_id__study_progress_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyProgressUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyProgressOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "tags": [
@@ -17249,6 +17582,201 @@
         ],
         "title": "SourcesResponse"
       },
+      "StudyAnswerIn": {
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Question Id"
+          },
+          "choice": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Choice"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question_id",
+          "choice"
+        ],
+        "title": "StudyAnswerIn"
+      },
+      "StudyGuideOut": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "page_unit": {
+            "type": "string",
+            "enum": [
+              "page",
+              "seconds",
+              "none"
+            ],
+            "title": "Page Unit"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/StudySectionOut"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/StudyProgressOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "title",
+          "page_unit",
+          "sections",
+          "progress"
+        ],
+        "title": "StudyGuideOut"
+      },
+      "StudyHookOut": {
+        "properties": {
+          "remember": {
+            "type": "string",
+            "title": "Remember"
+          },
+          "hook": {
+            "type": "string",
+            "title": "Hook"
+          }
+        },
+        "type": "object",
+        "required": [
+          "remember",
+          "hook"
+        ],
+        "title": "StudyHookOut"
+      },
+      "StudyMoreQuestionsIn": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "default": 3
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StudyMoreQuestionsIn"
+      },
+      "StudyNotesOut": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "key_points": {
+            "items": {
+              "$ref": "#/components/schemas/StudyPointOut"
+            },
+            "type": "array",
+            "title": "Key Points"
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/StudyTermOut"
+            },
+            "type": "array",
+            "title": "Terms"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/StudyValueOut"
+            },
+            "type": "array",
+            "title": "Values"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StudyStepsOut"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "traps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Traps"
+          },
+          "memory_hooks": {
+            "items": {
+              "$ref": "#/components/schemas/StudyHookOut"
+            },
+            "type": "array",
+            "title": "Memory Hooks"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/StudyQuestionOut"
+            },
+            "type": "array",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "key_points",
+          "terms",
+          "values",
+          "steps",
+          "traps",
+          "memory_hooks",
+          "questions"
+        ],
+        "title": "StudyNotesOut"
+      },
+      "StudyPointOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "exam_likely": {
+            "type": "boolean",
+            "title": "Exam Likely"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "page",
+          "exam_likely"
+        ],
+        "title": "StudyPointOut"
+      },
       "StudyPreferences": {
         "properties": {
           "sound_effects": {
@@ -17288,6 +17816,206 @@
         "additionalProperties": false,
         "type": "object",
         "title": "StudyPreferences"
+      },
+      "StudyProgressOut": {
+        "properties": {
+          "answers": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Answers",
+            "description": "question id -> chosen option index"
+          },
+          "revised": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Revised",
+            "description": "section ids marked as revised"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answers",
+          "revised"
+        ],
+        "title": "StudyProgressOut"
+      },
+      "StudyProgressUpdate": {
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyAnswerIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revised": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyRevisedIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StudyProgressUpdate"
+      },
+      "StudyQuestionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "level": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "title": "Level"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "answer_index": {
+            "type": "integer",
+            "title": "Answer Index"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "level",
+          "prompt",
+          "options",
+          "answer_index",
+          "explanation",
+          "page"
+        ],
+        "title": "StudyQuestionOut",
+        "description": "A practice question inside the notes. These are self-checks, so the answer ships with the question and\nthe reader marks it instantly; graded quizzes still go through /assessments and never expose keys."
+      },
+      "StudyRevisedIn": {
+        "properties": {
+          "section_id": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Section Id"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "section_id",
+          "done"
+        ],
+        "title": "StudyRevisedIn"
+      },
+      "StudySectionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "first_page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Page"
+          },
+          "last_page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Page"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ready"
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyNotesOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "position",
+          "title",
+          "first_page",
+          "last_page",
+          "status",
+          "notes"
+        ],
+        "title": "StudySectionOut"
       },
       "StudySessionCreate": {
         "properties": {
@@ -17408,6 +18136,87 @@
           "duration_seconds"
         ],
         "title": "StudySessionOut"
+      },
+      "StudyStepsOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "steps"
+        ],
+        "title": "StudyStepsOut"
+      },
+      "StudyTermOut": {
+        "properties": {
+          "term": {
+            "type": "string",
+            "title": "Term"
+          },
+          "definition": {
+            "type": "string",
+            "title": "Definition"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "term",
+          "definition",
+          "page"
+        ],
+        "title": "StudyTermOut"
+      },
+      "StudyValueOut": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "value",
+          "page"
+        ],
+        "title": "StudyValueOut"
       },
       "SubmissionIn": {
         "properties": {

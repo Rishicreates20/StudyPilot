@@ -65,3 +65,8 @@ export interface LessonContent {
   quick_check?: { question: string; answer: string }[];
   citations?: { chunk_id: string; note?: string | null }[];
 }
+export type StudyGuide = S["StudyGuideOut"];
+export type StudySection = S["StudySectionOut"];
+export type StudyNotes = S["StudyNotesOut"];
+export type StudyQuestion = S["StudyQuestionOut"];
+export type StudyProgress = S["StudyProgressOut"];

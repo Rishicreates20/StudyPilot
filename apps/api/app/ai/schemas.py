@@ -204,3 +204,70 @@ class FlashcardDraft(_Out):
 
 class FlashcardSetDraft(_Out):
     cards: list[FlashcardDraft] = Field(min_length=1, max_length=40)
+
+
+# ---------------------------------------------------------------- study_section.v1 / study_questions.v1
+class StudyPointDraft(_Out):
+    text: str = Field(min_length=2, max_length=500)
+    page: int | None = Field(default=None, ge=1, le=100000)
+    exam_likely: bool = False
+
+
+class StudyTermDraft(_Out):
+    term: str = Field(min_length=1, max_length=120)
+    definition: str = Field(min_length=2, max_length=500)
+    page: int | None = Field(default=None, ge=1, le=100000)
+
+
+class StudyValueDraft(_Out):
+    label: str = Field(min_length=1, max_length=200)
+    value: str = Field(min_length=1, max_length=200)
+    page: int | None = Field(default=None, ge=1, le=100000)
+
+
+class StudyStepsDraft(_Out):
+    title: str = Field(min_length=1, max_length=160)
+    steps: list[str] = Field(min_length=2, max_length=14)
+
+
+class StudyHookDraft(_Out):
+    remember: str = Field(min_length=1, max_length=160, description="what the hook helps remember")
+    hook: str = Field(min_length=2, max_length=300)
+
+
+class StudyQuestionDraft(_Out):
+    level: Literal[1, 2, 3] = Field(description="1 recall, 2 applied, 3 tricky or multi-step")
+    prompt: str = Field(min_length=3, max_length=600)
+    options: list[str] = Field(min_length=4, max_length=4)
+    answer_index: int = Field(ge=0, le=3)
+    explanation: str = Field(min_length=3, max_length=600)
+    page: int | None = Field(default=None, ge=1, le=100000)
+
+    @model_validator(mode="after")
+    def _distinct(self) -> StudyQuestionDraft:
+        if any(not o.strip() for o in self.options):
+            raise ValueError("options must not be empty")
+        if len({o.strip().casefold() for o in self.options}) != 4:
+            raise ValueError("the 4 options must be distinct")
+        return self
+
+
+class StudySectionDraft(_Out):
+    title: str = Field(min_length=2, max_length=160)
+    summary: str = Field(min_length=10, max_length=900)
+    key_points: list[StudyPointDraft] = Field(min_length=2, max_length=12)
+    terms: list[StudyTermDraft] = Field(default_factory=list, max_length=10)
+    values: list[StudyValueDraft] = Field(default_factory=list, max_length=15)
+    steps: list[StudyStepsDraft] = Field(default_factory=list, max_length=3)
+    traps: list[str] = Field(default_factory=list, max_length=5)
+    memory_hooks: list[StudyHookDraft] = Field(default_factory=list, max_length=3)
+    questions: list[StudyQuestionDraft] = Field(min_length=3, max_length=3)
+
+    @field_validator("traps")
+    @classmethod
+    def _traps(cls, v: list[str]) -> list[str]:
+        return [t.strip()[:400] for t in v if t and t.strip()]
+
+
+class StudyQuestionSetDraft(_Out):
+    questions: list[StudyQuestionDraft] = Field(min_length=1, max_length=6)
