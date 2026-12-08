@@ -93,11 +93,10 @@ def _extract_pdf(data: bytes) -> Extracted:
     except PdfReadError as exc:
         raise ExtractionError("PDF_UNREADABLE", "We couldn't read this PDF. It may be damaged.") from exc
     total = len(pages)
-    if total and empty == total:
-        # Scanned notes: extract_file hands these to the vision model (see _ocr_pdf).
-        return Extracted([], page_count=total, metadata={"scanned": True})
-    return Extracted([p for p in pages if p.text], page_count=total, partial=empty > 0,
-                     metadata={"pages_without_text": empty})
+    empty_pages = [p.number for p in pages if len(p.text) < 20]
+    # The ingest job sends text-less (scanned) pages to the vision model in batches; see plan_ocr.
+    return Extracted([p for p in pages if p.text], page_count=total, partial=bool(empty_pages),
+                     metadata={"pages_without_text": len(empty_pages), "empty_pages": empty_pages})
 
 
 def _extract_docx(data: bytes) -> Extracted:
@@ -145,41 +144,82 @@ def split_ocr_pages(text: str) -> list[Page]:
     return pages
 
 
-async def _ocr_pdf(data: bytes, page_count: int | None) -> Extracted:
-    """Read a scanned PDF with the configured vision model. Only text-less PDFs get here, so normal typed PDFs
-    never spend AI credits. Capped by size and page count to keep the call inside the request budget."""
-    from app.ai.provider import PDF_OCR_PROMPT, ProviderError, get_llm
+def pages_to_ocr(extracted: Extracted) -> list[int]:
+    """Text-less pages worth sending to the vision model: every page of a scan, or the scanned pages of a mixed
+    PDF. A typed PDF with a few blank separator pages keeps those pages unread rather than spending AI on them."""
+    empty = list(extracted.metadata.get("empty_pages") or [])
+    total = extracted.page_count or 0
+    if not empty or not total:
+        return []
+    return empty if len(empty) == total or len(empty) / total >= 0.25 else []
+
+
+def check_ocr_allowed(n_pages: int) -> None:
     from app.core.config import get_settings
 
     settings = get_settings()
     if not settings.scanned_pdf_ocr_enabled:
         raise ExtractionError("NO_TEXT_FOUND", NO_PDF_TEXT)
-    if len(data) > settings.scanned_pdf_ocr_max_bytes or (page_count or 0) > settings.scanned_pdf_ocr_max_pages:
+    if n_pages > settings.scanned_pdf_ocr_max_pages:
         raise ExtractionError(
             "SCAN_TOO_LARGE",
-            f"This PDF is scanned, and we can read scanned PDFs up to {settings.scanned_pdf_ocr_max_pages} pages "
-            f"and {settings.scanned_pdf_ocr_max_bytes // (1024 * 1024)} MB. Split it into smaller parts, or "
-            "export it with selectable text.")
+            f"This PDF has {n_pages} scanned pages, and we can read up to {settings.scanned_pdf_ocr_max_pages} "
+            "at a time. Split it into smaller parts, or export it with selectable text.")
+
+
+def split_pdf(data: bytes, page_numbers: list[int], max_pages: int, max_bytes: int) -> list[tuple[list[int], bytes]]:
+    """Cut the given pages (1-based) into small PDFs of at most max_pages pages, halving a batch that comes out
+    bigger than max_bytes. A single page bigger than max_bytes is kept on its own."""
+    from pypdf import PdfReader, PdfWriter
+
+    reader = PdfReader(io.BytesIO(data))
+
+    def build(nums: list[int]) -> bytes:
+        w = PdfWriter()
+        for n in nums:
+            w.add_page(reader.pages[n - 1])
+        buf = io.BytesIO()
+        w.write(buf)
+        return buf.getvalue()
+
+    out: list[tuple[list[int], bytes]] = []
+    todo = [page_numbers[i: i + max(1, max_pages)] for i in range(0, len(page_numbers), max(1, max_pages))]
+    while todo:
+        nums = todo.pop(0)
+        blob = build(nums)
+        if len(blob) > max_bytes and len(nums) > 1:
+            half = len(nums) // 2
+            todo[:0] = [nums[:half], nums[half:]]
+            continue
+        out.append((nums, blob))
+    return out
+
+
+async def ocr_pdf_batch(data: bytes, page_numbers: list[int]) -> list[Page]:
+    """Read one small PDF of scanned pages with the vision model. Its pages are numbered 1..n inside the file;
+    they're mapped back to page_numbers (the pages' numbers in the original upload)."""
+    from app.ai.provider import PDF_OCR_PROMPT, ProviderError, get_llm
+    from app.core.config import get_settings
+
     try:
-        res = await get_llm().extract_image_text(data, "application/pdf", settings.ai_text_model,
+        res = await get_llm().extract_image_text(data, "application/pdf", get_settings().ai_text_model,
                                                  prompt=PDF_OCR_PROMPT)
     except ProviderError as exc:
         if exc.code == "OCR_UNSUPPORTED":
             raise ExtractionError("NO_TEXT_FOUND", NO_PDF_TEXT) from exc
         raise ExtractionError("OCR_FAILED", "We couldn't read the text in this scanned PDF.",
                               retryable=exc.retryable) from exc
-    pages = split_ocr_pages(res.text)
-    if sum(len(p.text) for p in pages) < 20:
-        raise ExtractionError("NO_TEXT_FOUND", "We couldn't find readable text in this scanned PDF.")
-    return Extracted(pages, page_count=page_count, metadata={"ocr": res.provider, "scanned": True})
+    pages = []
+    for p in split_ocr_pages(clean_text(res.text)):
+        idx = (p.number or 1) - 1
+        number = page_numbers[idx] if 0 <= idx < len(page_numbers) else page_numbers[-1]
+        pages.append(Page(number, p.text))
+    return pages
 
 
 async def extract_file(source_type: str, data: bytes, mime_type: str) -> Extracted:
     if source_type == "pdf":
-        extracted = await asyncio.to_thread(_extract_pdf, data)
-        if extracted.metadata.get("scanned"):
-            return await _ocr_pdf(data, extracted.page_count)
-        return extracted
+        return await asyncio.to_thread(_extract_pdf, data)
     if source_type == "docx":
         return await asyncio.to_thread(_extract_docx, data)
     if source_type in ("text", "markdown"):

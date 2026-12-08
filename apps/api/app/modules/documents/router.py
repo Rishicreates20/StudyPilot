@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import re
 import unicodedata
 import uuid
@@ -29,6 +30,7 @@ from app.schemas.documents import (
     UploadRequest,
     UploadSessionOut,
 )
+from app.services.doc_files import part_paths, stored_paths
 from app.services.extraction import ALLOWED_MIME, EXTENSIONS, sniff_matches, youtube_video_id
 from app.services.storage import LocalStorage, StorageNotFound, get_storage
 from app.workers import inline
@@ -88,24 +90,30 @@ async def _queue_ingest(db: AsyncSession, doc: Document) -> Job:
 async def create_upload(body: UploadRequest, user: CurrentUser = Depends(get_current_user),
                         db: AsyncSession = Depends(get_db)) -> UploadSessionOut:
     """Step 1 of a direct-to-storage upload: returns a signed upload URL into the private bucket. PUT the file
-    there, then call POST /documents/{id}/complete to start processing."""
+    there, then call POST /documents/{id}/complete to start processing. Files bigger than `part_size_bytes` get
+    one URL per byte range in `parts` (storage caps the size of one object); they're joined when read."""
     source_type = _validate_file(body.filename, body.mime_type, body.size_bytes)
     await _check_quota(db, user.id)
     await _check_goal(db, body.goal_id, user.id)
     doc_id = uuid.uuid4()
     fname = _safe_filename(body.filename)
     path = f"{user.id}/{doc_id}/{fname}"
+    part_size = get_settings().upload_part_bytes
+    n_parts = max(1, math.ceil(body.size_bytes / part_size))
     doc = Document(id=doc_id, user_id=user.id, goal_id=body.goal_id, kind=body.kind, source_type=source_type,
                    title=body.title or PurePosixPath(fname).stem[:300] or "Untitled", filename=fname,
                    mime_type=body.mime_type, size_bytes=body.size_bytes, storage_path=path,
-                   due_date=body.due_date, language=body.language, status="awaiting_upload")
+                   due_date=body.due_date, language=body.language, status="awaiting_upload",
+                   metadata_={"parts": n_parts} if n_parts > 1 else {})
     db.add(doc)
     await db.flush()
     await db.refresh(doc)
-    signed = await get_storage().create_signed_upload(get_settings().storage_bucket_documents, path)
-    return UploadSessionOut(document=DocumentOut.model_validate(doc),
-                            upload=SignedUploadOut(url=signed.url, token=signed.token, path=signed.path,
-                                                   method=signed.method, expires_in=signed.expires_in))
+    storage, bucket = get_storage(), get_settings().storage_bucket_documents
+    signed = [await storage.create_signed_upload(bucket, p) for p in part_paths(path, doc.metadata_)]
+    outs = [SignedUploadOut(url=x.url, token=x.token, path=x.path, method=x.method, expires_in=x.expires_in)
+            for x in signed]
+    return UploadSessionOut(document=DocumentOut.model_validate(doc), upload=outs[0],
+                            parts=outs if n_parts > 1 else [], part_size_bytes=part_size if n_parts > 1 else None)
 
 
 @router.post("/{document_id}/complete", response_model=DocumentCreatedOut, status_code=status.HTTP_202_ACCEPTED)
@@ -291,8 +299,12 @@ async def download_document(document_id: uuid.UUID, user: CurrentUser = Depends(
     if not doc.storage_path or doc.status == "awaiting_upload":
         raise ConflictError("This source has no stored file.", code="NO_FILE")
     ttl = get_settings().signed_url_ttl_seconds
-    url = await get_storage().signed_download_url(get_settings().storage_bucket_documents, doc.storage_path, ttl,
-                                                  filename=doc.filename)
+    storage, bucket = get_storage(), get_settings().storage_bucket_documents
+    paths = part_paths(doc.storage_path, doc.metadata_)
+    if len(paths) > 1:
+        urls = [await storage.signed_download_url(bucket, p, ttl) for p in paths]
+        return DownloadOut(url=urls[0], expires_in=ttl, parts=urls)
+    url = await storage.signed_download_url(bucket, doc.storage_path, ttl, filename=doc.filename)
     return DownloadOut(url=url, expires_in=ttl)
 
 
@@ -302,7 +314,8 @@ async def delete_document(document_id: uuid.UUID, user: CurrentUser = Depends(ge
     """Deletes the original file, all chunks/embeddings (cascade) and the document record."""
     doc = await get_owned(db, Document, document_id, user.id, lock=True, what="document")
     if doc.storage_path:
-        await get_storage().delete(get_settings().storage_bucket_documents, [doc.storage_path])
+        await get_storage().delete(get_settings().storage_bucket_documents,
+                                   stored_paths(doc.storage_path, doc.metadata_))
     await db.delete(doc)
     await db.flush()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -326,7 +326,8 @@ export interface paths {
         /**
          * Create Upload
          * @description Step 1 of a direct-to-storage upload: returns a signed upload URL into the private bucket. PUT the file
-         *     there, then call POST /documents/{id}/complete to start processing.
+         *     there, then call POST /documents/{id}/complete to start processing. Files bigger than `part_size_bytes` get
+         *     one URL per byte range in `parts` (storage caps the size of one object); they're joined when read.
          */
         post: operations["create_upload_api_v1_documents_upload_post"];
         delete?: never;
@@ -2366,6 +2367,11 @@ export interface components {
             url: string;
             /** Expires In */
             expires_in: number;
+            /**
+             * Parts
+             * @description Large files are stored in parts: fetch these in order and join them.
+             */
+            parts?: string[];
         };
         /** DueQueueOut */
         DueQueueOut: {
@@ -5047,6 +5053,13 @@ export interface components {
         UploadSessionOut: {
             document: components["schemas"]["DocumentOut"];
             upload: components["schemas"]["SignedUploadOut"];
+            /**
+             * Parts
+             * @description Large files: upload byte range i*part_size_bytes.. to parts[i]. When empty, upload the whole file to `upload`.
+             */
+            parts?: components["schemas"]["SignedUploadOut"][];
+            /** Part Size Bytes */
+            part_size_bytes?: number | null;
         };
         /** Usage */
         Usage: {

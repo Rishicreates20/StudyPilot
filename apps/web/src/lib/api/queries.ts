@@ -147,9 +147,9 @@ export const useDocuments = (opts?: { poll?: boolean }) =>
     queryFn: async () => {
       const items = (await unwrap(api.GET("/api/v1/documents", { params: { query: { limit: 100 } } }))).items;
       // The status endpoint also advances the document's ingest job when the API runs jobs inline (no worker),
-      // so nudge each queued one. Fire and forget: the list refresh shows the result.
+      // so nudge each one still being read (long scans are read a few pages per nudge). Fire and forget: the list refresh shows the result.
       if (opts?.poll) {
-        for (const d of items.filter((x) => x.status === "queued" || x.status === "uploaded")) {
+        for (const d of items.filter((x) => x.status === "queued" || x.status === "uploaded" || x.status === "processing")) {
           void api.GET("/api/v1/documents/{document_id}/status", { params: { path: { document_id: d.id } } }).catch(() => undefined);
         }
       }

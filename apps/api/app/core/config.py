@@ -93,12 +93,17 @@ class Settings(BaseSettings):
     prompt_injection_policy: Literal["block", "flag"] = "block"
 
     # --- documents ---
-    max_upload_bytes: int = 25 * 1024 * 1024
-    # Scanned (image-only) PDFs are read by the vision model; typed PDFs are parsed locally for free.
+    max_upload_bytes: int = 100 * 1024 * 1024
+    # Files above this are uploaded as several objects (Supabase Free caps one object at 50 MB and the documents
+    # bucket at 25 MB) and joined again when they're read.
+    upload_part_bytes: int = 20 * 1024 * 1024
+    # Scanned (image-only) pages are read by the vision model in batches, one batch per job, so long scans fit in
+    # a serverless request. Typed PDFs are parsed locally for free.
     scanned_pdf_ocr_enabled: bool = True
-    scanned_pdf_ocr_max_pages: int = 20
+    scanned_pdf_ocr_max_pages: int = 400
+    ocr_batch_pages: int = 8
+    ocr_batch_max_bytes: int = 12 * 1024 * 1024  # stays under Gemini's 20 MB inline request limit
     ocr_timeout_seconds: float = 120.0
-    scanned_pdf_ocr_max_bytes: int = 15 * 1024 * 1024
     max_documents_per_user: int = 200
     chunk_max_tokens: int = 512
     chunk_overlap_tokens: int = 64

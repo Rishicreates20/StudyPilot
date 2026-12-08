@@ -24,6 +24,7 @@ export function AddSourceSheet({ open, onClose, initialKind = "notes" }: { open:
   const [due, setDue] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
+  const [uploadLabel, setUploadLabel] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   function reset() {
@@ -41,7 +42,7 @@ export function AddSourceSheet({ open, onClose, initialKind = "notes" }: { open:
         return unwrap(api.POST("/api/v1/documents/link", { body: { url: url.trim(), title: title.trim() || null } }));
       }
       const docKind = kind === "assignment" ? "assignment" : "note";
-      if (file) return uploadSource(file, { kind: docKind, title: title.trim(), dueDate: due });
+      if (file) return uploadSource(file, { kind: docKind, title: title.trim(), dueDate: due, onProgress: setUploadLabel });
       return unwrap(api.POST("/api/v1/documents/text", { body: { title: title.trim(), text, kind: docKind, due_date: due || null } }));
     },
     onSuccess: () => {
@@ -51,6 +52,7 @@ export function AddSourceSheet({ open, onClose, initialKind = "notes" }: { open:
       onClose();
     },
     onError: (e) => setFieldError(errorMessage(e)),
+    onSettled: () => setUploadLabel(null),
   });
 
   function pick(f?: File | null) {
@@ -100,7 +102,7 @@ export function AddSourceSheet({ open, onClose, initialKind = "notes" }: { open:
       footer={[
         <Button key="c" variant="secondary" onClick={onClose}>Cancel</Button>,
         <Button key="a" icon="plus" disabled={!valid} loading={save.isPending} onClick={() => save.mutate()}>
-          {save.isPending ? "Saving…" : cta}
+          {save.isPending ? (uploadLabel ?? "Saving…") : cta}
         </Button>,
       ]}
     >

@@ -138,10 +138,16 @@ dimensions.
 - The web app uploads files **straight to the private `documents` bucket** with a signed URL
   (`POST /documents/upload`, then `POST /documents/{id}/complete`). Vercel functions reject request bodies over
   about 4.5 MB, so `POST /documents/file` is only for small files and tests.
+- Files go up to `MAX_UPLOAD_BYTES` (100 MB). The free Supabase plan caps one stored object at 50 MB (and the
+  bucket at 25 MB), so files over `UPLOAD_PART_BYTES` (20 MB) are uploaded as `{path}.part001`, `.part002`, …
+  (`parts` in the upload response) and joined again on the server. Downloads return the part URLs in order.
 - Typed PDFs, Word, text and Markdown are parsed on the server (pypdf, python-docx), which costs no AI credits.
-  Only photos and **scanned** PDFs (no selectable text) go to the vision model. Scanned PDFs are capped by
-  `SCANNED_PDF_OCR_MAX_PAGES` (20) and `SCANNED_PDF_OCR_MAX_BYTES` (15 MB), `OCR_TIMEOUT_SECONDS` (120);
-  `SCANNED_PDF_OCR_ENABLED=false` turns it off.
+  Only photos and **scanned** PDFs (no selectable text) go to the vision model. Scanned pages are read in
+  batches of `OCR_BATCH_PAGES` (8) pages and at most `OCR_BATCH_MAX_BYTES` (12 MB), one background job per batch,
+  so with inline jobs each status poll reads one batch and no single function call runs long. Batch PDFs and
+  results sit under `{dir}/ocr/` so a retried batch doesn't pay twice. Limits: `SCANNED_PDF_OCR_MAX_PAGES` (400),
+  `OCR_TIMEOUT_SECONDS` (120); `SCANNED_PDF_OCR_ENABLED=false` turns it off. A PDF where at least a quarter of
+  the pages have no text gets those pages read too.
 - Roadmaps built from notes see chunks sampled evenly across the whole source (up to 16,000 characters), so a
   long PDF shapes the plan by all its chapters. Lessons pull matching passages from the learner's notes, and
   quizzes can be written from a source alone (`document_ids` with no `topic_id`).

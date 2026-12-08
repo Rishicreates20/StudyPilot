@@ -310,8 +310,14 @@ class FakeProvider(LLMProvider, EmbeddingProvider):
     async def extract_image_text(self, data: bytes, mime_type: str, model: str,
                                  prompt: str | None = None) -> LLMResult:
         if mime_type == "application/pdf":  # lets tests exercise the scanned-PDF path without a real model
-            return LLMResult(text="=== Page 1 ===\nScanned page text about photosynthesis and chlorophyll.",
-                             provider=self.name, model=model)
+            import io
+
+            from pypdf import PdfReader
+
+            n = len(PdfReader(io.BytesIO(data)).pages)
+            text = "\n".join(f"=== Page {i} ===\nScanned page {i} text about photosynthesis and chlorophyll."
+                             for i in range(1, n + 1))
+            return LLMResult(text=text, provider=self.name, model=model)
         return LLMResult(text="", provider=self.name, model=model)
 
     async def embed(self, texts: list[str], task: EmbedTask) -> list[list[float]]:
