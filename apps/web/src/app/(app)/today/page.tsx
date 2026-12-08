@@ -20,6 +20,7 @@ import { greeting, minutesLabel, plural } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
 import { TodayLessons } from "@/features/today/today-lessons";
 import { evaluateStreak } from "@/features/today/streak";
+import { ProfileUpdateReminder } from "@/features/learning-context/profile-update-reminder";
 
 const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 const enter = (i: number) => ({ className: "sp-enter", style: { ["--i" as string]: i } });
@@ -80,6 +81,7 @@ export default function TodayPage() {
       />
       <main className="app-main">
         <PreviewBanner />
+        <ProfileUpdateReminder currentActivityTitle={o?.up_next?.goal_title ?? goals.data?.[0]?.title ?? null} />
         {overview.isPending || goals.isPending ? (
           <ScreenSkeleton rows={3} />
         ) : overview.error ? (

@@ -1,7 +1,14 @@
 "use client";
 
 import { api, idempotencyKey, unwrap } from "./api/client";
-import type { GoalCreate, GoalUpdate, LessonMode, PlaylistItemCreate, ProfileUpdate } from "./api/types";
+import type { Assessment, Flashcard, GoalCreate, GoalUpdate, Lesson, LessonMode, PlaylistItemCreate, ProfileUpdate } from "./api/types";
+import {
+  buildContentSignature,
+  detectSmartContext,
+  getCachedFromMemory,
+  loadLearningMemory,
+  putCachedInMemory,
+} from "@/features/learning-context/memory";
 
 /** Thin wrappers around the write endpoints so screens read as intent. */
 export const mutations = {
@@ -11,8 +18,16 @@ export const mutations = {
   updateGoal: (id: string, body: GoalUpdate) =>
     unwrap(api.PATCH("/api/v1/goals/{goal_id}", { params: { path: { goal_id: id } }, body })),
   deleteGoal: (id: string) => unwrap(api.DELETE("/api/v1/goals/{goal_id}", { params: { path: { goal_id: id } } })),
-  generateRoadmap: (goalId: string, instructions?: string, documentIds: string[] = []) =>
-    unwrap(api.POST("/api/v1/roadmaps/generate", { body: { goal_id: goalId, instructions: instructions || null, document_ids: documentIds } })),
+  generateRoadmap: (goalId: string, instructions?: string, documentIds: string[] = []) => {
+    const mem = loadLearningMemory();
+    const autoContext = detectSmartContext({ profile: mem.profile, frequentTopics: mem.frequentTopics }).contextPrompt;
+    const mergedInstructions = [instructions?.trim(), autoContext].filter(Boolean).join(" | ").slice(0, 500);
+    return unwrap(
+      api.POST("/api/v1/roadmaps/generate", {
+        body: { goal_id: goalId, instructions: mergedInstructions || null, document_ids: documentIds },
+      }),
+    );
+  },
   activateRoadmap: (id: string) => unwrap(api.POST("/api/v1/roadmaps/{roadmap_id}/activate", { params: { path: { roadmap_id: id } } })),
   setTopicStatus: (id: string, status: "active" | "completed") =>
     unwrap(api.PATCH("/api/v1/topics/{topic_id}/progress", { params: { path: { topic_id: id } }, body: { status } })),
@@ -20,32 +35,66 @@ export const mutations = {
     unwrap(api.POST("/api/v1/today/lessons", { body: { count, goal_id: goalId ?? null } })),
   removeTodayLesson: (topicId: string) =>
     unwrap(api.DELETE("/api/v1/today/lessons/{topic_id}", { params: { path: { topic_id: topicId } } })),
-  generateLesson: (topicId: string, mode: LessonMode, regenerate = false) =>
-    unwrap(
+  generateLesson: async (topicId: string, mode: LessonMode, regenerate = false) => {
+    const mem = loadLearningMemory();
+    const sig = buildContentSignature("lesson", topicId, mem.profile, mode);
+    if (!regenerate) {
+      const cached = getCachedFromMemory<Lesson>(sig);
+      if (cached) return cached;
+    }
+    const res = await unwrap(
       api.POST("/api/v1/lessons/generate", {
         params: { header: { "Idempotency-Key": idempotencyKey() } },
         body: { topic_id: topicId, mode, regenerate },
       }),
-    ),
+    );
+    return putCachedInMemory("lesson", sig, res);
+  },
   recordSession: (body: { activity_type: "lesson" | "quiz" | "flashcards" | "reading" | "tutor" | "other"; topic_id?: string | null; goal_id?: string | null; started_at: string; ended_at: string }) =>
     unwrap(api.POST("/api/v1/study-sessions", { body })),
-  generateAssessment: (topicId: string) =>
-    unwrap(
+  generateAssessment: async (topicId: string, regenerate = false) => {
+    const mem = loadLearningMemory();
+    const sig = buildContentSignature("quiz", topicId, mem.profile, "topic-5");
+    if (!regenerate) {
+      const cached = getCachedFromMemory<Assessment>(sig);
+      if (cached) return cached;
+    }
+    const res = await unwrap(
       api.POST("/api/v1/assessments/generate", {
         params: { header: { "Idempotency-Key": idempotencyKey() } },
         body: { topic_id: topicId, question_count: 5, difficulty: "mixed" },
       }),
-    ),
+    );
+    return putCachedInMemory("quiz", sig, res);
+  },
   /** A quiz written only from the learner's own notes (no topic needed). */
-  quizFromDocuments: (documentIds: string[], questionCount = 5) =>
-    unwrap(
+  quizFromDocuments: async (documentIds: string[], questionCount = 5, regenerate = false) => {
+    const mem = loadLearningMemory();
+    const sig = buildContentSignature("quiz", documentIds.join(","), mem.profile, `docs-${questionCount}`);
+    if (!regenerate) {
+      const cached = getCachedFromMemory<Assessment>(sig);
+      if (cached) return cached;
+    }
+    const res = await unwrap(
       api.POST("/api/v1/assessments/generate", {
         params: { header: { "Idempotency-Key": idempotencyKey() } },
         body: { document_ids: documentIds, question_count: questionCount, difficulty: "mixed" },
       }),
-    ),
-  generateCards: (body: { topic_id?: string | null; lesson_id?: string | null; document_id?: string | null; count?: number }) =>
-    unwrap(api.POST("/api/v1/flashcards/generate", { body })),
+    );
+    return putCachedInMemory("quiz", sig, res);
+  },
+  generateCards: async (body: { topic_id?: string | null; lesson_id?: string | null; document_id?: string | null; count?: number; regenerate?: boolean }) => {
+    const mem = loadLearningMemory();
+    const targetKey = body.document_id ?? body.topic_id ?? body.lesson_id ?? "general";
+    const sig = buildContentSignature("flashcards", targetKey, mem.profile, String(body.count ?? 6));
+    if (!body.regenerate) {
+      const cached = getCachedFromMemory<Flashcard[]>(sig);
+      if (cached) return cached;
+    }
+    const { regenerate: _regen, ...apiBody } = body;
+    const res = await unwrap(api.POST("/api/v1/flashcards/generate", { body: apiBody }));
+    return putCachedInMemory("flashcards", sig, res);
+  },
   nextStep: (goalId: string) => unwrap(api.POST("/api/v1/goals/{goal_id}/next-step", { params: { path: { goal_id: goalId } } })),
   shareGoal: (goalId: string, showName: boolean) =>
     unwrap(api.POST("/api/v1/share-links", { body: { goal_id: goalId, show_name: showName } })),

@@ -82,11 +82,17 @@ async def generate_assessment(db: AsyncSession, user_id: uuid.UUID, body: Assess
         if body.document_ids else []
     if body.document_ids and not hits:
         raise ConflictError("The selected documents aren't ready yet.", code="DOCUMENTS_NOT_READY")
+    from app.models import Profile
+    from app.schemas.profile import format_learner_context
+
+    profile = (await db.execute(select(Profile).where(Profile.id == user_id))).scalar_one_or_none()
     ctx = []
     if topic:
         ctx += [f"Topic: {topic.title}", f"Objective: {topic.objective}", f"Topic difficulty: {topic.difficulty}"]
         if goal:
             ctx.append(untrusted_block("goal_title", goal.title))
+    if profile:
+        ctx += format_learner_context(profile.preferences)
     ctx += [f"Requested difficulty: {body.difficulty}", f"Number of questions: {body.question_count}",
             f"Allowed question types: {', '.join(body.question_types)}"]
     previous = (await db.execute(select(Question.prompt).join(Assessment, Assessment.id == Question.assessment_id)

@@ -4715,6 +4715,15 @@ export interface components {
              */
             low_bandwidth?: boolean;
             reminders?: components["schemas"]["ReminderSettings"];
+            learning_context?: {
+                status?: "student" | "learner" | "professional" | "employee";
+                exam_or_certification?: string;
+                target_company?: string;
+                role_or_apprenticeship?: string;
+                learning_goals?: string;
+                preferred_subjects?: string[];
+                skill_level?: "beginner" | "intermediate" | "advanced";
+            };
         };
         /** StudyProgressOut */
         StudyProgressOut: {

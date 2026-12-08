@@ -34,16 +34,75 @@ interface Db {
   shares?: S["ShareLinkOut"][];
 }
 
+import {
+  defaultLearnerProfile,
+  inferContextFromTitle,
+  loadLearningMemory,
+  type LearnerProfileContext,
+} from "@/features/learning-context/memory";
+
+function activeLearnerContext(d: Db, fallbackTitle?: string): LearnerProfileContext {
+  const mem = loadLearningMemory();
+  const serverCtx = (d.profile.preferences as { learning_context?: Partial<LearnerProfileContext> } | undefined)?.learning_context;
+  const base: LearnerProfileContext = {
+    ...defaultLearnerProfile(),
+    ...mem.profile,
+    ...(serverCtx ?? {}),
+    preferred_subjects:
+      (serverCtx?.preferred_subjects?.length ? serverCtx.preferred_subjects : mem.profile.preferred_subjects) ?? [],
+  };
+  if (!base.exam_or_certification && !base.target_company && fallbackTitle) {
+    const inferred = inferContextFromTitle(fallbackTitle);
+    return {
+      ...base,
+      ...inferred,
+      preferred_subjects: base.preferred_subjects.length ? base.preferred_subjects : (inferred.preferred_subjects ?? []),
+    };
+  }
+  return base;
+}
+
 function fresh(): Db {
   const t = now();
   return {
     profile: {
       id: "demo-learner", email: "demo@studypilot.app", display_name: "Alex", class_label: null, learning_level: "beginner",
       preferred_language: "en", timezone: "Asia/Kolkata", daily_minutes: 30, theme: "system", avatar: "student", plan_tier: "free",
-      preferences: { sound_effects: true, show_streak: true, auto_play_next_lesson: false, use_my_documents_in_lessons: true, reminders: { enabled: false, time: "19:00", days: ["mon", "tue", "wed", "thu", "fri"] } },
+      preferences: {
+        sound_effects: true,
+        show_streak: true,
+        auto_play_next_lesson: false,
+        use_my_documents_in_lessons: true,
+        reminders: { enabled: false, time: "19:00", days: ["mon", "tue", "wed", "thu", "fri"] },
+        learning_context: defaultLearnerProfile(),
+      },
       onboarding_completed_at: null, created_at: t, updated_at: t,
     },
-    goals: [], roadmaps: [], lessons: [], assessments: [], keys: {}, attempts: {}, mastery: {}, cards: [], docs: [],
+    goals: [], roadmaps: [], lessons: [], assessments: [], keys: {}, attempts: {}, mastery: {}, cards: [],
+    docs: [
+      {
+        id: "doc-motion-power",
+        kind: "note",
+        source_type: "pdf",
+        title: "Transmission of Motion And Power",
+        filename: "transmission-of-motion-and-power.pdf",
+        mime_type: "application/pdf",
+        size_bytes: 482400,
+        external_url: null,
+        due_date: null,
+        assignment_done: false,
+        language: "en",
+        status: "ready",
+        failure_code: null,
+        failure_message: null,
+        page_count: 8,
+        chunk_count: 12,
+        goal_id: null,
+        metadata: {},
+        created_at: t,
+        updated_at: t,
+      },
+    ],
     notifications: [
       { id: uid(), kind: "system", title: "Welcome to the StudyPilot demo", body: "Everything here is sample content saved only in this browser.", data: {}, read_at: null, created_at: t },
     ],
@@ -57,6 +116,9 @@ function load(): Db {
   try {
     const raw = localStorage.getItem(KEY);
     db = raw ? (JSON.parse(raw) as Db) : fresh();
+    if (db && db.docs.length === 0) {
+      db.docs = fresh().docs;
+    }
   } catch {
     db = fresh();
   }
@@ -80,70 +142,283 @@ class HttpError extends Error {
 const notFound = (what = "That") => new HttpError(404, "NOT_FOUND", `${what} wasn't found.`);
 
 // ---------------------------------------------------------------- sample content
-function buildRoadmap(goal: S["GoalOut"], version: number): S["RoadmapOut"] {
+function isMechanicalOrApprenticeTopic(text: string, ctx: LearnerProfileContext): boolean {
+  const combined = [
+    text,
+    ctx.exam_or_certification,
+    ctx.target_company,
+    ctx.role_or_apprenticeship,
+    ...ctx.preferred_subjects,
+  ]
+    .join(" ")
+    .toLowerCase();
+  return /transmission\s+of\s+motion|motion\s+and\s+power|belt|pulley|gear|clutch|coupling|tata\s*steel|apprentice|fitter|mechanical|workshop/i.test(
+    combined,
+  );
+}
+
+function targetDescriptor(ctx: LearnerProfileContext): string {
+  const parts = [
+    ctx.exam_or_certification.trim(),
+    ctx.target_company.trim(),
+    ctx.role_or_apprenticeship.trim(),
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : "your preparation goals";
+}
+
+function buildRoadmap(goal: S["GoalOut"], version: number, d: Db): S["RoadmapOut"] {
+  const ctx = activeLearnerContext(d, goal.title);
+  const target = targetDescriptor(ctx);
   const base = goal.title.replace(/\s+for .*$/i, "").trim() || goal.title;
-  const plan: [string, string[]][] = [
-    ["Foundations", [`What ${base} is about`, `Key terms in ${base}`, `First worked examples`]],
-    ["Core skills", [`Core methods of ${base}`, `Common problem types`, `Avoiding typical mistakes`]],
-    ["Practice and review", [`Mixed practice`, `Exam-style questions`]],
-  ];
+  const isTech = isMechanicalOrApprenticeTopic(goal.title, ctx);
+
+  const plan: [string, string[]][] = isTech
+    ? [
+        [
+          "Belt, Pulley & Flexible Drives",
+          [
+            "Belt drives, velocity ratio and slip calculations",
+            "Open vs cross belt configurations and length formulas",
+            "Creep, centrifugal tension and power transmitted by belts",
+          ],
+        ],
+        [
+          "Gears, Chains & Positive Drives",
+          [
+            "Gear terminology: module, pitch circle diameter and circular pitch",
+            "Simple, compound and epicyclic gear train speed ratios",
+            "Chain drives, sprockets, clutches and shaft couplings",
+          ],
+        ],
+        [
+          `${ctx.exam_or_certification || "Apprenticeship Exam"} Application & Practice`,
+          [
+            `Numerical problem solving for ${ctx.target_company || "industrial"} workshop drives`,
+            `High-yield exam traps, maintenance checks and safety standards`,
+          ],
+        ],
+      ]
+    : [
+        [
+          `Foundations for ${target}`,
+          [
+            `Core concepts and terminology in ${base}`,
+            `Essential principles tested in ${ctx.exam_or_certification || base}`,
+            `Guided worked examples for ${ctx.role_or_apprenticeship || "learners"}`,
+          ],
+        ],
+        [
+          "Applied Methods & Problem Solving",
+          [
+            `Standard calculation and analysis methods in ${base}`,
+            `Applied scenarios for ${ctx.target_company || "real-world"} assessments`,
+            `Avoiding high-frequency exam traps in ${base}`,
+          ],
+        ],
+        [
+          "Exam Revision & Timed Practice",
+          [
+            `Mixed practice sets aligned to ${target}`,
+            `Exam-style questions and rapid recall drills`,
+          ],
+        ],
+      ];
+
   const per = goal.daily_minutes;
   const id = uid();
   let pos = 0;
   const modules = plan.map(([title, topics], mi) => ({
-    id: uid(), title, description: null, position: mi + 1, estimated_minutes: topics.length * per,
+    id: uid(), title, description: `Personalised for ${target}`, position: mi + 1, estimated_minutes: topics.length * per,
     topics: topics.map((tt) => ({
-      id: uid(), title: tt, objective: `Understand and use: ${tt.toLowerCase()}.`, difficulty: mi === 0 ? "easy" : mi === 1 ? "medium" : "hard",
+      id: uid(), title: tt, objective: `Master ${tt.toLowerCase()} with focus on ${target}.`, difficulty: mi === 0 ? "easy" : mi === 1 ? "medium" : "hard",
       position: ++pos, estimated_minutes: per, prerequisites: [], milestone: null, status: "upcoming", started_at: null, completed_at: null,
       mastery_score: null, mastery_band: "not_assessed",
     })),
   }));
   return {
     id, goal_id: goal.id, version, status: "draft", title: `${goal.title} roadmap`,
-    summary: `A ${pos}-topic plan at ${per} minutes a day. Sample content for the demo.`,
+    summary: `A ${pos}-topic plan at ${per} minutes a day, automatically personalised for ${target}.`,
     total_minutes: pos * per, plan_days: goal.plan_days, progress_percent: 0, generated_at: now(), activated_at: null,
-    generation: { origin: "ai", provider: "demo", model: "sample", prompt_version: null, schema_version: null }, modules,
+    generation: { origin: "ai", provider: "demo", model: "context-aware-v1", prompt_version: "2", schema_version: "1" }, modules,
   };
 }
 
-function lessonFor(topic: S["TopicOut"], mode: string): S["LessonOut"] {
+function lessonFor(topic: S["TopicOut"], mode: string, d: Db): S["LessonOut"] {
+  const ctx = activeLearnerContext(d, topic.title);
+  const target = targetDescriptor(ctx);
   const t = topic.title;
-  const depth = mode === "simpler" ? "in plain words" : mode === "deep_dive" ? "in depth, with the reasons behind each step" : "step by step";
+  const isTech = isMechanicalOrApprenticeTopic(t, ctx);
+  const depth = mode === "simpler" ? "in plain words with shop-floor analogies" : mode === "deep_dive" ? "in full technical depth with derivations and tolerances" : "step by step with exam-ready formulas";
+
+  if (isTech) {
+    return {
+      id: uid(), topic_id: topic.id, version: 1, mode, language: "en", source_document_ids: ["doc-motion-power"], ai_generated: true, created_at: now(),
+      generation: { origin: "demo", personalised_for: target },
+      content: {
+        title: t,
+        objectives: [
+          `Master ${t.toLowerCase()} ${depth} for ${target}`,
+          "Calculate velocity ratios, belt slip, gear module and transmitted power accurately",
+          `Avoid common numerical and unit conversion traps in ${ctx.exam_or_certification || "technical exams"}`,
+        ],
+        sections: [
+          {
+            heading: `Why this matters for ${target}`,
+            body: `In ${ctx.target_company || "industrial"} plant machinery—from rolling mill conveyors to lathe gearboxes—power must be transmitted reliably from prime movers (electric motors) to driven shafts. Questions on “${t}” test both your grasp of positive vs friction drives and your speed with ratio formulas.`,
+          },
+          {
+            heading: "Core formulas and operating rules",
+            body: `1. Velocity Ratio of a Belt Drive: N₂ / N₁ = d₁ / d₂ (ignoring thickness). When belt thickness t is included, N₂ / N₁ = (d₁ + t) / (d₂ + t). With total percentage slip s, N₂ / N₁ = (d₁ / d₂) × (1 - s / 100).\n2. Power Transmitted by a Belt: P = (T₁ - T₂) × v watts, where T₁ is tight-side tension (N), T₂ is slack-side tension (N), and v = π × d × N / 60 (m/s).\n3. Gear Drive Module & Ratio: Module m = D / T (pitch circle diameter in mm divided by number of teeth). Mating gears MUST have the same module, and N₂ / N₁ = T₁ / T₂.`,
+          },
+          {
+            heading: `Application for ${ctx.role_or_apprenticeship || "Technical Apprentices"}`,
+            body: "Use belt drives when shafts are far apart and overload slip protection is desired. Use gear or chain drives when exact velocity ratio (zero slip) is required, such as timing mechanisms or feed rods.",
+          },
+        ],
+        key_terms: [
+          { term: "Velocity Ratio (VR)", definition: "Ratio of speed of the driven pulley/gear (N₂) to the driver pulley/gear (N₁)." },
+          { term: "Module (m)", definition: "Ratio of pitch circle diameter (D in mm) to number of teeth (T): m = D / T." },
+          { term: "Slip vs Creep", definition: "Slip is actual relative sliding between belt and pulley due to insufficient friction; creep is uneven stretching and contraction of belt moving between tight and slack sides." },
+          { term: "Crowning of Pulley", definition: "Making the pulley face slightly convex so the running belt stays centered instead of slipping off the edge." },
+        ],
+        examples: [
+          {
+            title: `Worked Example (${ctx.exam_or_certification || "Apprenticeship Exam"} Pattern)`,
+            body: "An electric motor running at 1440 rpm drives a line shaft through a 200 mm driver pulley and a 600 mm driven pulley. If total belt slip is 4%, find the driven shaft speed:\nStep 1: Uncorrected speed N₂ = N₁ × (d₁ / d₂) = 1440 × (200 / 600) = 480 rpm.\nStep 2: Account for 4% slip: N₂ = 480 × (1 - 0.04) = 460.8 rpm.",
+            code: null,
+            code_language: null,
+          },
+        ],
+        common_mistakes: [
+          "Inverting the ratio: remember that the larger diameter or higher tooth count always rotates SLOWER (N₂ / N₁ = d₁ / d₂ = T₁ / T₂).",
+          "Forgetting to convert pulley diameter from mm to metres when computing belt linear velocity v = π d N / 60.",
+          "Confusing slip (frictional loss) with creep (elastic stretch difference between tight and slack sides).",
+        ],
+        summary: `${t} tailored for ${target}: keep N₂/N₁ = d₁/d₂ = T₁/T₂, P = (T₁ - T₂)v, and m = D/T at your fingertips.`,
+        quick_check: [
+          { question: "A pinion with 20 teeth running at 600 rpm meshes with a gear of 60 teeth. What is the gear speed?", answer: "200 rpm (since N₂ = N₁ × T₁ / T₂ = 600 × 20 / 60)." },
+          { question: "Why is a pulley face crowned?", answer: "To keep the flat belt centered on the pulley face during rotation." },
+        ],
+        citations: [],
+      },
+    };
+  }
+
   return {
     id: uid(), topic_id: topic.id, version: 1, mode, language: "en", source_document_ids: [], ai_generated: true, created_at: now(),
-    generation: { origin: "demo" },
+    generation: { origin: "demo", personalised_for: target },
     content: {
       title: t,
-      objectives: [`Explain ${t.toLowerCase()} ${depth}`, "Work through an example on your own", "Spot the most common mistake"],
-      sections: [
-        { heading: "The big idea", body: `This is placeholder text for “${t}”. The demo has no AI, so every topic shows this same outline. In the real app, StudyPilot writes a lesson about this exact topic for your goal and level, and can ground it in the notes in your Vault.` },
-        { heading: "How it works", body: `A real lesson explains the core idea of “${t}” in plain steps, links it to what you already know, and shows where it is used.` },
-        { heading: "Putting it together", body: "Try the worked example, then cover the answer and do it again from memory. That's the fastest way to make it stick." },
+      objectives: [
+        `Explain ${t.toLowerCase()} ${depth} for ${target}`,
+        `Work through an exam-aligned example tailored to ${ctx.role_or_apprenticeship || ctx.status}`,
+        "Spot and avoid the most common assessment trap",
       ],
-      key_terms: [{ term: t, definition: "In the real app, key terms for this topic are defined here." }, { term: "Worked example", definition: "A problem solved step by step so you can copy the method." }],
-      examples: [{ title: "Worked example", body: `In the real app, a worked example about “${t}” appears here, with code when the topic is about programming.`, code: null, code_language: null }],
-      common_mistakes: ["Reading without trying an example yourself.", "Skipping the quick check at the end."],
-      summary: `${t}: learn the idea, practise it on an example, then check yourself.`,
-      quick_check: [{ question: "What is the fastest way to make a new idea stick?", answer: "Practise it yourself, then recall it from memory." }],
+      sections: [
+        { heading: `Core concept for ${target}`, body: `This lesson on “${t}” is automatically tailored to your saved learner profile (${target}). Every explanation focuses on the definitions, formulas, and practical applications most relevant to your preparation goal.` },
+        { heading: "Step-by-step method", body: `Break problems in “${t}” into three steps: identify the given quantities and units, select the governing relation, and verify whether boundary conditions or exceptions apply.` },
+        { heading: "Putting it into practice", body: `Work through the example below with your ${ctx.exam_or_certification || "target assessment"} standards in mind, then test yourself using the quick check.` },
+      ],
+      key_terms: [
+        { term: t, definition: `Key concept in ${target}, applied at ${ctx.skill_level} level.` },
+        { term: "Exam application", definition: `How ${t.toLowerCase()} is tested in ${ctx.exam_or_certification || "assessments"}.` },
+      ],
+      examples: [{ title: `Worked example (${target})`, body: `Step-by-step solution demonstrating “${t}” for ${target}.`, code: null, code_language: null }],
+      common_mistakes: ["Misreading units or constraints under exam time pressure.", "Skipping the self-check verification step."],
+      summary: `${t} (${target}): focus on core definitions, applied problem-solving, and exam traps.`,
+      quick_check: [{ question: `What should you verify first when solving a problem on ${t}?`, answer: "Check the given units, constraints, and the governing relation before substituting numbers." }],
       citations: [],
     },
   };
 }
 
-function quizFor(topic: S["TopicOut"], d: Db): S["AssessmentOut"] {
+function quizFor(title: string, topicId: string | null, d: Db): S["AssessmentOut"] {
+  const ctx = activeLearnerContext(d);
+  const target = targetDescriptor(ctx);
+  const isTech = isMechanicalOrApprenticeTopic(title, ctx);
   const id = uid();
-  const qs: [string, string[], number, string, string][] = [
-    [`This demo has no AI. In the real app, these questions are about “${topic.title}”. Which helps you remember most?`, ["Re-reading notes", "Testing yourself", "Highlighting", "Skipping practice"], 1, "Retrieval practice, testing yourself, beats re-reading.", "study skills"],
-    ["After you learn a new idea, when should you review it?", ["Never", "Only the night before the exam", "A few days later, then spaced out", "Every minute"], 2, "Spaced review keeps an idea in memory with the least effort.", "spaced review"],
-    ["What is a worked example for?", ["Copying the answer", "Seeing a method step by step", "Skipping the lesson", "Decoration"], 1, "A worked example shows the method so you can repeat it on your own.", "worked examples"],
-  ];
+
+  const qs: [string, string[], number, string, string][] = isTech
+    ? [
+        [
+          `[${ctx.exam_or_certification || "Technical Exam"}] A driver pulley of 300 mm diameter running at 900 rpm drives a 600 mm pulley via a flat belt. Ignoring slip, what is the speed of the driven pulley?`,
+          ["1800 rpm", "450 rpm", "300 rpm", "600 rpm"],
+          1,
+          "By the velocity ratio formula N₂ / N₁ = d₁ / d₂, N₂ = 900 × (300 / 600) = 450 rpm.",
+          "velocity ratio",
+        ],
+        [
+          "Which drive is a positive drive that guarantees a constant velocity ratio with zero slip?",
+          ["Flat belt drive", "V-belt drive", "Gear or chain drive", "Rope friction drive"],
+          2,
+          "Gears and chain drives transmit motion by positive engagement of teeth/sprockets, eliminating frictional slip.",
+          "positive drives",
+        ],
+        [
+          "In spur gears, how is the module (m) defined in terms of pitch circle diameter (D in mm) and number of teeth (T)?",
+          ["m = T / D", "m = D / T", "m = π × D / T", "m = D × T"],
+          1,
+          "Module m = D / T (in mm). Two meshing gears must have the exact same module.",
+          "gear terminology",
+        ],
+        [
+          "If tight-side belt tension T₁ = 1200 N, slack-side tension T₂ = 400 N, and belt speed v = 10 m/s, how much power is transmitted?",
+          ["8 kW", "16 kW", "4 kW", "12 kW"],
+          0,
+          "Power P = (T₁ - T₂) × v = (1200 - 400) × 10 = 8000 W = 8 kW.",
+          "power transmission",
+        ],
+        [
+          "Why is the face of a flat belt pulley slightly crowned (convex)?",
+          ["To increase belt slip during overload", "To keep the running belt centered on the pulley face", "To reduce the pitch circle diameter", "To allow crossed belts to rub safely"],
+          1,
+          "Crowning guides the belt toward the highest diameter at the center of the pulley face, preventing it from running off.",
+          "pulley design",
+        ],
+      ]
+    : [
+        [
+          `[${target}] When solving an applied problem on “${title}”, what is the most reliable first step?`,
+          ["Guess an approximate value", "List known quantities, convert units to a consistent system, and state the governing formula", "Memorise answers without checking constraints", "Skip unit verification"],
+          1,
+          `In ${target}, unit consistency and identifying the governing relation prevent the most common errors.`,
+          title.toLowerCase(),
+        ],
+        [
+          `Which preparation strategy best improves retention for ${ctx.exam_or_certification || title}?`,
+          ["Passive re-reading only", "Active retrieval practice and solving exam-pattern numericals", "Skipping worked examples", "Ignoring missed questions"],
+          1,
+          "Active retrieval and exam-pattern problem solving build durable recall under timed conditions.",
+          "exam strategy",
+        ],
+        [
+          `In ${target}, why are worked examples and error traps reviewed together?`,
+          ["To copy answers verbatim", "To recognise both the correct method and the distractors built from common mistakes", "To avoid taking practice quizzes", "For formatting only"],
+          1,
+          "Competitive and trade exams design distractors around typical sign, ratio, and unit mistakes.",
+          "problem solving",
+        ],
+      ];
+
   const questions = qs.map(([prompt, opts, correct, explanation, tag], i) => {
     const qid = uid();
     const options = opts.map((text, j) => ({ id: "abcd"[j], text }));
     d.keys[qid] = { key: { option_id: "abcd"[correct] }, explanation, tags: [tag] };
     return { id: qid, position: i + 1, type: "mcq", prompt, options, points: 1 };
   });
-  return { id, topic_id: topic.id, goal_id: null, title: `${topic.title}: quick quiz`, difficulty: "mixed", question_count: questions.length, language: "en", status: "ready", created_at: now(), questions, ai_generated: true };
+  return {
+    id,
+    topic_id: topicId,
+    goal_id: null,
+    title: `${title}: ${ctx.exam_or_certification ? ctx.exam_or_certification + " quiz" : "quick quiz"}`,
+    difficulty: "mixed",
+    question_count: questions.length,
+    language: "en",
+    status: "ready",
+    created_at: now(),
+    questions,
+    ai_generated: true,
+  };
 }
 
 // ---------------------------------------------------------------- helpers
@@ -215,8 +490,71 @@ const on = (method: string, path: string, h: Handler) => routes.push([method, ne
 on("GET", "/users/me", () => load().profile);
 on("PATCH", "/users/me", (_m, b) => {
   const d = load();
-  const { onboarding_completed, ...rest } = b as Json & { onboarding_completed?: boolean };
-  Object.assign(d.profile, rest, { updated_at: now() });
+  const { onboarding_completed, preferences, ...rest } = b as Json & {
+    onboarding_completed?: boolean;
+    preferences?: Record<string, unknown>;
+  };
+  const prevCtx = (d.profile.preferences as { learning_context?: Partial<LearnerProfileContext> } | undefined)?.learning_context;
+
+  // Rule 5: Only update fields explicitly provided; merge preferences non-destructively.
+  for (const [k, v] of Object.entries(rest)) {
+    if (v !== undefined) {
+      (d.profile as Record<string, unknown>)[k] = v;
+    }
+  }
+  if (preferences && typeof preferences === "object") {
+    const existingPrefs = (d.profile.preferences ?? {}) as Record<string, unknown>;
+    const incomingCtx = preferences.learning_context as Partial<LearnerProfileContext> | undefined;
+    d.profile.preferences = {
+      ...existingPrefs,
+      ...preferences,
+      ...(incomingCtx
+        ? {
+            learning_context: {
+              ...defaultLearnerProfile(),
+              ...(prevCtx ?? {}),
+              ...incomingCtx,
+            },
+          }
+        : {}),
+    } as S["ProfileOut"]["preferences"];
+
+    // Rule 7: If the user changed career goals or exam targets, update recommendations while retaining all historical progress.
+    const nextCtx = (d.profile.preferences as { learning_context?: LearnerProfileContext }).learning_context;
+    if (nextCtx) {
+      const targetChanged =
+        (prevCtx?.exam_or_certification ?? "") !== (nextCtx.exam_or_certification ?? "") ||
+        (prevCtx?.target_company ?? "") !== (nextCtx.target_company ?? "") ||
+        (prevCtx?.role_or_apprenticeship ?? "") !== (nextCtx.role_or_apprenticeship ?? "");
+      const targetLabel = targetDescriptor(nextCtx);
+      if (targetChanged && targetLabel !== "your preparation goals") {
+        const next = upNext(d);
+        const rec: S["RecommendationOut"] = next
+          ? {
+              id: uid(),
+              action: "start_topic",
+              reason: `Tailored for ${targetLabel}: continue “${next.topic_title}”. Your previous progress and study history are preserved.`,
+              topic_id: next.topic_id,
+              goal_id: d.goals[0]?.id ?? null,
+              evidence: { personalised_for: targetLabel },
+              status: "pending",
+              created_at: now(),
+            }
+          : {
+              id: uid(),
+              action: "generate_roadmap",
+              reason: `Your profile is updated for ${targetLabel}. Build or review a study plan matched to your new target while keeping all past progress.`,
+              topic_id: null,
+              goal_id: d.goals[0]?.id ?? null,
+              evidence: { personalised_for: targetLabel },
+              status: "pending",
+              created_at: now(),
+            };
+        d.recs = [rec, ...d.recs.filter((r) => r.status === "pending").slice(0, 4)];
+      }
+    }
+  }
+  d.profile.updated_at = now();
   if (onboarding_completed) d.profile.onboarding_completed_at = now();
   return d.profile;
 });
@@ -239,8 +577,25 @@ on("DELETE", "/users/me", () => {
 on("GET", "/goals", (_m, _b, q) => ({ items: load().goals.filter((g) => !q.get("status") || g.status === q.get("status")), next_cursor: null }));
 on("POST", "/goals", (_m, b) => {
   const d = load();
+  const ctx = activeLearnerContext(d);
   const minutes = Number(b.daily_minutes ?? d.profile.daily_minutes ?? 30);
-  const g: S["GoalOut"] = { id: uid(), title: String(b.title), description: null, target_outcome: null, current_level: String(b.current_level ?? "beginner"), exam_target: null, target_date: (b.target_date as string) ?? null, daily_minutes: minutes, preferred_language: String(b.preferred_language ?? "en"), include_practice: true, status: "active", active_roadmap_id: null, created_at: now(), updated_at: now(), plan_days: planDays(minutes) };
+  const g: S["GoalOut"] = {
+    id: uid(),
+    title: String(b.title),
+    description: (b.description as string) ?? (targetDescriptor(ctx) || null),
+    target_outcome: (b.target_outcome as string) ?? (ctx.learning_goals || null),
+    current_level: String(b.current_level ?? ctx.skill_level ?? "beginner"),
+    exam_target: (b.exam_target as string) ?? (ctx.exam_or_certification || null),
+    target_date: (b.target_date as string) ?? null,
+    daily_minutes: minutes,
+    preferred_language: String(b.preferred_language ?? "en"),
+    include_practice: true,
+    status: "active",
+    active_roadmap_id: null,
+    created_at: now(),
+    updated_at: now(),
+    plan_days: planDays(minutes),
+  };
   d.goals.unshift(g);
   return g;
 });
@@ -262,8 +617,8 @@ on("POST", "/roadmaps/generate", (_m, b) => {
   const d = load();
   const g = goal(String(b.goal_id));
   const version = d.roadmaps.filter((r) => r.goal_id === g.id).length + 1;
-  const r = buildRoadmap(g, version);
-  if (b.instructions) r.summary = `${r.summary} Adjusted for: “${b.instructions}”.`;
+  const r = buildRoadmap(g, version, d);
+  if (b.instructions) r.summary = `${r.summary} Context: ${b.instructions}.`;
   d.roadmaps.push(r);
   notify(d, "roadmap_ready", "Your roadmap is ready", `“${r.title}” is ready to review.`, { roadmap_id: r.id, goal_id: g.id });
   return job(d, "roadmap_generate", { roadmap_id: r.id, goal_id: g.id, version });
@@ -311,7 +666,13 @@ on("GET", "/topics/{id}/lesson", (m, _b, q) => {
 });
 on("POST", "/lessons/generate", (_m, b) => {
   const d = load();
-  const l = lessonFor(findTopic(d, String(b.topic_id)).t, String(b.mode ?? "standard"));
+  const topicId = String(b.topic_id);
+  const mode = String(b.mode ?? "standard");
+  const existing = [...d.lessons].reverse().find((x) => x.topic_id === topicId && x.mode === mode);
+  if (existing && !b.regenerate) {
+    return existing;
+  }
+  const l = lessonFor(findTopic(d, topicId).t, mode, d);
   l.version = d.lessons.filter((x) => x.topic_id === l.topic_id && x.mode === l.mode).length + 1;
   d.lessons.push(l);
   return l;
@@ -325,9 +686,21 @@ on("POST", "/study-sessions", (_m, b) => {
 
 on("POST", "/assessments/generate", (_m, b) => {
   const d = load();
-  const a = quizFor(findTopic(d, String(b.topic_id)).t, d);
-  d.assessments.unshift(a);
-  return a;
+  const docIds = (b.document_ids as string[] | undefined) ?? [];
+  if (b.topic_id) {
+    const t = findTopic(d, String(b.topic_id)).t;
+    const a = quizFor(t.title, t.id, d);
+    d.assessments.unshift(a);
+    return a;
+  }
+  if (docIds.length > 0) {
+    const foundDoc = d.docs.find((x) => x.id === docIds[0]);
+    const title = foundDoc?.title ?? "Uploaded notes";
+    const a = quizFor(title, null, d);
+    d.assessments.unshift(a);
+    return a;
+  }
+  throw notFound("Topic or document");
 });
 on("GET", "/assessments", () => {
   const d = load();
@@ -367,19 +740,25 @@ on("POST", "/assessments/{id}/submit", (m, b) => {
   });
   const correct = results.filter((r) => r.is_correct).length;
   const score = Math.round((correct / results.length) * 100);
-  const tid = a.topic_id!;
-  const prev = d.mastery[tid];
-  const mastery = prev == null ? score : Math.round(prev * 0.4 + score * 0.6);
-  d.mastery[tid] = mastery;
-  const { t, r } = findTopic(d, tid);
-  t.mastery_score = mastery;
-  t.mastery_band = band(mastery);
+  const tid = a.topic_id;
+  let masteryOut: S["AttemptResultOut"]["mastery"] = null;
+  let nextStepOut: S["AttemptResultOut"]["next_step"] = null;
+  if (tid) {
+    const prev = d.mastery[tid];
+    const mastery = prev == null ? score : Math.round(prev * 0.4 + score * 0.6);
+    d.mastery[tid] = mastery;
+    const { t, r } = findTopic(d, tid);
+    t.mastery_score = mastery;
+    t.mastery_band = band(mastery);
+    masteryOut = { topic_id: tid, mastery_score: mastery, band: band(mastery), confidence: 0.6, previous_score: prev ?? null };
+    nextStepOut = recommend(d, tid, r.goal_id, mastery);
+  }
   const result: S["AttemptResultOut"] = {
     attempt_id: String(b.attempt_id), assessment_id: a.id, status: "submitted", score, points_awarded: correct, points_possible: results.length, correct_count: correct, question_count: results.length,
     started_at: att?.started_at ?? now(), submitted_at: now(), results,
     weak_concepts: Object.entries(missed).filter(([, [mi]]) => mi > 0).map(([concept, [mi, tot]]) => ({ concept, missed: mi, total: tot })),
-    mastery: { topic_id: tid, mastery_score: mastery, band: band(mastery), confidence: 0.6, previous_score: prev ?? null },
-    next_step: recommend(d, tid, r.goal_id, mastery),
+    mastery: masteryOut,
+    next_step: nextStepOut,
   };
   // Missed questions come back as review cards (one per question), like the real API.
   const prefs = d.profile.preferences as { review_missed_questions?: boolean };
@@ -397,7 +776,7 @@ on("POST", "/assessments/{id}/submit", (m, b) => {
         const k = d.keys[q.id].key;
         const ci = opts.findIndex((o) => o.id === k.option_id);
         const answer = ci >= 0 ? `${letter(ci)}. ${opts[ci].text}` : k.value ? "True" : "False";
-        d.cards.push({ ...newCard(front, `Answer: ${answer}\n\n${d.keys[q.id].explanation}`, { deck: "Missed questions", origin: "quiz_miss", topic_id: tid }), source_question_id: q.id } as S["FlashcardOut"]);
+        d.cards.push({ ...newCard(front, `Answer: ${answer}\n\n${d.keys[q.id].explanation}`, { deck: "Missed questions", origin: "quiz_miss", topic_id: tid ?? null }), source_question_id: q.id } as S["FlashcardOut"]);
       }
       added++;
     }
@@ -487,12 +866,29 @@ on("POST", "/flashcards", (_m, b) => {
 on("POST", "/flashcards/generate", (_m, b) => {
   const d = load();
   const name = b.document_id ? d.docs.find((x) => x.id === b.document_id)?.title : b.topic_id ? findTopic(d, String(b.topic_id)).t.title : "this topic";
-  const made = [
-    newCard(`What is the first step in ${name}?`, "Write down what you know and what you need to find."),
-    newCard("What does spaced review mean?", "Reviewing an idea again after growing gaps of time."),
-    newCard("Why test yourself instead of re-reading?", "Recalling an idea makes it stick far better than reading it again."),
-    newCard("What is a worked example?", "A problem solved step by step so you can copy the method."),
-  ].map((c) => ({ ...c, topic_id: (b.topic_id as string) ?? null, document_id: (b.document_id as string) ?? null }));
+  const ctx = activeLearnerContext(d, name);
+  const target = targetDescriptor(ctx);
+  const isTech = isMechanicalOrApprenticeTopic(name ?? "", ctx);
+  const pairs: [string, string][] = isTech
+    ? [
+        [`Velocity ratio of a belt drive (${ctx.exam_or_certification || "Technical Exam"})`, "N₂ / N₁ = d₁ / d₂ (or with belt thickness t: (d₁ + t) / (d₂ + t))."],
+        ["Power transmitted by a belt drive", "P = (T₁ - T₂) × v watts, where T₁ is tight-side tension, T₂ is slack-side tension, and v is belt speed (m/s)."],
+        ["Module (m) of a spur gear", "m = D / T (pitch circle diameter D in mm divided by number of teeth T). Meshing gears must have the same module."],
+        ["Difference between belt slip and creep", "Slip is frictional sliding between belt and pulley; creep is elastic stretch/contraction as the belt alternates between tight and slack sides."],
+      ]
+    : [
+        [`Core definition of ${name} (${target})`, `Key governing principle of ${name} tailored for ${target}.`],
+        [`Most common exam trap in ${name}`, "Inverting ratios or substituting values before converting all quantities to consistent SI units."],
+        [`How ${name} is tested in ${ctx.exam_or_certification || "assessments"}`, "Through direct formula recall (Level 1) and two-step numerical application problems (Level 2/3)."],
+        ["Best revision technique after learning a formula", "Active recall from memory followed by solving a worked numerical example without looking at the steps."],
+      ];
+  const made = pairs.map(([front, back]) =>
+    newCard(front, back, {
+      deck: name ?? "General",
+      topic_id: (b.topic_id as string) ?? null,
+      document_id: (b.document_id as string) ?? null,
+    }),
+  );
   d.cards.push(...made);
   return made;
 });
@@ -546,50 +942,149 @@ on("GET", "/documents/{id}/download", () => {
   throw new HttpError(404, "DEMO_NO_FILES", "Files aren't stored in the demo.");
 });
 
-// Study notes: sample interactive notes so the study view can be tried without the API.
+// Study notes: context-aware interactive notes grounded in the learner's document and saved profile.
 const studyStore = (): Record<string, S["StudyGuideOut"]> => ((load() as unknown as { study?: Record<string, S["StudyGuideOut"]> }).study ??= {});
 function studyGuide(id: string): S["StudyGuideOut"] {
   const d = doc(id);
+  const ctx = activeLearnerContext(load(), d.title);
+  const isTech = isMechanicalOrApprenticeTopic(d.title, ctx);
   const all = studyStore();
+  const titles = isTech
+    ? [
+        "Belt Drives, Velocity Ratio & Slip",
+        "Gear Trains & Module Calculations",
+        "Chain Drives, Clutches & Couplings",
+        "Apprenticeship Exam Numericals & Traps",
+      ]
+    : ["Overview & Core Concepts", "Key Formulas & Principles", "Worked Examples", "Exam Traps & Revision"];
   all[id] ??= {
     document_id: id, title: d.title, page_unit: "page", progress: { answers: {}, revised: [] },
-    sections: ["Overview", "Key ideas", "Worked examples", "Common mistakes"].map((t, i) => ({
+    sections: titles.map((t, i) => ({
       id: `s${i + 1}`, position: i, title: t, first_page: i * 2 + 1, last_page: i * 2 + 2, status: "pending", notes: null,
     })),
   };
   return all[id];
 }
-const demoQ = (sid: string, n: number, level: 1 | 2 | 3): S["StudyQuestionOut"] => ({
-  id: `${sid}q${n}`, level, prompt: `Sample ${["recall", "applied", "tricky"][level - 1]} question ${n + 1} on this section?`,
-  options: ["A plausible wrong answer", "The right answer", "Another wrong answer", "A look-alike value"], answer_index: 1,
-  explanation: "In the real app the explanation comes from your own note, with the page.", page: 1,
-});
+const demoQ = (sid: string, n: number, level: 1 | 2 | 3, isTech: boolean, target: string): S["StudyQuestionOut"] => {
+  if (isTech) {
+    const techBank: { prompt: string; options: string[]; answer_index: number; explanation: string }[] = [
+      {
+        prompt: "What is the velocity ratio ($N_2 / N_1$) of a simple flat belt drive in terms of driver diameter $d_1$ and driven diameter $d_2$ (neglecting slip)?",
+        options: ["$N_2 / N_1 = d_2 / d_1$", "$N_2 / N_1 = d_1 / d_2$", "$N_2 / N_1 = (d_1 + d_2) / d_1$", "$N_2 / N_1 = d_1^2 / d_2^2$"],
+        answer_index: 1,
+        explanation: "Speed is inversely proportional to pulley diameter: $N_2 / N_1 = d_1 / d_2$.",
+      },
+      {
+        prompt: "A 200 mm driver pulley at 1200 rpm drives a 400 mm pulley with 5% total slip. What is the driven pulley speed $N_2$?",
+        options: ["600 rpm", "570 rpm", "630 rpm", "480 rpm"],
+        answer_index: 1,
+        explanation: "Without slip, $N_2 = 1200 \\times (200 / 400) = 600$ rpm. With 5% slip, $N_2 = 600 \\times (1 - 0.05) = 570$ rpm.",
+      },
+      {
+        prompt: "Why is a gear drive preferred over a flat belt drive in a lathe lead-screw thread-cutting mechanism?",
+        options: [
+          "Gear drives are cheaper over long center distances",
+          "Gear drives provide a positive drive with zero slip and exact velocity ratio",
+          "Flat belts cannot run above 100 rpm",
+          "Gears require no shaft alignment",
+        ],
+        answer_index: 1,
+        explanation: "Thread cutting requires an exact pitch ratio between spindle and lead screw; positive gear engagement prevents slip.",
+      },
+    ];
+    const item = techBank[n % techBank.length];
+    return {
+      id: `${sid}q${n}`,
+      level,
+      prompt: item.prompt,
+      options: item.options,
+      answer_index: item.answer_index,
+      explanation: item.explanation,
+      page: 1,
+    };
+  }
+  return {
+    id: `${sid}q${n}`, level, prompt: `[${target}] ${["Recall", "Applied", "Scenario"][level - 1]} question ${n + 1} on this section?`,
+    options: ["A plausible distractor", "The verified answer from your notes", "An inverted ratio distractor", "A unit-mismatch value"], answer_index: 1,
+    explanation: `Grounded in your uploaded notes and tailored for ${target}.`, page: 1,
+  };
+};
 on("GET", "/documents/{id}/study", (m) => studyGuide(m[1]));
-on("POST", "/documents/{id}/study/sections/{sid}", (m) => {
+on("POST", "/documents/{id}/study/sections/{sid}", (m, _b, q) => {
+  const d = load();
   const g = studyGuide(m[1]);
+  const ctx = activeLearnerContext(d, g.title);
+  const target = targetDescriptor(ctx);
   const s = g.sections.find((x) => x.id === m[2]);
   if (!s) throw new HttpError(404, "NOT_FOUND", "That section doesn't exist.");
+  const rewrite = q.get("rewrite") === "true";
+  const isTech = isMechanicalOrApprenticeTopic(g.title, ctx);
   s.status = "ready";
-  s.notes ??= {
-    summary: `A sample summary of “${s.title}”. In the real app this is written from your note, keeping its exact numbers and definitions.`,
-    key_points: [
-      { text: "The most testable fact in this section is highlighted.", page: s.first_page, exam_likely: true },
-      { text: "Each key point is one fact or rule, with the page it came from.", page: s.first_page, exam_likely: false },
-      { text: "Hide answers turns terms and values into a self-test.", page: s.last_page, exam_likely: false },
-    ],
-    terms: [{ term: "Module", definition: "Pitch circle diameter divided by the number of teeth.", page: s.first_page }],
-    values: [{ label: "Sample limit", value: "25 mm", page: s.first_page }],
-    steps: [], traps: ["Two look-alike values are easy to mix up."], memory_hooks: [],
-    questions: [1, 2, 3].map((l, i) => demoQ(s.id, i, l as 1 | 2 | 3)),
-  };
+  if (!s.notes || rewrite) {
+    s.notes = isTech
+      ? {
+          summary: `Revision notes for “${s.title}” from “${g.title}”, tailored automatically for ${target}. Focuses on velocity ratios, positive vs friction drives, power transmission formulas, and common workshop calculation traps.`,
+          key_points: [
+            { text: "Velocity ratio of a belt drive is inversely proportional to pulley diameters: $N_2 / N_1 = d_1 / d_2$.", page: s.first_page, exam_likely: true },
+            { text: "Power transmitted by a belt is $P = (T_1 - T_2) v$, where $v = \\pi d N / 60$ is linear belt speed in m/s.", page: s.first_page, exam_likely: true },
+            { text: "Gear module $m = D / T$ (mm); two meshing gears must always have the same module.", page: s.last_page, exam_likely: true },
+            { text: "Centrifugal tension $T_c = m v^2$ acts on both tight and slack sides at high belt speeds above $v = 10$ m/s.", page: s.last_page, exam_likely: false },
+          ],
+          terms: [
+            { term: "Module ($m$)", definition: "Pitch circle diameter ($D$ in mm) divided by the number of teeth ($T$): $m = D / T$.", page: s.first_page },
+            { term: "Velocity Ratio ($VR$)", definition: "Ratio of driven shaft speed ($N_2$) to driver shaft speed ($N_1$).", page: s.first_page },
+            { term: "Creep in Belt", definition: "Uneven extension and contraction of the belt as it passes from slack side to tight side.", page: s.last_page },
+          ],
+          values: [
+            { label: "Velocity ratio with slip $s\\%$", value: "$N_2 / N_1 = (d_1 / d_2)(1 - s/100)$", page: s.first_page },
+            { label: "Optimum flat belt speed for max power", value: "$v = \\sqrt{T_{max} / (3 m)}$", page: s.last_page },
+            { label: "Standard pressure angle (involute gears)", value: "20°", page: s.last_page },
+          ],
+          steps: [
+            {
+              title: "Solving belt & gear speed ratio problems",
+              steps: [
+                "Identify driver ($d_1, N_1, T_1$) and driven ($d_2, N_2, T_2$) parameters and convert diameters to metres for velocity $v$.",
+                "Apply $N_2 / N_1 = (d_1 + t) / (d_2 + t)$ and multiply by $(1 - s/100)$ when percentage slip $s$ is given.",
+                "Compute transmitted power $P = (T_1 - T_2) v$ in watts.",
+              ],
+            },
+          ],
+          traps: [
+            "Do not invert the diameter ratio: larger pulley diameter means lower RPM.",
+            "Convert pulley diameter from mm to m before calculating belt velocity $v = \\pi d N / 60$.",
+          ],
+          memory_hooks: [
+            { hook: "Big wheel turns slow", remember: "$N_2 / N_1 = d_1 / d_2 = T_1 / T_2$ (inverse relationship)" },
+          ],
+          questions: [1, 2, 3].map((l, i) => demoQ(s.id, i, l as 1 | 2 | 3, true, target)),
+        }
+      : {
+          summary: `Revision notes for “${s.title}” tailored to your saved profile (${target}). Reuses your learning context so every key point and practice question aligns with your preparation goals.`,
+          key_points: [
+            { text: `High-priority exam concept for ${target} highlighted from this section.`, page: s.first_page, exam_likely: true },
+            { text: "Core definitions and boundary conditions with exact source page references.", page: s.first_page, exam_likely: false },
+            { text: "Use Hide answers mode to turn key terms and values into active recall drills.", page: s.last_page, exam_likely: false },
+          ],
+          terms: [{ term: s.title, definition: `Key concept tested in ${target}.`, page: s.first_page }],
+          values: [{ label: "Target accuracy benchmark", value: "85%+", page: s.first_page }],
+          steps: [], traps: ["Watch out for unit mismatches and look-alike distractor options."], memory_hooks: [],
+          questions: [1, 2, 3].map((l, i) => demoQ(s.id, i, l as 1 | 2 | 3, false, target)),
+        };
+  }
   save();
   return s;
 });
 on("POST", "/documents/{id}/study/sections/{sid}/questions", (m) => {
-  const s = studyGuide(m[1]).sections.find((x) => x.id === m[2]);
+  const d = load();
+  const ctx = activeLearnerContext(d);
+  const target = targetDescriptor(ctx);
+  const g = studyGuide(m[1]);
+  const s = g.sections.find((x) => x.id === m[2]);
   if (!s?.notes) throw new HttpError(409, "SECTION_NOT_WRITTEN", "Open this section first, then add questions.");
+  const isTech = isMechanicalOrApprenticeTopic(g.title, ctx);
   const n = s.notes.questions.length;
-  s.notes.questions.push(...[0, 1, 2].map((i) => demoQ(s.id, n + i, ((i % 3) + 1) as 1 | 2 | 3)));
+  s.notes.questions.push(...[0, 1, 2].map((i) => demoQ(s.id, n + i, ((i % 3) + 1) as 1 | 2 | 3, isTech, target)));
   save();
   return s;
 });

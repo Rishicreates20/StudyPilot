@@ -16,6 +16,9 @@ import { mutations } from "@/lib/mutations";
 import { MathText } from "./math-text";
 import { askSection, useMoreQuestions, useSectionWriter, useStudyProgress } from "./api";
 import { LEVELS, QUICK_ASKS, pageRange, score } from "./logic";
+import { detectSmartContext, hasConfiguredProfileContext } from "@/features/learning-context/memory";
+import { ProfileUpdateReminder } from "@/features/learning-context/profile-update-reminder";
+import { useLearningMemory } from "@/features/learning-context/use-learning-memory";
 
 const LETTERS = "ABCD";
 
@@ -24,6 +27,9 @@ export function StudyView({ guide, sectionId, onSection }: { guide: StudyGuide; 
   const docId = guide.document_id;
   const writer = useSectionWriter(docId, guide, sectionId);
   const progress = useStudyProgress(docId);
+  const { profileContext } = useLearningMemory();
+  const smartCtx = detectSmartContext({ profile: profileContext, fromDocumentTitle: guide.title });
+  const hasContext = hasConfiguredProfileContext(profileContext) || smartCtx.isPreparingForApprenticeship;
   const idx = Math.max(0, guide.sections.findIndex((s) => s.id === sectionId));
   const section = guide.sections[idx];
   const revisedCount = guide.sections.filter((s) => guide.progress.revised.includes(s.id)).length;
@@ -38,8 +44,15 @@ export function StudyView({ guide, sectionId, onSection }: { guide: StudyGuide; 
 
   return (
     <div className="app-stack study">
+      <ProfileUpdateReminder currentActivityTitle={guide.title} />
       <Card surface="outlined" padding="sm">
         <div className="app-stack app-stack--sm">
+          {hasContext ? (
+            <div className="app-row app-row--between" style={{ flexWrap: "wrap", gap: 6 }}>
+              <Badge tone="competent" icon="sparkles">{`Personalised · ${smartCtx.contextBadge}`}</Badge>
+              <span className="app-caption app-muted">Memory synced</span>
+            </div>
+          ) : null}
           <ProgressBar
             value={guide.sections.length ? Math.round((100 * revisedCount) / guide.sections.length) : 0}
             label={`${revisedCount} of ${plural(guide.sections.length, "section")} revised`}

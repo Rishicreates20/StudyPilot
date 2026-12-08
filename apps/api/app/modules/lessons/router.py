@@ -111,6 +111,8 @@ async def _generate(db: AsyncSession, user_id: uuid.UUID, topic: RoadmapTopic, r
         hits = await retrieve(db, user_id=user_id, query=f"{topic.title}. {topic.objective}",
                               document_ids=doc_ids, top_k=6)
 
+    from app.schemas.profile import format_learner_context
+
     ctx = [
         f"Goal: {untrusted_block('goal_title', goal.title)}",
         f"Module: {module.title}",
@@ -120,6 +122,7 @@ async def _generate(db: AsyncSession, user_id: uuid.UUID, topic: RoadmapTopic, r
         f"Prerequisites already covered: {', '.join(prereq_titles) or 'none'}",
         f"Learner level: {goal.current_level}",
         f"Depth mode: {body.mode}",
+        *format_learner_context(profile.preferences),
         "Previous mastery evidence: "
         + (f"{float(mastery.mastery_score):.0f}/100 ({mastery.band})" if mastery else "none"),
     ]

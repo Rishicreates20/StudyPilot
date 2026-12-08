@@ -31,7 +31,8 @@ export function useAuthForm() {
   const router = useRouter();
   const toast = useToast();
   const { session, isPreview, demoSignIn } = useAuth();
-  const [mode, setMode] = useState<Mode>(params.get("mode") === "signup" ? "signup" : "signin");
+  const urlMode: Mode = params.get("mode") === "signup" ? "signup" : "signin";
+  const [mode, setMode] = useState<Mode>(urlMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -40,6 +41,10 @@ export function useAuthForm() {
   const [notice, setNotice] = useState<string | null>(null);
   const next = safeNext(params.get("next"));
   const up = mode === "signup";
+
+  useEffect(() => {
+    setMode(urlMode);
+  }, [urlMode]);
 
   // Coming back from Google with the browser's Back button restores this page from cache with the
   // button still spinning; clear it so the learner can try again or use email.
@@ -160,7 +165,7 @@ export function useAuthForm() {
 export function AuthFields({ form, surface }: { form: ReturnType<typeof useAuthForm>; surface: "app" | "web" }) {
   const { mode, up, name, setName, email, setEmail, password, setPassword, busy, errors, notice, session, isPreview } = form;
   return (
-    <form style={{ display: "grid", gap: 16 }} onSubmit={form.submit} noValidate>
+    <form style={{ display: "grid", gap: 16 }} onSubmit={form.submit} noValidate suppressHydrationWarning>
       {!isAuthConfigured ? (
         <NoticeBanner tone="error" title="Sign-in isn't set up">
           Add your Supabase URL and anon key to apps/web/.env.local.

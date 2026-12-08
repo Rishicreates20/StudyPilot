@@ -19,6 +19,17 @@ class ReminderSettings(BaseModel):
     days: list[Weekday] = Field(default_factory=list, max_length=7)
 
 
+class LearnerContextSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["student", "learner", "professional", "employee"] = "student"
+    exam_or_certification: str = Field(default="", max_length=160)
+    target_company: str = Field(default="", max_length=160)
+    role_or_apprenticeship: str = Field(default="", max_length=160)
+    learning_goals: str = Field(default="", max_length=400)
+    preferred_subjects: list[str] = Field(default_factory=list, max_length=16)
+    skill_level: Literal["beginner", "intermediate", "advanced"] = "beginner"
+
+
 class StudyPreferences(BaseModel):
     model_config = ConfigDict(extra="forbid")
     sound_effects: bool = True
@@ -29,6 +40,36 @@ class StudyPreferences(BaseModel):
     # Low-bandwidth mode (blueprint v1.1 P3): text first, small thumbnails, videos only on request, data estimates.
     low_bandwidth: bool = False
     reminders: ReminderSettings = Field(default_factory=ReminderSettings)
+    learning_context: LearnerContextSettings = Field(default_factory=LearnerContextSettings)
+
+
+def format_learner_context(preferences: dict | None) -> list[str]:
+    """Extract structured learner profile context lines from profile.preferences for prompt personalisation."""
+    raw = (preferences or {}).get("learning_context")
+    if not isinstance(raw, dict):
+        return []
+    lines: list[str] = []
+    status = str(raw.get("status") or "").strip()
+    if status:
+        lines.append(f"Learner status: {status}")
+    exam = str(raw.get("exam_or_certification") or "").strip()
+    if exam:
+        lines.append(f"Target exam or certification: {exam}")
+    company = str(raw.get("target_company") or "").strip()
+    if company:
+        lines.append(f"Target company or organisation: {company}")
+    role = str(raw.get("role_or_apprenticeship") or "").strip()
+    if role:
+        lines.append(f"Target role or apprenticeship type: {role}")
+    goals = str(raw.get("learning_goals") or "").strip()
+    if goals:
+        lines.append(f"Learner preparation goals: {goals}")
+    subjects = raw.get("preferred_subjects")
+    if isinstance(subjects, list) and subjects:
+        clean_subj = [str(s).strip() for s in subjects if str(s).strip()]
+        if clean_subj:
+            lines.append(f"Preferred subjects/topics: {', '.join(clean_subj)}")
+    return lines
 
 
 class ProfileOut(Output):

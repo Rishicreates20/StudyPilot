@@ -6,6 +6,14 @@ import { api, unwrap } from "@/lib/api/client";
 import type { StudyGuide, StudySection } from "@/lib/api/types";
 import { applyProgress, nextPending, withProgress, withSection } from "./logic";
 
+import {
+  buildContentSignature,
+  getCachedFromMemory,
+  loadLearningMemory,
+  putCachedInMemory,
+  saveNoteToMemory,
+} from "@/features/learning-context/memory";
+
 export const studyKey = (docId: string) => ["study", docId] as const;
 
 export const useStudyGuide = (docId: string) =>
@@ -14,12 +22,31 @@ export const useStudyGuide = (docId: string) =>
     queryFn: () => unwrap(api.GET("/api/v1/documents/{document_id}/study", { params: { path: { document_id: docId } } })),
   });
 
-const writeSection = (docId: string, sectionId: string, rewrite = false) =>
-  unwrap(
+const writeSection = async (docId: string, sectionId: string, rewrite = false) => {
+  const mem = loadLearningMemory();
+  const sig = buildContentSignature("study_section", `${docId}:${sectionId}`, mem.profile);
+  if (!rewrite) {
+    const cached = getCachedFromMemory<StudySection>(sig);
+    if (cached && cached.status === "ready" && cached.notes) {
+      return cached;
+    }
+  }
+  const res = await unwrap(
     api.POST("/api/v1/documents/{document_id}/study/sections/{section_id}", {
       params: { path: { document_id: docId, section_id: sectionId }, query: { rewrite } },
     }),
   );
+  if (res.notes) {
+    saveNoteToMemory({
+      documentId: docId,
+      title: res.title,
+      summary: res.notes.summary,
+      keyTerms: res.notes.terms.map((t) => t.term),
+    });
+    putCachedInMemory("study_section", sig, res);
+  }
+  return res;
+};
 
 /**
  * Writes the open section when it isn't written yet, then quietly prepares the next one so it's ready by the time

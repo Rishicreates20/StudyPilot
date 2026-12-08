@@ -91,9 +91,13 @@ async def generate_cards(body: FlashcardGenerate, user: CurrentUser = Depends(ge
         deck, doc_id = doc.title[:120], doc.id
     if topic_id:
         deck = (await db.execute(select(RoadmapTopic.title).where(RoadmapTopic.id == topic_id))).scalar_one()[:120]
+    from app.schemas.profile import format_learner_context
+
+    profile = (await db.execute(select(Profile).where(Profile.id == user.id))).scalar_one_or_none()
     if language is None:
-        language = (await db.execute(select(Profile.preferred_language).where(Profile.id == user.id))).scalar_one()
-    ctx = f"Number of cards: {body.count}\n" + untrusted_block("study_material", material[:24000])
+        language = profile.preferred_language if profile else "en"
+    learner_lines = format_learner_context(profile.preferences) if profile else []
+    ctx = "\n".join([f"Number of cards: {body.count}", *learner_lines, untrusted_block("study_material", material[:24000])])
     gen = await generate_structured(FLASHCARDS_V1.render(context=ctx, language=language), FlashcardSetDraft,
                                     user_id=user.id, context={"topic_title": deck, "count": body.count})
     cards = [Flashcard(user_id=user.id, topic_id=topic_id, document_id=doc_id, deck=deck, front=c.front,

@@ -235,12 +235,15 @@ async def generate_for_goal(db: AsyncSession, *, user_id: uuid.UUID, goal_id: uu
     if goal.status == "archived":
         raise ConflictError("Unarchive this goal before generating a roadmap.", code="GOAL_ARCHIVED")
     profile = (await db.execute(select(Profile).where(Profile.id == user_id))).scalar_one()
+    from app.schemas.profile import format_learner_context
+
     parts = [
         f"Learner level: {goal.current_level} (profile: {profile.learning_level})",
         f"Daily study time: {goal.daily_minutes} minutes",
         f"Target date: {goal.target_date.isoformat() if goal.target_date else 'not set'}",
         f"Today: {datetime.now(UTC).date().isoformat()}",
         f"Include practice: {'yes' if goal.include_practice else 'no'}",
+        *format_learner_context(profile.preferences),
         untrusted_block("goal_title", goal.title),
     ]
     if goal.target_outcome:

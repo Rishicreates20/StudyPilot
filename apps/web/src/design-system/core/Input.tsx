@@ -10,14 +10,14 @@ export function Input({ label, hint, error, icon, className, id: givenId, multil
   const desc = error ? id + "-err" : hint ? id + "-hint" : undefined;
   const fieldProps = { ...rest, id, "aria-describedby": desc, "aria-invalid": error ? true : undefined };
   return (
-    <div className={cx("sp-field", className)}>
+    <div className={cx("sp-field", className)} suppressHydrationWarning>
       {label ? <label className="sp-field__label" htmlFor={id}>{label}</label> : null}
-      <div className={cx("sp-input", multiline && "sp-input--multi")} data-invalid={error ? "true" : undefined}>
+      <div className={cx("sp-input", multiline && "sp-input--multi")} data-invalid={error ? "true" : undefined} suppressHydrationWarning>
         {icon ? <Icon name={icon} size={18} /> : null}
         {multiline ? (
-          <textarea {...(fieldProps as TextareaHTMLAttributes<HTMLTextAreaElement>)} rows={rows || 5} />
+          <textarea {...(fieldProps as TextareaHTMLAttributes<HTMLTextAreaElement>)} rows={rows || 5} suppressHydrationWarning />
         ) : (
-          <input {...fieldProps} />
+          <input {...fieldProps} suppressHydrationWarning />
         )}
       </div>
       {error ? (

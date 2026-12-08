@@ -152,8 +152,12 @@ async def write_section(document_id: uuid.UUID, section_id: str,
     if existing and not rewrite:
         return _section_out(o, pos, existing, unit)
 
+    from app.schemas.profile import format_learner_context
+
+    profile = (await db.execute(select(Profile).where(Profile.id == user.id))).scalar_one_or_none()
     ctx = [f"Document: {doc.title}", f"Section {pos + 1} of {len(guide.outline)}"
            + (f", working title: {o['title']}" if not o.get("auto_title") else f" (heading: {o['title']})"),
+           *(format_learner_context(profile.preferences) if profile else []),
            untrusted_block("study_material", await _source(db, doc, o))]
     gen = await generate_structured(
         STUDY_SECTION_V1.render(context="\n".join(ctx), language=await _language(db, doc, user.id)),

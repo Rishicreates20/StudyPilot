@@ -12,9 +12,9 @@ export function PasswordInput({ label, hint, error, className, id: givenId, stre
   const id = useFieldId(givenId);
   const desc = error ? id + "-err" : hint ? id + "-hint" : undefined;
   return (
-    <div className={cx("sp-field", className)}>
+    <div className={cx("sp-field", className)} suppressHydrationWarning>
       {label ? <label className="sp-field__label" htmlFor={id}>{label}</label> : null}
-      <div className="sp-input" data-invalid={error ? "true" : undefined}>
+      <div className="sp-input" data-invalid={error ? "true" : undefined} suppressHydrationWarning>
         <Icon name="lock" size={18} />
         <input
           {...rest}
@@ -23,6 +23,7 @@ export function PasswordInput({ label, hint, error, className, id: givenId, stre
           autoComplete={autoComplete || "current-password"}
           aria-describedby={desc}
           aria-invalid={error ? true : undefined}
+          suppressHydrationWarning
         />
         <button type="button" className="sp-input__reveal sp-focus" aria-label={visible ? "Hide password" : "Show password"} aria-pressed={visible} onClick={() => setVisible(!visible)}>
           <Icon name={visible ? "eye-off" : "eye"} size={18} />
