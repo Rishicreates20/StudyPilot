@@ -97,7 +97,8 @@ async def generate_cards(body: FlashcardGenerate, user: CurrentUser = Depends(ge
     if language is None:
         language = profile.preferred_language if profile else "en"
     learner_lines = format_learner_context(profile.preferences) if profile else []
-    ctx = "\n".join([f"Number of cards: {body.count}", *learner_lines, untrusted_block("study_material", material[:24000])])
+    ctx = "\n".join([f"Number of cards: {body.count}", *learner_lines,
+                     untrusted_block("study_material", material[:24000])])
     gen = await generate_structured(FLASHCARDS_V1.render(context=ctx, language=language), FlashcardSetDraft,
                                     user_id=user.id, context={"topic_title": deck, "count": body.count})
     cards = [Flashcard(user_id=user.id, topic_id=topic_id, document_id=doc_id, deck=deck, front=c.front,

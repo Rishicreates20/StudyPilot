@@ -13446,6 +13446,66 @@
         ],
         "title": "JobOut"
       },
+      "LearnerContextSettings": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "student",
+              "learner",
+              "professional",
+              "employee"
+            ],
+            "title": "Status",
+            "default": "student"
+          },
+          "exam_or_certification": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Exam Or Certification",
+            "default": ""
+          },
+          "target_company": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Target Company",
+            "default": ""
+          },
+          "role_or_apprenticeship": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Role Or Apprenticeship",
+            "default": ""
+          },
+          "learning_goals": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Learning Goals",
+            "default": ""
+          },
+          "preferred_subjects": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 16,
+            "title": "Preferred Subjects"
+          },
+          "skill_level": {
+            "type": "string",
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Skill Level",
+            "default": "beginner"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LearnerContextSettings"
+      },
       "LessonGenerate": {
         "properties": {
           "topic_id": {
@@ -17811,6 +17871,9 @@
           },
           "reminders": {
             "$ref": "#/components/schemas/ReminderSettings"
+          },
+          "learning_context": {
+            "$ref": "#/components/schemas/LearnerContextSettings"
           }
         },
         "additionalProperties": false,
