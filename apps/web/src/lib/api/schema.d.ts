@@ -3209,6 +3209,43 @@ export interface components {
             /** Finished At */
             finished_at: string | null;
         };
+        /** LearnerContextSettings */
+        LearnerContextSettings: {
+            /**
+             * Status
+             * @default student
+             * @enum {string}
+             */
+            status?: "student" | "learner" | "professional" | "employee";
+            /**
+             * Exam Or Certification
+             * @default
+             */
+            exam_or_certification?: string;
+            /**
+             * Target Company
+             * @default
+             */
+            target_company?: string;
+            /**
+             * Role Or Apprenticeship
+             * @default
+             */
+            role_or_apprenticeship?: string;
+            /**
+             * Learning Goals
+             * @default
+             */
+            learning_goals?: string;
+            /** Preferred Subjects */
+            preferred_subjects?: string[];
+            /**
+             * Skill Level
+             * @default beginner
+             * @enum {string}
+             */
+            skill_level?: "beginner" | "intermediate" | "advanced";
+        };
         /** LessonGenerate */
         LessonGenerate: {
             /**
@@ -4715,15 +4752,7 @@ export interface components {
              */
             low_bandwidth?: boolean;
             reminders?: components["schemas"]["ReminderSettings"];
-            learning_context?: {
-                status?: "student" | "learner" | "professional" | "employee";
-                exam_or_certification?: string;
-                target_company?: string;
-                role_or_apprenticeship?: string;
-                learning_goals?: string;
-                preferred_subjects?: string[];
-                skill_level?: "beginner" | "intermediate" | "advanced";
-            };
+            learning_context?: components["schemas"]["LearnerContextSettings"];
         };
         /** StudyProgressOut */
         StudyProgressOut: {

@@ -1,4 +1,4 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
   PROFILE_REMINDER_MESSAGE,
@@ -221,7 +221,7 @@ test("applyExplicitProfileUpdate only modifies explicit fields, archives previou
 });
 
 test("explicitResetProfileFields requires explicit confirmation and preserves all notes and progress", () => {
-  let mem = defaultLearningMemory();
+  const mem = defaultLearningMemory();
   mem.profile = {
     ...defaultLearnerProfile(),
     exam_or_certification: "Tata Steel Apprenticeship Exam",
