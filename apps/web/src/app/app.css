@@ -28,7 +28,7 @@ a { color: var(--primary-ink); }
 .app-h2 { margin: var(--space-2) var(--space-1) 0; font-size: 20px; line-height: 24px; }
 .app-h1 { margin: 0; font-size: 40px; line-height: 42px; }
 .app-hero-number { margin: 0; font-size: 28px; line-height: 32px; }
-.app-p { margin: 0; }
+.app-p { margin: 0; max-width: 68ch; }
 .app-reading { max-width: var(--reading-max, 68ch); font-size: 16px; line-height: 26px; }
 .app-reading p { margin: 0 0 var(--space-3); white-space: pre-line; }
 .app-list { margin: 0; padding-left: 1.25em; display: grid; gap: var(--space-1); }
@@ -224,3 +224,6 @@ html[data-low-data="on"] *::after {
 .study-ask > :first-child { flex: 1; min-width: 0; }
 .study-link { border: 0; background: none; padding: 0; color: var(--primary-ink); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
 .study-nav { display: flex; justify-content: space-between; gap: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+
+/* No word left alone on the last line of body copy (Impeccable: straggler). */
+li, dd { text-wrap: pretty; }

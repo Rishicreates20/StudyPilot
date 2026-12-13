@@ -332,7 +332,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
         "Personalised study context",
         <div className="app-stack">
           <p className="app-caption app-muted app-p" style={{ margin: 0 }}>
-            Used automatically when generating notes, quizzes, flashcards, practice questions and study plans. Updating these details refreshes your recommendations while preserving all your notes, quizzes, flashcards, achievements and learning history.
+            We use this when we write your notes, quizzes, flashcards and plans. Changing it keeps everything you&apos;ve already made.
           </p>
           <div className="app-stack app-stack--sm">
             <span className="sp-field__label">Current status</span>
