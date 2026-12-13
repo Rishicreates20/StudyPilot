@@ -12,6 +12,7 @@
 @import "../design-system/tokens.css";
 @import "../design-system/components.css";
 @import "./app.css";
+@import "./polish.css";
 
 /* Dark mode is driven by data-theme on <html> (set before first paint), not by the media query alone. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
