@@ -507,7 +507,7 @@ li[data-status="completed"] .sp-road__title { color: var(--ink-muted); }
 .sp-wsection--end { padding-top: 0; }
 
 /* Homepage "How it works": a numbered explanation beside the real component doing that job. */
-.sp-hrow { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-16); align-items: center; padding: var(--space-12) 0; border-top: 1px solid var(--border); }
+.sp-hrow { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-16); align-items: center; padding: var(--space-16) 0; }
 .sp-hrow--flip .sp-hrow__text { order: 2; }
 .sp-hrow__text h3 { margin: 0 0 var(--space-3); font-size: 28px; line-height: 36px; font-weight: 700; text-wrap: balance; }
 .sp-hrow__text p { margin: 0 0 var(--space-3); font-size: 17px; line-height: 28px; color: var(--ink-muted); max-width: 30rem; text-wrap: pretty; }
@@ -739,3 +739,42 @@ html.sp-smooth #sp-smooth-content { padding-top: var(--sp-nav-h, var(--web-nav-h
 .sp-crumbs { flex: 1; min-width: 0; } .sp-crumbs > * { flex: none; } .sp-crumbs [aria-current] { flex: 0 1 auto; min-width: 0; display: block; }
 .sp-crumbs a { flex: 0 1 auto; min-width: 2.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-crumbs [aria-current] { flex: 1 1 auto; min-width: 5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Homepage hero: the plan as a 3D board on the desk (components/web/PlanBoard.tsx).
+   Finished days are blocks as tall as their quiz score; the sticker outline matches every Illustration. */
+.sp-board { margin: 0; display: grid; gap: var(--space-4); }
+.sp-board__view { height: 360px; display: grid; place-items: center; perspective: 1400px; perspective-origin: 50% 20%; overflow: hidden; touch-action: pan-y; }
+.sp-board__stage { --turn: 0deg; --lean: 0deg; transform-style: preserve-3d; transform: rotateX(calc(56deg + var(--lean))) rotateZ(calc(-38deg + var(--turn))); transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.sp-board__slab {
+  --tile: min(44px, calc(310px / var(--cols)));
+  display: grid; grid-template-columns: repeat(var(--cols), var(--tile)); gap: calc(var(--tile) * .14);
+  padding: calc(var(--tile) * .4); border-radius: 10px; transform-style: preserve-3d;
+  background: var(--art-paper); outline: 2px solid var(--art-line); box-shadow: 8px 8px 0 var(--art-line);
+}
+.sp-day { --c: var(--art-paper); position: relative; width: var(--tile); aspect-ratio: 1; transform-style: preserve-3d; }
+.sp-day > span:not(.sp-day__plane) { position: absolute; background: var(--c); border: 1.5px solid var(--art-line); box-sizing: border-box; transition: transform .45s cubic-bezier(.2,.8,.2,1), height .45s cubic-bezier(.2,.8,.2,1), width .45s cubic-bezier(.2,.8,.2,1); }
+.sp-day__top { inset: 0; border-radius: 3px; transform: translateZ(var(--h)); }
+.sp-day__s { left: 0; bottom: 0; width: 100%; height: var(--h); transform-origin: bottom; transform: rotateX(-90deg); background: color-mix(in oklab, var(--c), var(--art-line) 22%) !important; }
+.sp-day__w { left: 0; top: 0; height: 100%; width: var(--h); transform-origin: left; transform: rotateY(-90deg); background: color-mix(in oklab, var(--c), var(--art-line) 38%) !important; }
+.sp-day--later { --c: var(--art-paper); }
+.sp-day--later > span { border-color: color-mix(in oklab, var(--art-line), transparent 55%) !important; }
+.sp-day--mastered { --c: var(--art-mint); }
+.sp-day--competent { --c: color-mix(in oklab, var(--competent), #fff 62%); }
+.sp-day--developing { --c: var(--art-sun); }
+.sp-day--today { --c: var(--art-cobalt); }
+/* The plane stands up off the board (counter-rotated so it faces the viewer) over today's tile. */
+.sp-day__plane { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; transform: translateZ(48px) rotateZ(38deg) rotateX(-56deg); animation: sp-board-hover 3.2s ease-in-out infinite; pointer-events: none; }
+@keyframes sp-board-hover { 50% { translate: 0 0 10px; } }
+.sp-board__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); color: var(--art-line); }
+.sp-board__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.sp-board__caption { margin: 0; font-size: 14px; line-height: 20px; }
+@media (max-width: 600px) { .sp-board__view { height: 270px; padding-top: 24px; } .sp-board__slab { --tile: min(28px, calc(190px / var(--cols))); } }
+@media (prefers-reduced-motion: reduce) { .sp-board__stage, .sp-day > span { transition: none !important; } .sp-day__plane { animation: none; } }
+
+/* Homepage step 04: the flashcard sits on its deck, two cards tucked under it in depth. */
+.sp-deck { position: relative; perspective: 1200px; transform-style: preserve-3d; margin: 0 28px 24px 0; }
+.sp-deck .sp-flash { transform: rotateX(8deg) rotateY(-10deg); transform-style: preserve-3d; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+.sp-deck:hover .sp-flash, .sp-deck .sp-flash:focus-visible { transform: none; }
+.sp-deck__under { position: absolute; inset: 0; max-height: 320px; border-radius: var(--radius-xl); background: var(--surface-elevated); border: 1px solid var(--border); box-shadow: var(--shadow-sm); transform: rotateX(8deg) rotateY(-10deg) translate3d(14px, 12px, -40px); }
+.sp-deck__under + .sp-deck__under { transform: rotateX(8deg) rotateY(-10deg) translate3d(28px, 24px, -80px); background: var(--surface-sunken); }
+@media (prefers-reduced-motion: reduce) { .sp-deck .sp-flash { transition: none; } }

@@ -2,11 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Badge, Button, Card, Chip, Input, NoticeBanner, SegmentedControl } from "@/components/ds";
+import { Button, Card, Chip, Icon, Input, SegmentedControl } from "@/components/ds";
 import { useToast } from "@/components/providers/toast";
 import {
   LEARNER_STATUS_OPTIONS,
-  PROFILE_REMINDER_MESSAGE,
   evaluateProfileReminder,
   parseSubjectsList,
   type LearnerProfileContext,
@@ -151,7 +150,7 @@ export function ProfileUpdateReminder({
 
       setExpanded(false);
       onProfileUpdated?.(mergedProfile);
-      toast("Profile updated — your study history, notes, quizzes, and progress are preserved");
+      toast("Profile saved. Your notes, quizzes and progress are unchanged.");
     } catch (e) {
       toast({ tone: "error", message: errorMessage(e) });
     } finally {
@@ -159,49 +158,55 @@ export function ProfileUpdateReminder({
     }
   }
 
-  const hasSuggestions = Boolean(
-    evaluation.suggestedFields.exam_or_certification ||
-      evaluation.suggestedFields.target_company ||
-      evaluation.suggestedFields.role_or_apprenticeship,
-  );
+  const s = evaluation.suggestedFields;
+  const suggestedSubjects = s.preferred_subjects?.length ? s.preferred_subjects.join(", ") : "";
+  // A suggestion shows only when it would change the field, so a tap always does something.
+  const suggest = {
+    status: s.status && s.status !== status ? s.status : null,
+    exam: s.exam_or_certification && s.exam_or_certification !== examOrCert ? s.exam_or_certification : null,
+    company: s.target_company && s.target_company !== targetCompany ? s.target_company : null,
+    role: s.role_or_apprenticeship && s.role_or_apprenticeship !== roleOrApprenticeship ? s.role_or_apprenticeship : null,
+    subjects: suggestedSubjects && suggestedSubjects !== interestsText ? suggestedSubjects : null,
+  };
+  const suggestionCount = Object.values(suggest).filter(Boolean).length;
+  const statusLabel = (v: LearnerStatus) => LEARNER_STATUS_OPTIONS.find((o) => o.value === v)?.label ?? v;
 
   return (
     <Card surface="outlined" padding="sm" data-testid="profile-update-reminder">
-      <div className="app-stack app-stack--sm" style={{ minWidth: 0 }}>
-        <NoticeBanner tone="info" title="Review your study profile" icon="sparkles">
-          <div className="app-stack app-stack--sm">
-            <p className="app-p" style={{ margin: 0 }}>
-              {PROFILE_REMINDER_MESSAGE}
+      <div className="app-stack app-stack--sm">
+        <div className="app-reminder__head">
+          <span className="app-reminder__icon" aria-hidden>
+            <Icon name="sparkles" size={18} />
+          </span>
+          <div className="app-reminder__text">
+            <h2 className="app-reminder__title">Review your study profile</h2>
+            <p className="app-p app-muted" style={{ margin: 0 }}>
+              Your goals or recent lessons look different from your profile. Updating it keeps your notes, quizzes and next steps on topic.
             </p>
-            {!expanded ? (
-              <div className="app-row" style={{ gap: 8, flexWrap: "wrap" }}>
-                <Button size="sm" onClick={openEditor}>
-                  Review &amp; update profile
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => dismissReminder(evaluation.activitySignature)}
-                >
-                  Dismiss
-                </Button>
-              </div>
-            ) : null}
           </div>
-        </NoticeBanner>
+        </div>
+        {!expanded ? (
+          <div className="app-row" style={{ gap: 8, flexWrap: "wrap" }}>
+            <Button size="sm" onClick={openEditor}>
+              Review profile
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => dismissReminder(evaluation.activitySignature)}>
+              Dismiss
+            </Button>
+          </div>
+        ) : null}
 
         {expanded ? (
-          <div className="app-stack app-stack--sm" style={{ minWidth: 0, paddingTop: 4 }}>
-            <div className="app-row app-row--between" style={{ flexWrap: "wrap", gap: 8 }}>
-              <Badge tone="mastered" icon="shield-check">
-                All notes, quizzes, flashcards &amp; progress preserved
-              </Badge>
-              {hasSuggestions ? (
-                <Button size="sm" variant="secondary" icon="sparkles" onClick={applySuggested}>
-                  Fill from current activity ({evaluation.suggestedFields.exam_or_certification || evaluation.suggestedFields.target_company})
-                </Button>
-              ) : null}
-            </div>
+          <div className="app-stack" style={{ paddingTop: 4 }}>
+            <p className="app-caption app-muted app-row" style={{ margin: 0, gap: 6 }}>
+              <Icon name="shield-check" size={14} />
+              Your notes, quizzes, flashcards and progress stay as they are.
+            </p>
+            {suggestionCount > 1 ? (
+              <Button size="sm" variant="secondary" icon="sparkles" onClick={applySuggested} className="justify-self-start">
+                Use all {suggestionCount} suggestions
+              </Button>
+            ) : null}
 
             <div className="app-stack app-stack--sm">
               <span className="sp-field__label">Current status</span>
@@ -219,40 +224,82 @@ export function ProfileUpdateReminder({
                   </Chip>
                 ))}
               </div>
+              {suggest.status ? (
+                <Suggestion
+                  value={statusLabel(suggest.status)}
+                  onUse={() => {
+                    setStatus(suggest.status as LearnerStatus);
+                    markDirty("status");
+                  }}
+                />
+              ) : null}
             </div>
 
-            <Input
-              label="Exam or certification preparation"
-              value={examOrCert}
-              onChange={(e) => {
-                setExamOrCert(e.target.value);
-                markDirty("exam_or_certification");
-              }}
-              placeholder="e.g. Tata Steel Apprenticeship Exam"
-              maxLength={160}
-            />
+            <div className="app-stack app-stack--sm">
+              <Input
+                label="Exam or certification preparation"
+                value={examOrCert}
+                onChange={(e) => {
+                  setExamOrCert(e.target.value);
+                  markDirty("exam_or_certification");
+                }}
+                placeholder="e.g. Tata Steel Apprenticeship Exam"
+                maxLength={160}
+              />
+              {suggest.exam ? (
+                <Suggestion
+                  value={suggest.exam}
+                  onUse={() => {
+                    setExamOrCert(suggest.exam as string);
+                    markDirty("exam_or_certification");
+                  }}
+                />
+              ) : null}
+            </div>
 
-            <Input
-              label="Target company or organisation"
-              value={targetCompany}
-              onChange={(e) => {
-                setTargetCompany(e.target.value);
-                markDirty("target_company");
-              }}
-              placeholder="e.g. Tata Steel"
-              maxLength={160}
-            />
+            <div className="app-stack app-stack--sm">
+              <Input
+                label="Target company or organisation"
+                value={targetCompany}
+                onChange={(e) => {
+                  setTargetCompany(e.target.value);
+                  markDirty("target_company");
+                }}
+                placeholder="e.g. Tata Steel"
+                maxLength={160}
+              />
+              {suggest.company ? (
+                <Suggestion
+                  value={suggest.company}
+                  onUse={() => {
+                    setTargetCompany(suggest.company as string);
+                    markDirty("target_company");
+                  }}
+                />
+              ) : null}
+            </div>
 
-            <Input
-              label="Training programme or apprenticeship"
-              value={roleOrApprenticeship}
-              onChange={(e) => {
-                setRoleOrApprenticeship(e.target.value);
-                markDirty("role_or_apprenticeship");
-              }}
-              placeholder="e.g. Trade Apprentice · Mechanical / Fitter"
-              maxLength={160}
-            />
+            <div className="app-stack app-stack--sm">
+              <Input
+                label="Training programme or apprenticeship"
+                value={roleOrApprenticeship}
+                onChange={(e) => {
+                  setRoleOrApprenticeship(e.target.value);
+                  markDirty("role_or_apprenticeship");
+                }}
+                placeholder="e.g. Trade Apprentice · Mechanical / Fitter"
+                maxLength={160}
+              />
+              {suggest.role ? (
+                <Suggestion
+                  value={suggest.role}
+                  onUse={() => {
+                    setRoleOrApprenticeship(suggest.role as string);
+                    markDirty("role_or_apprenticeship");
+                  }}
+                />
+              ) : null}
+            </div>
 
             <div className="app-stack app-stack--sm">
               <span className="sp-field__label">Skill level</span>
@@ -283,21 +330,32 @@ export function ProfileUpdateReminder({
               maxLength={400}
             />
 
-            <Input
-              label="Interests & preferred subjects"
-              value={interestsText}
-              onChange={(e) => {
-                setInterestsText(e.target.value);
-                markDirty("preferred_subjects");
-              }}
-              placeholder="e.g. Transmission of Motion and Power, Belt & Gear Drives, Industrial Safety"
-              hint="Comma-separated topics prioritised in your recommendations"
-              maxLength={300}
-            />
+            <div className="app-stack app-stack--sm">
+              <Input
+                label="Interests and preferred subjects"
+                value={interestsText}
+                onChange={(e) => {
+                  setInterestsText(e.target.value);
+                  markDirty("preferred_subjects");
+                }}
+                placeholder="e.g. Belt and gear drives, Industrial safety"
+                hint="Separate topics with commas. These come first in your next steps."
+                maxLength={300}
+              />
+              {suggest.subjects ? (
+                <Suggestion
+                  value={suggest.subjects}
+                  onUse={() => {
+                    setInterestsText(suggest.subjects as string);
+                    markDirty("preferred_subjects");
+                  }}
+                />
+              ) : null}
+            </div>
 
             <div className="app-row" style={{ gap: 8, flexWrap: "wrap" }}>
               <Button size="sm" loading={saving} onClick={handleSave}>
-                Save profile updates
+                Save profile
               </Button>
               <Button
                 size="sm"
@@ -314,5 +372,16 @@ export function ProfileUpdateReminder({
         ) : null}
       </div>
     </Card>
+  );
+}
+
+/** One tap fills the field above with what StudyPilot noticed from your goals, documents and recent lessons. */
+function Suggestion({ value, onUse }: { value: string; onUse: () => void }) {
+  return (
+    <button type="button" className="app-suggest sp-focus" onClick={onUse} aria-label={`Use suggestion: ${value}`}>
+      <Icon name="sparkles" size={14} />
+      <span className="app-suggest__label">Suggested</span>
+      <span className="app-suggest__value">{value}</span>
+    </button>
   );
 }

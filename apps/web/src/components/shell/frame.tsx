@@ -7,7 +7,7 @@ import type { IconName } from "@/components/ds";
 import { AppSideNav, useDesktopShell } from "./desktop";
 
 /**
- * The app's portal: edge-to-edge on phones, a centred 440px frame on a graph-paper canvas from 640px.
+ * The app's portal: full width below 1024px (see app/polish.css), content centred at 720px.
  * Signed-in screens at ≥1024px use DesktopShell (SideNav + the page) instead of the phone frame.
  */
 export function Frame({ children }: { children: ReactNode }) {

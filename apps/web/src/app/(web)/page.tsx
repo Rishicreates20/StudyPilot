@@ -1,9 +1,10 @@
 "use client";
 
 import { Button, Illustration, SourceCard, WebHero } from "@/components/ds";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/auth";
 import { DEMO_HREF, SiteFooter, SiteNav, START } from "@/components/web/site";
+import { PlanBoard } from "@/components/web/PlanBoard";
 import { captureAttribution } from "@/features/early-access/attribution";
 import { isPrelaunch } from "@/lib/env";
 import { HowItWorks } from "@/features/home/how-it-works";
@@ -16,6 +17,8 @@ import { SmoothScroll } from "@/features/home/smooth-scroll";
  */
 export default function HomePage() {
   const { session } = useAuth();
+  // One daily-minutes value: the hero board and the How it works picker move together.
+  const [minutes, setMinutes] = useState(30);
   const start = session
     ? { href: "/today", label: "Open the app" }
     : isPrelaunch ? START : { href: "/login?mode=signup", label: "Start a plan" };
@@ -40,11 +43,11 @@ export default function HomePage() {
               description="Type what you want to learn and how many minutes you have a day. StudyPilot turns it into a roadmap of short lessons, a quiz after each one, and flashcards that come back on a schedule."
               actions={actions("lg", "secondary")}
               note={isPrelaunch && !session ? "Free. In early testing with a small group of students." : "Free. No ads. Works in the browser on your phone and laptop."}
-              sceneLabel="A paper plane flying over a desk with books and a mug"
+              art={<PlanBoard minutes={minutes} onMinutes={setMinutes} />}
             />
           </div>
 
-          <HowItWorks />
+          <HowItWorks minutes={minutes} onMinutes={setMinutes} />
 
           <section className="sp-wsection sp-wsection--tight sp-split">
             <div>

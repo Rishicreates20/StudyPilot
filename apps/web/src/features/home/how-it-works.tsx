@@ -98,13 +98,17 @@ const STEPS: Step[] = [
     ),
     ui: ({ flipped, onFlip }) => (
       <div className="sp-hrow__cards">
-        <Flashcard
-          deck="Engineering drawing · 2 of 6"
-          front="What does a T-square draw?"
-          back="Horizontal lines, by sliding its head along the edge of the board."
-          flipped={flipped}
-          onFlip={onFlip}
-        />
+        <div className="sp-deck">
+          <span className="sp-deck__under" aria-hidden />
+          <span className="sp-deck__under" aria-hidden />
+          <Flashcard
+            deck="Engineering drawing · 2 of 6 · tap to flip"
+            front="What does a T-square draw?"
+            back="Horizontal lines, by sliding its head along the edge of the board."
+            flipped={flipped}
+            onFlip={onFlip}
+          />
+        </div>
         <RatingDock interval={4} />
       </div>
     ),
@@ -128,9 +132,8 @@ function usePinned(): boolean {
  * through four stops, and each stop swaps in the real component doing that job: the quiz reveals its answer
  * and the flashcard turns over as you arrive. Elsewhere it is four plain rows, every answer already shown.
  */
-export function HowItWorks() {
+export function HowItWorks({ minutes, onMinutes }: { minutes: number; onMinutes: (m: number) => void }) {
   const pinned = usePinned();
-  const [minutes, setMinutes] = useState(30);
   const [step, setStep] = useState(0);
   const [reveal, setReveal] = useState(false);
   const [flipped, setFlipped] = useState(false);
@@ -185,7 +188,7 @@ export function HowItWorks() {
     flipped: pinned ? flipped : undefined,
     onFlip: setFlipped,
     minutes,
-    setMinutes,
+    setMinutes: onMinutes,
   });
 
   if (!pinned) {

@@ -1,0 +1,148 @@
+/*
+ * App-screen polish, kept in one file so it is easy to review and to adjust.
+ *   1. Typed headline on the sign-in, welcome and signed-out screens
+ *   2. Liquid gradient surfaces: cards, stats, rows, the Up next panel and flashcards
+ *   3. Phone-layout fixes: nothing wider than the screen
+ *   4. Every width below 1024px: use the whole width, not a 440px frame
+ *   5. Flashcards: questions set in readable sentence case
+ * Colours come only from tokens.css, so both themes follow.
+ */
+
+/* 1. Typed headline -------------------------------------------------------------------------- */
+/* The full text sits invisibly in the same grid cell, so the heading's height never jumps while it types. */
+.app-type { display: grid; }
+.app-type > span { grid-area: 1 / 1; }
+.app-type__live { visibility: hidden; }
+.app-type[data-ready] .app-type__live { visibility: visible; }
+.app-type[data-ready] .app-type__ghost { visibility: hidden; }
+.app-type__caret {
+  display: none;
+  width: 3px;
+  height: .82em;
+  margin-left: 4px;
+  border-radius: 2px;
+  background: var(--primary);
+  vertical-align: -.04em;
+}
+.app-type__caret[data-on] { display: inline-block; animation: app-caret 1s steps(1) infinite; }
+@keyframes app-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .app-type__caret[data-on] { animation: none; } }
+
+/* 2. Liquid gradient surfaces ---------------------------------------------------------------- */
+/*
+ * Each box carries three soft pools of the brand colours (lilac, sage, sun, cobalt) over its own
+ * surface, like ink spreading on paper. The pools stay pale, so ink and ink-muted keep 4.5:1.
+ * Change --liq-a/b/c on a box to tint it differently. Only inside the app, not on the website pages.
+ */
+:where(.app-stage, .app-desk) :is(.sp-card, .sp-stat, .sp-row, .sp-flash__face, .sp-panel--sage) {
+  --liq-base: var(--surface);
+  --liq-a: var(--lilac);
+  --liq-b: var(--panel-sage);
+  --liq-c: var(--primary);
+  --liq-strength: 52%;
+  background-color: var(--liq-base);
+  background-image:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--liq-a) var(--liq-strength), transparent) 0%, transparent 62%),
+    radial-gradient(110% 100% at 100% 100%, color-mix(in oklab, var(--liq-b) calc(var(--liq-strength) + 14%), transparent) 0%, transparent 60%),
+    radial-gradient(70% 60% at 85% 10%, color-mix(in oklab, var(--liq-c) 10%, transparent) 0%, transparent 70%);
+}
+:where(.app-stage, .app-desk) .sp-card--elevated { --liq-base: var(--surface-elevated); }
+:where(.app-stage, .app-desk) .sp-stat { --liq-base: var(--surface-sunken); --liq-a: var(--sun); --liq-b: var(--panel-sage); --liq-strength: 46%; }
+:where(.app-stage, .app-desk) .sp-row { --liq-a: var(--panel-sage); --liq-b: var(--lilac); --liq-strength: 38%; }
+:where(.app-stage, .app-desk) .sp-flash__face { --liq-base: var(--surface-elevated); --liq-a: var(--lilac); --liq-b: var(--sun); --liq-strength: 40%; }
+:where(.app-stage, .app-desk) .sp-flash__face--back { --liq-base: var(--panel-sage); --liq-a: var(--sun); --liq-b: var(--panel-sage-strong); }
+/* A new streak record keeps its sun-warm card. */
+:where(.app-stage, .app-desk) .sp-card.app-streak-record-card { --liq-a: var(--sun); --liq-b: var(--sun); --liq-strength: 44%; border-color: color-mix(in oklab, var(--sun) 55%, var(--border)); }
+:where(.app-stage, .app-desk) .sp-card--outlined { border-color: color-mix(in oklab, var(--border) 70%, var(--lilac)); }
+
+/* The Up next panel is the one surface that moves: its pools drift slowly, like light on water. */
+:where(.app-stage, .app-desk) .sp-panel--sage {
+  --liq-base: var(--panel-sage);
+  --liq-a: var(--sun);
+  --liq-b: var(--lilac);
+  --liq-strength: 58%;
+  background-size: 160% 160%, 160% 160%, 100% 100%;
+  background-position: 0% 0%, 100% 100%, 0 0;
+  animation: app-liquid 18s ease-in-out infinite alternate;
+}
+@keyframes app-liquid {
+  to { background-position: 40% 30%, 60% 70%, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { :where(.app-stage, .app-desk) .sp-panel--sage { animation: none; } }
+:root[data-low-data="on"] .sp-panel--sage { animation: none; }
+
+/* Dark theme: the pools glow a little more so they read on the slate ground. */
+[data-theme="dark"] :where(.app-stage, .app-desk) :is(.sp-card, .sp-row, .sp-flash__face) { --liq-strength: 70%; }
+[data-theme="dark"] :where(.app-stage, .app-desk) .sp-stat { --liq-strength: 34%; }
+
+/* 3. Phone-layout fixes ---------------------------------------------------------------------- */
+/* Grid tracks default to the widest child; this lets long inputs and chip rows shrink to the screen. */
+.app-stack { grid-template-columns: minmax(0, 1fr); }
+.sp-chips { grid-template-columns: repeat(auto-fill, minmax(min(132px, 100%), 1fr)); }
+.sp-chip { min-width: 0; }
+.sp-seg--full button { min-width: 0; padding-inline: var(--space-2); overflow: hidden; text-overflow: ellipsis; }
+.sp-field, .sp-input { min-width: 0; max-width: 100%; }
+
+/* 4. Below 1024px: the whole width, content centred at 720px --------------------------------- */
+/* Large phones, phones held sideways and "desktop site" mode all sit between 440 and 1023px. */
+@media (max-width: 1023.98px) {
+  .app-stage { --app-gutter: max(0px, calc((100vw - 720px) / 2)); padding: 0; }
+  .app-stage > .sp-portal {
+    max-width: none;
+    min-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding-inline: var(--app-gutter);
+  }
+  /* The bottom bar still runs edge to edge. */
+  .app-stage .app-nav { margin-inline: calc(-1 * var(--app-gutter)); }
+  .app-stage .sp-nav { padding-inline: max(var(--space-2), calc(var(--app-gutter) + var(--space-2))); }
+  .app-stage .sp-stage { max-width: 560px; margin-inline: auto; }
+}
+
+/* 5. Flashcards ------------------------------------------------------------------------------ */
+.sp-flash { aspect-ratio: 4 / 5; max-height: min(52dvh, 460px); }
+@media (min-width: 640px) { .sp-flash { aspect-ratio: 4 / 3; max-height: 360px; } }
+.sp-flash__front {
+  font-family: var(--font-sans);
+  text-transform: none;
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+
+/* Auth screens: a smaller scene band, so the form starts higher on a phone. */
+.app-auth-stage { max-height: 200px; display: grid; place-items: center; overflow: hidden; }
+.app-auth-stage > svg { max-width: 300px; }
+
+/* "Continue with Google" carries Google's own multicolour mark. */
+.app-google { width: 18px; height: 18px; flex: none; }
+
+/* Study-profile reminder on Today: one card, no box inside a box. */
+.app-reminder__head { display: flex; gap: var(--space-3); align-items: flex-start; min-width: 0; }
+.app-reminder__icon {
+  display: grid; place-items: center; flex: none;
+  width: 32px; height: 32px; border-radius: var(--radius-full);
+  background: var(--lilac); color: var(--on-lilac);
+}
+.app-reminder__text { display: grid; gap: 2px; min-width: 0; }
+.app-reminder__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 700; }
+
+/* A suggestion under a field: one tap fills the field. */
+.app-suggest {
+  display: inline-flex; align-items: center; gap: 6px;
+  justify-self: start; max-width: 100%; min-width: 0;
+  min-height: 32px; padding: 4px 12px 4px 10px;
+  border: 1px dashed color-mix(in oklab, var(--primary) 45%, var(--border));
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--lilac) 35%, var(--surface));
+  color: var(--ink); font: inherit; font-size: 13px; line-height: 18px; text-align: left; cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+.app-suggest:hover { background: color-mix(in oklab, var(--lilac) 60%, var(--surface)); border-style: solid; }
+.app-suggest > svg { flex: none; color: var(--primary-ink); }
+.app-suggest__label { flex: none; font-weight: 700; color: var(--ink-muted); }
+.app-suggest__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

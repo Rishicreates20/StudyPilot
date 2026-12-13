@@ -5,7 +5,7 @@ p, h1, h2, h3 { text-wrap: pretty; }
 h1, h2, h3 { text-wrap: balance; }
 a { color: var(--primary-ink); }
 
-/* Portal: edge-to-edge below 640px, centred 440px frame on a graph-paper canvas from 640px. */
+/* Portal: below 1024px polish.css runs it edge to edge; the 440px frame rules here are the fallback. */
 .app-stage { min-height: 100dvh; display: flex; }
 .app-stage > .sp-portal { min-height: 100dvh; }
 @media (min-width: 640px) {

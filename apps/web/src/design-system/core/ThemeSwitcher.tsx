@@ -20,7 +20,8 @@ export function applyTheme(mode: ThemeMode): "light" | "dark" {
   const t = mode === "system" ? systemTheme() : mode;
   const el = document.documentElement;
   el.setAttribute("data-theme", t);
-  el.style.colorScheme = t;
+  // "only light" asks phone browsers with a forced dark mode not to repaint the light theme.
+  el.style.colorScheme = t === "dark" ? "dark" : "only light";
   return t;
 }
 

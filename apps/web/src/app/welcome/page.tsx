@@ -6,10 +6,11 @@ import { Button, Logo, Scene, ThemeSwitcher } from "@/components/ds";
 import type { SceneName } from "@/components/ds";
 import { useAuth } from "@/components/providers/auth";
 import { Frame } from "@/components/shell/frame";
+import { TypeHeadline } from "@/components/shell/type-headline";
 import { WELCOME_SEEN_KEY } from "@/features/auth/welcome";
 
 const CARDS: [SceneName, string, string][] = [
-  ["home", "Study with a plan", "Tell us your goal and daily minutes — we build the day-by-day route."],
+  ["home", "Study with a plan", "Tell us your goal and how many minutes a day you have, and we build the day-by-day route."],
   ["signin", "Learn in short steps", "A lesson, a three-question quiz, done. Then on to the next day."],
   ["signout", "Remember what you learn", "Flashcards come back right when you're about to forget."],
 ];
@@ -38,13 +39,13 @@ export default function WelcomePage() {
         <Logo size="sm" />
         <ThemeSwitcher compact />
       </div>
-      <div className="sp-stage mx-3 mt-2 px-2.5 pt-2.5 pb-1">
+      <div className="sp-stage app-auth-stage mx-3 mt-2 px-2.5 pt-2.5 pb-1">
         <div key={i} className="sp-enter">
           <Scene name={scene} />
         </div>
       </div>
       <main key={"m" + i} className="sp-enter grid flex-1 content-start gap-3 px-6 py-3" style={{ ["--i" as string]: 1 }}>
-        <h1 className="sp-display app-h1">{title}</h1>
+        <TypeHeadline className="sp-display app-h1" text={title} />
         <p className="type-body-lg m-0 text-ink-muted">{body}</p>
         <div role="tablist" aria-label="Welcome cards" className="mt-2 flex gap-2">
           {CARDS.map((_, n) => (
@@ -64,7 +65,7 @@ export default function WelcomePage() {
         <Button size="lg" fullWidth iconEnd="chevron-right" onClick={() => (i < 2 ? setI(i + 1) : go("/sign-in?mode=signup"))}>
           {i < 2 ? "Next" : "Get started"}
         </Button>
-        <Button size="lg" variant="secondary" fullWidth onClick={() => go("/sign-in")}>
+        <Button size="lg" variant="ghost" fullWidth onClick={() => go("/sign-in")}>
           I already have an account
         </Button>
       </div>
