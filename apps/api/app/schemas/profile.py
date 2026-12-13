@@ -61,7 +61,8 @@ def format_learner_context(preferences: dict | None) -> list[str]:
         return " ".join(str(raw.get(key) or "").split())[:400]
 
     subjects = raw.get("preferred_subjects")
-    subjects = [s for s in (" ".join(str(x).split()) for x in subjects) if s][:16] if isinstance(subjects, list) else []
+    subjects = [s[:80] for s in (" ".join(str(x).split()) for x in subjects[:16]) if s] \
+        if isinstance(subjects, list) else []
     fields = [
         ("Target exam or certification", text("exam_or_certification")),
         ("Target company or organisation", text("target_company")),
@@ -69,15 +70,21 @@ def format_learner_context(preferences: dict | None) -> list[str]:
         ("Preparation goals", text("learning_goals")),
         ("Preferred subjects/topics", ", ".join(subjects)),
     ]
-    if not any(v for _, v in fields):
+    status = str(raw.get("status") or "").strip()
+    status = status if status in _STATUS_LABELS else ""
+    level = str(raw.get("skill_level") or "").strip()
+    level = level if level in ("beginner", "intermediate", "advanced") else ""
+    described = any(v for _, v in fields)
+    # "student" and "beginner" are the defaults, so on their own they don't show the learner chose anything.
+    if not described and status in ("", "student") and level in ("", "beginner"):
         return []
+    lines = [f"Learner status: {_STATUS_LABELS[status]}"] if status else []
+    if level:
+        lines.append(f"Self-reported skill level: {level}")
+    if not described:
+        return lines
     from app.ai.prompts.base import untrusted_block
 
-    status = str(raw.get("status") or "").strip()
-    level = str(raw.get("skill_level") or "").strip()
-    lines = [f"Learner status: {_STATUS_LABELS[status]}"] if status in _STATUS_LABELS else []
-    if level in ("beginner", "intermediate", "advanced"):
-        lines.append(f"Self-reported skill level: {level}")
     profile = "\n".join(f"{k}: {v}" for k, v in fields if v)
     return [*lines, "Learner preparation profile (tailor to it, see PERSONALISATION):",
             untrusted_block("learner_profile", profile)]
