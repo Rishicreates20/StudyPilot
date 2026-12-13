@@ -4,21 +4,25 @@
 import { Button, WebFooter, WebNav } from "@/components/ds";
 import type { WebLink } from "@/components/ds";
 import { useAuth } from "@/components/providers/auth";
-import { isPrelaunch } from "@/lib/env";
+import { isDemo, isPrelaunch } from "@/lib/env";
 
 export const AUTHOR_HREF = "https://rishicreates20.github.io/portfolio";
 
 /** Where a signed-out visitor is sent to start: the early-access form before launch, sign-up after. */
 export const START = isPrelaunch
   ? { href: "/early-access", label: "Join early access" }
-  : { href: "/login?mode=signup", label: "Get started" };
+  : { href: "/login?mode=signup", label: "Start a plan" };
+
+/** The demo: sample data in the browser, no account. The demo build opens its own app; elsewhere, the demo site. */
+export const DEMO_HREF = isDemo ? "/welcome" : "https://studypilot-demo.vercel.app";
 
 const FOOTER_COLUMNS = [
   {
-    title: "Product",
+    title: "StudyPilot",
     links: [
-      { label: "Features", href: "/#features" },
       { label: "How it works", href: "/#how" },
+      { label: "The rules", href: "/#rules" },
+      { label: "Try the demo", href: DEMO_HREF },
       isPrelaunch ? { label: "Early access", href: "/early-access" } : { label: "Open the app", href: "/today" },
     ],
   },
@@ -77,5 +81,5 @@ export function SiteNav({ links = [] }: { links?: WebLink[] }) {
 }
 
 export function SiteFooter() {
-  return <WebFooter authorHref={AUTHOR_HREF} columns={FOOTER_COLUMNS} />;
+  return <WebFooter authorHref={AUTHOR_HREF} tagline="A study planner that shows its working." columns={FOOTER_COLUMNS} />;
 }

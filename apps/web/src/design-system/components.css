@@ -501,6 +501,39 @@ li[data-status="completed"] .sp-road__title { color: var(--ink-muted); }
 .sp-wsection__eyebrow { margin: 0 0 var(--space-2); font-weight: 700; color: var(--primary-ink); font-size: 14px; }
 .sp-wsection__title { margin: 0; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 48px; line-height: 50px; text-wrap: balance; }
 .sp-wsection__desc { margin: var(--space-3) 0 0; font-size: 18px; line-height: 28px; color: var(--ink-muted); }
+.sp-wsection--tight { padding-top: var(--space-6); }
+.sp-wsection--tight > .sp-wsection__title { margin-bottom: var(--space-2); }
+.sp-wsection--end { padding-top: 0; }
+
+/* Homepage "How it works": a numbered explanation beside the real component doing that job. */
+.sp-hrow { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-16); align-items: center; padding: var(--space-12) 0; border-top: 1px solid var(--border); }
+.sp-hrow--flip .sp-hrow__text { order: 2; }
+.sp-hrow__n { font-family: var(--font-mono); font-size: 13px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.sp-hrow__text h3 { margin: 6px 0 var(--space-3); font-size: 28px; line-height: 36px; font-weight: 700; text-wrap: balance; }
+.sp-hrow__text p { margin: 0 0 var(--space-3); font-size: 17px; line-height: 28px; color: var(--ink-muted); max-width: 30rem; text-wrap: pretty; }
+.sp-hrow__text p strong { color: var(--ink); }
+.sp-hrow__quiz, .sp-hrow__cards { display: grid; gap: var(--space-3); max-width: 440px; }
+
+/* "The rules, written down": a ruled ledger of the numbers the app runs on. */
+.sp-rules__lede { margin: 0 0 var(--space-8); max-width: 40rem; }
+.sp-rules { margin: 0; border-top: 2px solid var(--ink); }
+.sp-rules > div { display: grid; grid-template-columns: 220px 1fr; gap: var(--space-6); padding: 18px 0; border-bottom: 1px solid var(--border); }
+.sp-rules dt { font-weight: 700; }
+.sp-rules dd { margin: 0; color: var(--ink-muted); text-wrap: pretty; }
+.sp-rules code { font-family: var(--font-mono); font-size: 15px; color: var(--ink); }
+
+.sp-end { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); padding: 56px 0; border-top: 1px solid var(--border); }
+.sp-end__copy { display: flex; align-items: center; gap: var(--space-5); }
+.sp-end h2 { margin: 0; font-size: 32px; line-height: 40px; font-weight: 700; text-wrap: balance; }
+.sp-end p { margin: var(--space-2) 0 0; color: var(--ink-muted); font-size: 17px; }
+.sp-end__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+@media (max-width: 900px) {
+  .sp-hrow { grid-template-columns: 1fr; gap: var(--space-6); padding: var(--space-8) 0; }
+  .sp-hrow--flip .sp-hrow__text { order: 0; }
+  .sp-rules > div { grid-template-columns: 1fr; gap: 4px; }
+  .sp-end { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 600px) { .sp-end__copy { flex-direction: column; align-items: flex-start; } }
 
 .sp-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
 @media (max-width: 960px) { .sp-features { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
