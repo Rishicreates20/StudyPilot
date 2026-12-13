@@ -6,6 +6,7 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/providers/auth";
 import { DEMO_HREF, SiteFooter, SiteNav, START } from "@/components/web/site";
+import { PlanBoard } from "@/components/web/PlanBoard";
 import { captureAttribution } from "@/features/early-access/attribution";
 import { isPrelaunch } from "@/lib/env";
 
@@ -53,7 +54,7 @@ export default function HomePage() {
           description="Type what you want to learn and how many minutes you have a day. StudyPilot turns it into a roadmap of short lessons, a quiz after each one, and flashcards that come back on a schedule."
           actions={actions("lg", "secondary")}
           note={isPrelaunch && !session ? "Free. In early testing with a small group of students." : "Free. No ads. Works in the browser on your phone and laptop."}
-          sceneLabel="A paper plane flying over a desk with books and a mug"
+          art={<PlanBoard minutes={minutes} onMinutes={setMinutes} />}
         />
 
         <section id="how" className="sp-wsection sp-wsection--tight">
@@ -123,11 +124,15 @@ export default function HomePage() {
             flip
             ui={
               <div className="sp-hrow__cards">
-                <Flashcard
-                  deck="Engineering drawing · 2 of 6"
-                  front="What does a T-square draw?"
-                  back="Horizontal lines, by sliding its head along the edge of the board."
-                />
+                <div className="sp-deck">
+                  <span className="sp-deck__under" aria-hidden />
+                  <span className="sp-deck__under" aria-hidden />
+                  <Flashcard
+                    deck="Engineering drawing · 2 of 6 · tap to flip"
+                    front="What does a T-square draw?"
+                    back="Horizontal lines, by sliding its head along the edge of the board."
+                  />
+                </div>
                 <RatingDock interval={4} />
               </div>
             }
