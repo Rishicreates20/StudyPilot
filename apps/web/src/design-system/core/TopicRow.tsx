@@ -12,7 +12,7 @@ export function TopicRow({ title, meta, icon, illustration, animated, tone = "pr
         <Starburst tone={tone} icon={icon} size={44} />
       ) : null}
       <div className="sp-row__main">
-        <h3 className="sp-row__title">{title}</h3>
+        <p className="sp-row__title">{title}</p>
         {meta ? <p className="sp-row__meta">{meta}</p> : null}
       </div>
       {badge || null}

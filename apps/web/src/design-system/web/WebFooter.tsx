@@ -15,7 +15,7 @@ export function WebFooter({ tagline, brandExtra, columns = [], author, authorHre
         </div>
         {columns.map((c) => (
           <nav key={c.title} className="sp-wfoot__col" aria-label={c.title}>
-            <h3>{c.title}</h3>
+            <h2>{c.title}</h2>
             {c.links.map((l) => <a key={l.label} href={l.href || "#"} className="sp-focus">{l.label}</a>)}
           </nav>
         ))}

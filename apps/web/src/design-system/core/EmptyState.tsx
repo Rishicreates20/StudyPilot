@@ -42,7 +42,7 @@ export function EmptyState({ kind, title, description, illustration, icon, tone,
       ) : (
         <Starburst tone={tone || "sun"} icon={icon || "book-open"} size={88} />
       )}
-      <h3 className="sp-empty__title">{title || k.title}</h3>
+      <h2 className="sp-empty__title">{title || k.title}</h2>
       {desc ? <p className="sp-empty__desc">{desc}</p> : null}
       {act || null}
     </div>
