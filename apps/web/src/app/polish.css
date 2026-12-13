@@ -3,7 +3,7 @@
  *   1. Typed headline on the sign-in, welcome and signed-out screens
  *   2. Liquid gradient surfaces: cards, stats, rows, the Up next panel and flashcards
  *   3. Phone-layout fixes: nothing wider than the screen
- *   4. Tablet and "desktop site" widths (640–1023px): use the whole width, not a 440px frame
+ *   4. Every width below 1024px: use the whole width, not a 440px frame
  *   5. Flashcards: questions set in readable sentence case
  * Colours come only from tokens.css, so both themes follow.
  */
@@ -83,8 +83,9 @@
 .sp-seg--full button { min-width: 0; padding-inline: var(--space-2); overflow: hidden; text-overflow: ellipsis; }
 .sp-field, .sp-input { min-width: 0; max-width: 100%; }
 
-/* 4. 640–1023px: the whole width, content centred ------------------------------------------- */
-@media (min-width: 640px) and (max-width: 1023.98px) {
+/* 4. Below 1024px: the whole width, content centred at 720px --------------------------------- */
+/* Large phones, phones held sideways and "desktop site" mode all sit between 440 and 1023px. */
+@media (max-width: 1023.98px) {
   .app-stage { --app-gutter: max(0px, calc((100vw - 720px) / 2)); padding: 0; }
   .app-stage > .sp-portal {
     max-width: none;
