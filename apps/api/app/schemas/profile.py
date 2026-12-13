@@ -43,33 +43,44 @@ class StudyPreferences(BaseModel):
     learning_context: LearnerContextSettings = Field(default_factory=LearnerContextSettings)
 
 
+_STATUS_LABELS = {"student": "student", "learner": "self-directed learner",
+                  "professional": "working professional", "employee": "employee preparing for training"}
+
+
 def format_learner_context(preferences: dict | None) -> list[str]:
-    """Extract structured learner profile context lines from profile.preferences for prompt personalisation."""
+    """The learner's saved preparation profile as prompt lines, so every generator tailors to it.
+
+    Free text the learner typed goes inside an untrusted block (it is data, never an instruction). Returns nothing
+    when the learner hasn't told us what they're preparing for, so a default "student" never steers the content.
+    """
     raw = (preferences or {}).get("learning_context")
     if not isinstance(raw, dict):
         return []
-    lines: list[str] = []
-    status = str(raw.get("status") or "").strip()
-    if status:
-        lines.append(f"Learner status: {status}")
-    exam = str(raw.get("exam_or_certification") or "").strip()
-    if exam:
-        lines.append(f"Target exam or certification: {exam}")
-    company = str(raw.get("target_company") or "").strip()
-    if company:
-        lines.append(f"Target company or organisation: {company}")
-    role = str(raw.get("role_or_apprenticeship") or "").strip()
-    if role:
-        lines.append(f"Target role or apprenticeship type: {role}")
-    goals = str(raw.get("learning_goals") or "").strip()
-    if goals:
-        lines.append(f"Learner preparation goals: {goals}")
+
+    def text(key: str) -> str:
+        return " ".join(str(raw.get(key) or "").split())[:400]
+
     subjects = raw.get("preferred_subjects")
-    if isinstance(subjects, list) and subjects:
-        clean_subj = [str(s).strip() for s in subjects if str(s).strip()]
-        if clean_subj:
-            lines.append(f"Preferred subjects/topics: {', '.join(clean_subj)}")
-    return lines
+    subjects = [s for s in (" ".join(str(x).split()) for x in subjects) if s][:16] if isinstance(subjects, list) else []
+    fields = [
+        ("Target exam or certification", text("exam_or_certification")),
+        ("Target company or organisation", text("target_company")),
+        ("Target role or apprenticeship", text("role_or_apprenticeship")),
+        ("Preparation goals", text("learning_goals")),
+        ("Preferred subjects/topics", ", ".join(subjects)),
+    ]
+    if not any(v for _, v in fields):
+        return []
+    from app.ai.prompts.base import untrusted_block
+
+    status = str(raw.get("status") or "").strip()
+    level = str(raw.get("skill_level") or "").strip()
+    lines = [f"Learner status: {_STATUS_LABELS[status]}"] if status in _STATUS_LABELS else []
+    if level in ("beginner", "intermediate", "advanced"):
+        lines.append(f"Self-reported skill level: {level}")
+    profile = "\n".join(f"{k}: {v}" for k, v in fields if v)
+    return [*lines, "Learner preparation profile (tailor to it, see PERSONALISATION):",
+            untrusted_block("learner_profile", profile)]
 
 
 class ProfileOut(Output):
