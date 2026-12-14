@@ -422,8 +422,8 @@ function Wizard() {
           <Illustration name="plane" size={150} animated float />
         </div>
         <Card surface="outlined">
-          <p className="app-caption app-muted app-p" style={{ fontWeight: 700 }}>Goal</p>
-          <p className="app-p" style={{ margin: "2px 0 6px", fontWeight: 700 }}>{goal?.title ?? goalText}</p>
+          <p className="app-caption app-muted app-p" style={{ fontWeight: 600 }}>Goal</p>
+          <p className="app-p" style={{ margin: "2px 0 6px", fontWeight: 600 }}>{goal?.title ?? goalText}</p>
           {smartContext.contextBadge ? (
             <p className="app-caption app-muted app-p" style={{ margin: "0 0 12px" }}>
               Tailored for {smartContext.contextBadge}

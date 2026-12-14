@@ -284,7 +284,7 @@ function ReviewSheet({ result, questions, index, onIndex, onClose }: { result: A
         ),
       ]}
     >
-      <p className="app-p" style={{ fontWeight: 700 }}>{r.prompt}</p>
+      <p className="app-p" style={{ fontWeight: 600 }}>{r.prompt}</p>
       {r.type === "short_answer" ? (
         <div className="app-stack app-stack--sm">
           <p className="app-p"><span className="app-muted">Your answer: </span>{mine.text || "No answer"}</p>

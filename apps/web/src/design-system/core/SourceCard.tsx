@@ -1,15 +1,15 @@
-import type { BadgeProps, IconName, IllustrationName, SourceCardProps } from "../types";
+import type { BadgeProps, IconName, SourceCardProps } from "../types";
 import { cx } from "../utils";
 import { Icon } from "./Icon";
-import { Illustration } from "./Illustration";
 import { Skeleton } from "./Skeleton";
 
-const SOURCE: Record<SourceCardProps["type"], [string, IllustrationName, string]> = {
-  note: ["Notes", "notebook", "note"],
-  quiz: ["Quiz", "quiz", "quiz"],
-  video: ["Video", "video", "video"],
-  link: ["Link", "link", "link"],
-  assignment: ["Assignment", "assignment", "assignment"],
+/** Kind label and line icon. The kind is already written on the row, so the icon stays in the muted text colour. */
+const SOURCE: Record<SourceCardProps["type"], [string, IconName]> = {
+  note: ["Notes", "file-text"],
+  quiz: ["Quiz", "list-checks"],
+  video: ["Video", "play"],
+  link: ["Link", "link"],
+  assignment: ["Assignment", "pencil"],
 };
 const STATUS: Record<NonNullable<SourceCardProps["status"]>, [NonNullable<BadgeProps["tone"]>, IconName | null, string]> = {
   ready: ["mastered", "check", "Ready"],
@@ -21,13 +21,13 @@ const STATUS: Record<NonNullable<SourceCardProps["status"]>, [NonNullable<BadgeP
   new: ["primary", null, "New"],
 };
 
-/** One piece of study material with its paired art and tint. `placeholder` renders a loading row of that type. */
+/** One piece of study material: a quiet icon tile, the kind, the title and its status. `placeholder` renders a loading row of that type. */
 export function SourceCard({ type, title, meta, detail, status, statusLabel, duration, kindLabel, action, href, onClick, placeholder, className }: SourceCardProps) {
   const t = SOURCE[type] || SOURCE.note;
   if (placeholder) {
     return (
       <div className={cx("sp-source", className)} aria-busy>
-        <span className={"sp-source__thumb sp-source__thumb--" + t[2]}><Illustration name={t[1]} size={44} background={false} /></span>
+        <span className="sp-source__thumb"><Icon name={t[1]} size={22} /></span>
         <div className="sp-source__main" style={{ display: "grid", gap: 8 }}>
           <Skeleton width="40%" height={10} />
           <Skeleton width="75%" height={14} />
@@ -41,8 +41,8 @@ export function SourceCard({ type, title, meta, detail, status, statusLabel, dur
   const cls = cx("sp-source", (href || onClick) && "sp-source--action", className);
   const body = (
     <>
-      <span className={"sp-source__thumb sp-source__thumb--" + t[2]} aria-hidden>
-        <Illustration name={t[1]} size={44} background={false} />
+      <span className="sp-source__thumb" aria-hidden>
+        <Icon name={t[1]} size={22} />
         {type === "video" && duration ? <span className="sp-source__dur">{duration}</span> : null}
       </span>
       <span className="sp-source__main">

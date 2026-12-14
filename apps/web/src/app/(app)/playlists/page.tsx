@@ -102,7 +102,7 @@ function NewPlaylistSheet({ open, onClose }: { open: boolean; onClose: () => voi
       </form>
       {roadmap.data?.modules.length ? (
         <section className="app-stack app-stack--sm">
-          <h3 className="app-p" style={{ fontWeight: 700 }}>Or start from a module of “{goal?.title}”</h3>
+          <h3 className="app-p" style={{ fontWeight: 600 }}>Or start from a module of “{goal?.title}”</h3>
           <p className="app-caption app-muted app-p">Each topic&apos;s lesson, the videos and reading you saved for it, and a topic check, then a revision step.</p>
           {roadmap.data.modules.map((m) => (
             <TopicRow

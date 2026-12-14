@@ -319,7 +319,7 @@ function TopicList({ rm, onOpen, onPlaylist }: { rm: RoadmapT; onOpen: (t: Topic
       {rm.modules.map((m, mi) => (
         <section key={m.id} className="app-stack app-stack--sm" aria-label={m.title}>
           <div className="app-row app-row--between">
-            <h3 className="app-p" style={{ fontWeight: 700 }}>
+            <h3 className="app-p" style={{ fontWeight: 600 }}>
               {m.title} <span className="app-caption app-muted">Module {mi + 1}</span>
             </h3>
             {onPlaylist ? <Button size="sm" variant="ghost" icon="list-video" onClick={() => onPlaylist(m.id)}>Playlist</Button> : null}
