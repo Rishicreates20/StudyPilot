@@ -1,7 +1,7 @@
 "use client";
 
 /** Website chrome (Web · components only). Never used inside the app's PortalFrame. */
-import { Button, WebFooter, WebNav } from "@/components/ds";
+import { Button, ThemeSwitcher, WebFooter, WebNav } from "@/components/ds";
 import type { WebLink } from "@/components/ds";
 import { useAuth } from "@/components/providers/auth";
 import { isDemo, isPrelaunch } from "@/lib/env";
@@ -50,6 +50,8 @@ export function SiteNav({ links = [] }: { links?: WebLink[] }) {
     <WebNav
       homeHref="/"
       links={links}
+      // The nav keeps the logo, the links, Sign in and one button; the theme control lives in the footer.
+      themeSwitcher={false}
       actions={
         signedIn ? (
           <>
@@ -81,5 +83,12 @@ export function SiteNav({ links = [] }: { links?: WebLink[] }) {
 }
 
 export function SiteFooter() {
-  return <WebFooter authorHref={AUTHOR_HREF} tagline="A study planner that shows its working." columns={FOOTER_COLUMNS} />;
+  return (
+    <WebFooter
+      authorHref={AUTHOR_HREF}
+      tagline="A study planner that shows its working."
+      brandExtra={<ThemeSwitcher compact />}
+      columns={FOOTER_COLUMNS}
+    />
+  );
 }
