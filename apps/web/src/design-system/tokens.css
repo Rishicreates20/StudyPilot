@@ -152,10 +152,10 @@
   --text-display-lg: 700 40px/42px var(--font-display); /* Screen titles (the page's h1). Uppercase. */
   --text-display-md: 700 28px/32px var(--font-display); /* Panel and sheet titles, stat values ('7 LESSONS'). Uppercase. */
   --text-display-sm: 700 20px/24px var(--font-display); /* Card and list-row titles, the wordmark at header size. Uppercase. Never below 20px. */
-  --text-title: 700 18px/26px var(--font-sans); /* Sentence-case headings inside cards and sheets; lesson section headings. */
+  --text-title: 600 18px/26px var(--font-sans); /* Sentence-case headings inside cards and sheets; lesson section headings. */
   --text-body-lg: 400 16px/26px var(--font-sans); /* Lesson reading text (measure `reading-max`), sheet descriptions, inputs on phones. */
   --text-body: 400 14px/20px var(--font-sans); /* Default UI text. */
-  --text-label: 700 14px/20px var(--font-sans); /* Buttons, chips, tab labels, form labels. */
+  --text-label: 600 14px/20px var(--font-sans); /* Buttons, chips, tab labels, form labels. */
   --text-caption: 400 12px/16px var(--font-sans); /* Metadata, badge text, nav labels. Never smaller. */
   --text-code: 400 13px/20px var(--font-mono); /* Lesson code samples on `code-bg`. */
   --text-metric: 400 13px/16px var(--font-mono); /* Focus timer, interval multipliers, chart axes. Tabular. */
@@ -199,7 +199,7 @@
   font-family: var(--font-sans);
   font-size: 18px;
   line-height: 26px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0;
 }
 .body-lg {
@@ -264,6 +264,25 @@
   font-weight: 400;
   font-style: italic;
   font-display: swap;
+}
+/* SemiBold for interface text (labels, buttons, headings in cards): hierarchy comes from size and colour, so 700 is
+   kept for the Moubaru display face and the rare Bold emphasis. Latin + Latin Extended only; other scripts fall back
+   to their own Bold. */
+@font-face {
+  font-family: "Noto Sans";
+  src: url("/fonts/NotoSans-SemiBold-latin.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Noto Sans";
+  src: url("/fonts/NotoSans-SemiBold-latin-ext.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
   font-family: "Noto Sans";
