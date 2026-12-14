@@ -245,7 +245,7 @@ function ShareSomethingSheet({ open, onClose, g }: { open: boolean; onClose: () 
       {roadmaps.length + playlists.length === 0 && !goals.isPending && !lists.isPending ? (
         <EmptyState icon="map" title="Nothing to share yet" description="Make a roadmap or a playlist first." animated={false} />
       ) : null}
-      {roadmaps.length ? <h3 className="app-caption app-muted app-p" style={{ fontWeight: 700 }}>Roadmaps</h3> : null}
+      {roadmaps.length ? <h3 className="app-caption app-muted app-p" style={{ fontWeight: 600 }}>Roadmaps</h3> : null}
       {roadmaps.map((x) => (
         <TopicRow
           key={x.id}
@@ -256,7 +256,7 @@ function ShareSomethingSheet({ open, onClose, g }: { open: boolean; onClose: () 
           action={<Button size="sm" variant="secondary" loading={share.isPending && share.variables?.id === x.id} onClick={() => share.mutate({ kind: "roadmap", id: x.id })}>Share</Button>}
         />
       ))}
-      {playlists.length ? <h3 className="app-caption app-muted app-p" style={{ fontWeight: 700 }}>Playlists</h3> : null}
+      {playlists.length ? <h3 className="app-caption app-muted app-p" style={{ fontWeight: 600 }}>Playlists</h3> : null}
       {playlists.map((p) => (
         <TopicRow
           key={p.id}

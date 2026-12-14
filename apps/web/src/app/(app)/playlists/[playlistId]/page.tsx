@@ -305,7 +305,7 @@ function AddItemSheet({ open, onClose, pl }: { open: boolean; onClose: () => voi
           ) : (
             roadmap.data?.modules.map((m) => (
               <section key={m.id} className="app-stack app-stack--sm" aria-label={m.title}>
-                <h3 className="app-caption app-muted app-p" style={{ fontWeight: 700 }}>{m.title}</h3>
+                <h3 className="app-caption app-muted app-p" style={{ fontWeight: 600 }}>{m.title}</h3>
                 {m.topics.map((t) => (
                   <TopicRow
                     key={t.id}

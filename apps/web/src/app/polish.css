@@ -109,7 +109,7 @@
   text-transform: none;
   font-size: 22px;
   line-height: 30px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0;
   text-wrap: balance;
 }
@@ -129,7 +129,7 @@
   background: var(--lilac); color: var(--on-lilac);
 }
 .app-reminder__text { display: grid; gap: 2px; min-width: 0; }
-.app-reminder__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 700; }
+.app-reminder__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
 
 /* A suggestion under a field: one tap fills the field. */
 .app-suggest {
@@ -144,5 +144,5 @@
 }
 .app-suggest:hover { background: color-mix(in oklab, var(--lilac) 60%, var(--surface)); border-style: solid; }
 .app-suggest > svg { flex: none; color: var(--primary-ink); }
-.app-suggest__label { flex: none; font-weight: 700; color: var(--ink-muted); }
+.app-suggest__label { flex: none; font-weight: 600; color: var(--ink-muted); }
 .app-suggest__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

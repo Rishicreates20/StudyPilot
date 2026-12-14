@@ -299,7 +299,7 @@ function UnitSheet({ goal, cov, u, onClose }: { goal: Goal; cov: SyllabusCoverag
       {u.unit.keywords.length ? <p className="app-p app-muted">Includes: {u.unit.keywords.join(", ")}</p> : null}
       {u.weak ? <NoticeBanner tone="info" title="Weak unit">A topic here scored under 70% on quizzes. Revise it and take the topic check again.</NoticeBanner> : null}
       <section className="app-stack app-stack--sm">
-        <h3 className="app-p" style={{ fontWeight: 700 }}>In your roadmap</h3>
+        <h3 className="app-p" style={{ fontWeight: 600 }}>In your roadmap</h3>
         {u.topics.length === 0 ? <p className="app-p app-muted">No topic covers this unit yet.</p> : null}
         {u.topics.map((t) => (
           <TopicRow
@@ -319,7 +319,7 @@ function UnitSheet({ goal, cov, u, onClose }: { goal: Goal; cov: SyllabusCoverag
       </section>
       {candidates.length ? (
         <section className="app-stack app-stack--sm">
-          <h3 className="app-p" style={{ fontWeight: 700 }}>Link a topic by hand</h3>
+          <h3 className="app-p" style={{ fontWeight: 600 }}>Link a topic by hand</h3>
           {candidates.slice(0, 30).map((t) => (
             <TopicRow key={t.id} title={t.title} icon="link" tone="lilac"
               action={<Button size="sm" variant="secondary" loading={link.isPending && link.variables?.topicId === t.id} onClick={() => link.mutate({ topicId: t.id, linked: true })}>Link</Button>} />

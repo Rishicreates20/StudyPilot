@@ -83,7 +83,7 @@ function PhoneLesson({ c }: { c: LessonController }) {
                 <dl className="app-stack app-stack--sm" style={{ margin: 0 }}>
                   {content.key_terms.map((k) => (
                     <div key={k.term}>
-                      <dt style={{ fontWeight: 700 }}>{k.term}</dt>
+                      <dt style={{ fontWeight: 600 }}>{k.term}</dt>
                       <dd className="app-muted" style={{ margin: 0 }}>{k.definition}</dd>
                     </div>
                   ))}
@@ -148,7 +148,7 @@ function QuickCheck({ items }: { items: { question: string; answer: string }[] }
       <div className="app-stack">
         {items.map((q, i) => (
           <div key={i} className="app-stack app-stack--sm">
-            <p className="app-p" style={{ fontWeight: 700 }}>{q.question}</p>
+            <p className="app-p" style={{ fontWeight: 600 }}>{q.question}</p>
             {shown.has(i) ? (
               <p className="app-p app-muted">{q.answer}</p>
             ) : (

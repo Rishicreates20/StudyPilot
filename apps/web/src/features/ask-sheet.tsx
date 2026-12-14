@@ -43,7 +43,7 @@ export function AskSheet(props: { open: boolean; onClose: () => void; topicId?: 
               <p className="app-p" style={{ whiteSpace: "pre-line" }}>{a.answer}</p>
               {a.citations.length ? (
                 <div className="app-stack app-stack--sm">
-                  <span className="app-caption app-muted" style={{ fontWeight: 700 }}>From your sources</span>
+                  <span className="app-caption app-muted" style={{ fontWeight: 600 }}>From your sources</span>
                   {a.citations.map((c) => (
                     <p key={c.chunk_id} className="app-caption app-p">
                       <strong>{c.document_title}</strong>
