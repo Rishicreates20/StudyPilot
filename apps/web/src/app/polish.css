@@ -28,39 +28,18 @@
 @keyframes app-caret { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .app-type__caret[data-on] { animation: none; } }
 
-/* 2. Liquid gradient surfaces ---------------------------------------------------------------- */
+/* 2. The Up next panel -------------------------------------------------------------------------- */
 /*
- * Each box carries three soft pools of the brand colours (lilac, sage, sun, cobalt) over its own
- * surface, like ink spreading on paper. The pools stay pale, so ink and ink-muted keep 4.5:1.
- * Change --liq-a/b/c on a box to tint it differently. Only inside the app, not on the website pages.
+ * Working surfaces (cards, rows, stats, flashcards) stay plain: colour in the app lives in the content.
+ * The one exception is Up next, the next lesson to open: soft pools of sun and lilac drift over its sage
+ * slowly, like light on water. The pools stay pale, so ink and ink-muted keep 4.5:1.
  */
-:where(.app-stage, .app-desk) :is(.sp-card, .sp-stat, .sp-row, .sp-flash__face, .sp-panel--sage) {
-  --liq-base: var(--surface);
-  --liq-a: var(--lilac);
-  --liq-b: var(--panel-sage);
-  --liq-c: var(--primary);
-  --liq-strength: 52%;
-  background-color: var(--liq-base);
-  background-image:
-    radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--liq-a) var(--liq-strength), transparent) 0%, transparent 62%),
-    radial-gradient(110% 100% at 100% 100%, color-mix(in oklab, var(--liq-b) calc(var(--liq-strength) + 14%), transparent) 0%, transparent 60%),
-    radial-gradient(70% 60% at 85% 10%, color-mix(in oklab, var(--liq-c) 10%, transparent) 0%, transparent 70%);
-}
-:where(.app-stage, .app-desk) .sp-card--elevated { --liq-base: var(--surface-elevated); }
-:where(.app-stage, .app-desk) .sp-stat { --liq-base: var(--surface-sunken); --liq-a: var(--sun); --liq-b: var(--panel-sage); --liq-strength: 46%; }
-:where(.app-stage, .app-desk) .sp-row { --liq-a: var(--panel-sage); --liq-b: var(--lilac); --liq-strength: 38%; }
-:where(.app-stage, .app-desk) .sp-flash__face { --liq-base: var(--surface-elevated); --liq-a: var(--lilac); --liq-b: var(--sun); --liq-strength: 40%; }
-:where(.app-stage, .app-desk) .sp-flash__face--back { --liq-base: var(--panel-sage); --liq-a: var(--sun); --liq-b: var(--panel-sage-strong); }
-/* A new streak record keeps its sun-warm card. */
-:where(.app-stage, .app-desk) .sp-card.app-streak-record-card { --liq-a: var(--sun); --liq-b: var(--sun); --liq-strength: 44%; border-color: color-mix(in oklab, var(--sun) 55%, var(--border)); }
-:where(.app-stage, .app-desk) .sp-card--outlined { border-color: color-mix(in oklab, var(--border) 70%, var(--lilac)); }
-
-/* The Up next panel is the one surface that moves: its pools drift slowly, like light on water. */
 :where(.app-stage, .app-desk) .sp-panel--sage {
-  --liq-base: var(--panel-sage);
-  --liq-a: var(--sun);
-  --liq-b: var(--lilac);
-  --liq-strength: 58%;
+  background-color: var(--panel-sage);
+  background-image:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--sun) 58%, transparent) 0%, transparent 62%),
+    radial-gradient(110% 100% at 100% 100%, color-mix(in oklab, var(--lilac) 72%, transparent) 0%, transparent 60%),
+    radial-gradient(70% 60% at 85% 10%, color-mix(in oklab, var(--primary) 10%, transparent) 0%, transparent 70%);
   background-size: 160% 160%, 160% 160%, 100% 100%;
   background-position: 0% 0%, 100% 100%, 0 0;
   animation: app-liquid 18s ease-in-out infinite alternate;
@@ -70,10 +49,6 @@
 }
 @media (prefers-reduced-motion: reduce) { :where(.app-stage, .app-desk) .sp-panel--sage { animation: none; } }
 :root[data-low-data="on"] .sp-panel--sage { animation: none; }
-
-/* Dark theme: the pools glow a little more so they read on the slate ground. */
-[data-theme="dark"] :where(.app-stage, .app-desk) :is(.sp-card, .sp-row, .sp-flash__face) { --liq-strength: 70%; }
-[data-theme="dark"] :where(.app-stage, .app-desk) .sp-stat { --liq-strength: 34%; }
 
 /* 3. Phone-layout fixes ---------------------------------------------------------------------- */
 /* Grid tracks default to the widest child; this lets long inputs and chip rows shrink to the screen. */
