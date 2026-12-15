@@ -13,6 +13,7 @@ from app.models import Document, Profile, RoadmapTopic
 from app.modules.common import get_owned, screen_text
 from app.modules.rag.service import hits_context, retrieve
 from app.schemas.misc import AskIn, AskOut, CitationOut
+from app.services.learner_context import learner_context_lines
 
 router = APIRouter(prefix="/ai", tags=["ai tutor"])
 
@@ -38,8 +39,10 @@ async def ask(body: AskIn, user: CurrentUser = Depends(get_current_user),
 
     hits = await retrieve(db, user_id=user.id, query=body.question, document_ids=body.document_ids or None,
                           top_k=body.top_k)
+    profile_lines = "\n".join(await learner_context_lines(db, user.id))
     context = (
         f"{topic_line}"
+        f"{profile_lines + chr(10) * 2 if profile_lines else ''}"
         f"Learner question:\n{_q(body.question)}\n\n"
         f"Retrieved source excerpts ({len(hits)}):\n{hits_context(hits) if hits else '(none found)'}"
     )
