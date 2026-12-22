@@ -13,7 +13,7 @@ function block(start: string): Record<string, string> {
 }
 
 const page = block('\n[data-theme="dark"] {');
-const popup = { ...page, ...block(':root[data-theme="dark"] :is(.sp-sheet') };
+const popup = { ...page, ...block('[data-theme="dark"][data-theme] :is(.sp-sheet') };
 
 function light(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -46,5 +46,12 @@ describe("dark mode layers", () => {
     for (const tint of ["primary", "mastered", "competent", "developing", "not-assessed", "danger"]) {
       expect(contrast(t[`${tint}-ink`], t[`${tint}-soft`]), `${tint}-ink on ${tint}-soft`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it("matches the design-system package", () => {
+    const json = JSON.parse(readFileSync(fileURLToPath(new URL("../../../../studypilot-design-system/tokens.json", import.meta.url)), "utf8"));
+    const dark = Object.fromEntries(json.color.tokens.map((t: { name: string; value: { dark: string } }) => [t.name, t.value.dark]));
+    expect(dark).toMatchObject(page);
+    expect(json.color.elevated.dark).toEqual(block('[data-theme="dark"][data-theme] :is(.sp-sheet'));
   });
 });

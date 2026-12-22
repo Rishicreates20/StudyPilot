@@ -119,8 +119,9 @@
   --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.55);
   --shadow-frame: 0 24px 60px rgba(0, 0, 0, 0.7);
 }
-/* Dark, elevated: everything inside a pop-up moves a step lighter, tints included. */
-:root[data-theme="dark"] :is(.sp-sheet, .sp-float, .sp-card--elevated, .sp-wnav__drawer) {
+/* Dark, elevated: everything inside a pop-up, or on the sage panel, moves a step lighter, tints included.
+   The doubled attribute outranks the "on a card" rule in dark-layers.css. Same values as color.elevated in tokens.json. */
+[data-theme="dark"][data-theme] :is(.sp-sheet, .sp-float, .sp-card--elevated, .sp-wnav__drawer, .sp-panel--sage > *) {
   --surface: #48484a;
   --surface-sunken: #48484a;
   --surface-nested: #545456;
@@ -130,7 +131,7 @@
   --border-strong: #aeaeb2;
   --ink-muted: #d1d1d6;
   --primary-soft: #34508f;
-  --panel-sage: #44583d;
+  --panel-sage: #374732;
   --lilac: #5c5190;
   --coral: #8a4038;
   --mastered-soft: #2f6350;
