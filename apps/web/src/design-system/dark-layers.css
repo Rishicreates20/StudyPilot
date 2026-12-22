@@ -23,7 +23,7 @@
   --border: var(--border-nested);
 }
 
-/* 2. Pop-ups take the lighter "elevated" set at the end of the dark theme in tokens.css. */
+/* 2. Pop-ups, and things on the sage panel, take the lighter "elevated" set at the end of the dark theme in tokens.css. */
 [data-theme="dark"] .sp-wnav__drawer { background: var(--surface-elevated); }
 
 /* 3. States that light mode shows by getting darker, or with a shadow, get lighter instead. */
@@ -35,7 +35,6 @@
 [data-theme="dark"] .sp-switch[aria-checked="true"] .sp-switch__thumb { background: var(--ink); border-color: var(--ink); color: var(--on-primary); }
 
 /* 4. The Up next panel keeps its sun and lilac light, dimmed so the card on it is still the lighter layer. */
-[data-theme="dark"] .sp-panel--sage > * { --surface: var(--surface-elevated); }
 [data-theme="dark"] :where(.app-stage, .app-desk) .sp-panel--sage {
   background-image:
     radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--sun) 12%, transparent) 0%, transparent 62%),
