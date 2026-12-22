@@ -11460,12 +11460,18 @@
           "confirmation_email_sent": {
             "type": "boolean",
             "title": "Confirmation Email Sent"
+          },
+          "invited": {
+            "type": "boolean",
+            "title": "Invited",
+            "description": "True when this address can create an account now, without waiting"
           }
         },
         "type": "object",
         "required": [
           "referral_code",
-          "confirmation_email_sent"
+          "confirmation_email_sent",
+          "invited"
         ],
         "title": "EarlyAccessOut"
       },

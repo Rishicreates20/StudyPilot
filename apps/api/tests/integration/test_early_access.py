@@ -204,7 +204,7 @@ async def test_invite_emails_sent_once_with_copy(client, monkeypatch):
     msg = mine[0]
     assert msg.bcc == ["copy@example.in"]
     assert "https://forms.example/fb" in msg.text and "founder@example.in" in msg.text
-    assert "/sign-in" in msg.text and "Hi Priya," in msg.text
+    assert "/sign-in?mode=signup" in msg.text and "/sign-in?mode=signup" in msg.html and "Hi Priya," in msg.text
     assert (await _row(email)).invite_email_sent_at is not None
 
     # A second run doesn't send it again.
@@ -230,9 +230,15 @@ async def test_auto_invite_until_limit(client, monkeypatch):
     monkeypatch.setattr(settings, "auto_invite_limit", already + 1)
 
     first, second = (f"{uuid.uuid4().hex[:8]}@example.com" for _ in range(2))
-    await client.post("/api/v1/early-access", json=_form(first), headers=_ip())
-    await client.post("/api/v1/early-access", json=_form(second), headers=_ip())
+    r1 = await client.post("/api/v1/early-access", json=_form(first), headers=_ip())
+    r2 = await client.post("/api/v1/early-access", json=_form(second), headers=_ip())
+    assert r1.json()["invited"] is True and r2.json()["invited"] is False
     a, b = await _row(first), await _row(second)
     assert a.invited_at is not None and a.invite_email_sent_at is not None
     assert b.invited_at is None
     assert [m.subject for m in sent if m.to == first] == ["You're in: your StudyPilot early access is ready"]
+
+    # Sending the form again still says they're in, and sends no second email.
+    sent.clear()
+    again = await client.post("/api/v1/early-access", json=_form(first), headers=_ip())
+    assert again.json()["invited"] is True and not [m for m in sent if m.to == first]

@@ -75,3 +75,4 @@ class EarlyAccessCreate(Input):
 class EarlyAccessOut(Output):
     referral_code: str = Field(description="Share /early-access?ref=CODE to bring a study partner")
     confirmation_email_sent: bool
+    invited: bool = Field(description="True when this address can create an account now, without waiting")
