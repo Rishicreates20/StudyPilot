@@ -11,6 +11,7 @@
 
 @import "../design-system/tokens.css";
 @import "../design-system/components.css";
+@import "../design-system/dark-layers.css";
 @import "./app.css";
 @import "./polish.css";
 
@@ -37,6 +38,7 @@
   --color-panel-sage-strong: var(--panel-sage-strong);
   --color-surface: var(--surface);
   --color-surface-sunken: var(--surface-sunken);
+  --color-surface-nested: var(--surface-nested);
   --color-surface-elevated: var(--surface-elevated);
   --color-scrim: var(--scrim);
   --color-border: var(--border);

@@ -1,12 +1,14 @@
 /* StudyPilot tokens: copied from studypilot-design-system/tokens.css (font urls point at /fonts). Edit the source, then copy again. */
 /* StudyPilot — generated from tokens.json */
 :root, [data-theme="light"] {
-  --canvas: #faf9f6; /* Page ground — warm studio paper in light, OLED slate in dark. Carries the `grid-line` graph-paper pattern on hero screens. Ground for `ink` and `ink-muted`. */
+  --canvas: #faf9f6; /* The page itself, the layer furthest back: warm studio paper in light, true black in dark. Carries the `grid-line` graph-paper pattern on hero screens. Ground for `ink` and `ink-muted`. */
   --grid-line: #ebe8e0; /* The 24px graph-paper rule drawn over `canvas` (class `sp-grid`). Decorative only; never a divider. */
-  --surface: #ffffff; /* Cards, option cards, list rows, inputs — anything raised off `canvas` or a `panel-*`. Ground for `ink` and `ink-muted`. */
-  --surface-elevated: #ffffff; /* Bottom sheets, floating summaries and dialogs (with `shadow-float`). */
-  --surface-sunken: #f1f0ec; /* Recessed fills: stat tiles on `surface`, the inactive tab track, skeleton blocks, the code-sample frame in light. */
+  --surface: #ffffff; /* Cards, option cards, list rows, inputs: anything raised off `canvas` or a `panel-*`. In dark it is one step lighter than `canvas`. Ground for `ink` and `ink-muted`. */
+  --surface-elevated: #ffffff; /* Pop-ups: bottom sheets, menus, floating summaries and dialogs. In dark it is the lightest of the three layers, so it needs no shadow to stand out. */
+  --surface-sunken: #f1f0ec; /* Quiet fills: stat tiles, the inactive tab track, skeleton blocks. Recessed in light; in dark it takes the card colour, because nothing may be darker than what it sits on. */
+  --surface-nested: #faf9f6; /* Controls and tiles sitting on a card or panel: one step lighter than `surface` in dark. */
   --border: #e4e1d8; /* Hairline 1px dividers and card outlines. Decorative — never the only boundary of a control. */
+  --border-nested: #e4e1d8; /* `border` for things sitting on a card: lighter than `surface-nested` in dark. */
   --border-strong: #8a8f99; /* Control outlines (inputs, secondary buttons, unselected option cards). ≥3:1 on `surface` and `canvas` in both themes. */
   --ink: #111827; /* Primary text and display headings on `canvas`, `surface`, `surface-sunken` and every `panel-*`. */
   --ink-muted: #565c69; /* Supporting text, captions, metadata on `canvas`, `surface` and `surface-sunken` (≥4.5:1 in both themes). */
@@ -39,7 +41,7 @@
   --danger-ink: #991b1b; /* Text on `danger-soft`; field-error messages on `surface`. */
   --focus-ring: #2563eb; /* 2px keyboard focus ring with 2px offset on every interactive element (≥3:1 on `canvas`, `surface` and `panel-sage`). */
   --scrim: rgba(11, 13, 17, 0.45); /* Backdrop behind sheets and dialogs. */
-  --code-bg: #161a22; /* Lesson code-sample frame (dark in both themes). */
+  --code-bg: #161a22; /* Lesson code-sample frame (dark in both themes; a card layer in dark). */
   --code-ink: #e6e8ee; /* Code text on `code-bg`. */
   --art-stage: #d6e1c6; /* Light sage stage every `Scene` sits on, in both themes (slightly dimmed in dark) so the sticker outlines always read. Text on it is `art-line`. */
   --art-stage-grid: #c6d4b2; /* Graph-paper lines drawn on `art-stage`. */
@@ -59,13 +61,15 @@
   --shadow-frame: 0 24px 60px rgba(17, 24, 39, 0.18); /* The 440px desktop portal frame only. */
 }
 [data-theme="dark"] {
-  --canvas: #0b0d11;
-  --grid-line: #161a22;
-  --surface: #14171f;
-  --surface-elevated: #1c202b;
-  --surface-sunken: #10131a;
-  --border: #262a35;
-  --border-strong: #6b7180;
+  --canvas: #000000;
+  --grid-line: #161618;
+  --surface: #1c1c1e;
+  --surface-elevated: #3a3a3c;
+  --surface-sunken: #1c1c1e;
+  --surface-nested: #2c2c2e;
+  --border: #38383a;
+  --border-nested: #48484a;
+  --border-strong: #808086;
   --ink: #f3f1ec;
   --ink-muted: #a5abb8;
   --primary: #7ea6ff;
@@ -90,14 +94,14 @@
   --developing-soft: #33270a;
   --developing-ink: #fde68a;
   --not-assessed: #6b7280;
-  --not-assessed-soft: #1f232c;
+  --not-assessed-soft: #2c2c2e;
   --not-assessed-ink: #d1d5db;
   --danger: #f87171;
   --danger-soft: #3a1513;
   --danger-ink: #fecaca;
   --focus-ring: #9dbbff;
   --scrim: rgba(0, 0, 0, 0.6);
-  --code-bg: #0e1117;
+  --code-bg: #1c1c1e;
   --code-ink: #e6e8ee;
   --art-stage: #c4d2b0;
   --art-stage-grid: #b3c39d;
@@ -115,6 +119,27 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
   --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.55);
   --shadow-frame: 0 24px 60px rgba(0, 0, 0, 0.7);
+}
+/* Dark, elevated: everything inside a pop-up moves a step lighter, tints included. */
+:root[data-theme="dark"] :is(.sp-sheet, .sp-float, .sp-card--elevated, .sp-wnav__drawer) {
+  --surface: #48484a;
+  --surface-sunken: #48484a;
+  --surface-nested: #545456;
+  --code-bg: #48484a;
+  --border: #636366;
+  --border-nested: #636366;
+  --border-strong: #aeaeb2;
+  --ink-muted: #d1d1d6;
+  --primary-soft: #34508f;
+  --panel-sage: #44583d;
+  --lilac: #5c5190;
+  --coral: #8a4038;
+  --mastered-soft: #2f6350;
+  --competent-soft: #2a5f6d;
+  --developing-soft: #6b5520;
+  --not-assessed-soft: #545456;
+  --danger: #ff9b9b;
+  --danger-soft: #7d3b37;
 }
 :root {
   --space-1: 4px; /* Icon-to-label gap inside chips and badges. */
