@@ -69,7 +69,7 @@ StudyPilot holds four kinds of material, each with one art piece, one tint and o
 
 ### Light, dark and system
 
-- Three modes, chosen with `ThemeSwitcher`: **Light** (studio paper), **Dark** (OLED slate) and **System**, which follows the device and is the default. Every token has a value in both themes; build nothing that only works in one.
+- Three modes, chosen with `ThemeSwitcher`: **Light** (studio paper), **Dark** (true black, each layer in front lighter) and **System**, which follows the device and is the default. Every token has a value in both themes; build nothing that only works in one.
 - The mode is saved on the device (`localStorage` key `studypilot-theme`) and, when signed in, in the learner's profile. Apply it in `<head>` before the app mounts so the page never flashes the wrong theme.
 - Theme changes switch instantly — no colour transitions on large surfaces.
 

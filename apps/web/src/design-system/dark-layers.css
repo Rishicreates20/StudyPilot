@@ -1,0 +1,45 @@
+/*
+ * Dark mode: whatever is in front is lighter than what is behind it.
+ *
+ *   page     --canvas            #000000
+ *   card     --surface           #1c1c1e
+ *   on card  --surface-nested    #2c2c2e
+ *   pop-up   --surface-elevated  #3a3a3c   (everything inside a pop-up moves lighter again)
+ *
+ * Every value lives in tokens.css. This file re-points the same tokens by where an element sits, so components keep
+ * using `--surface` and still come out lighter than their parent. Light mode is untouched.
+ */
+
+/* 1. Things sitting on a card or panel. Set on the children, so the card keeps its own colour. */
+[data-theme="dark"] :is(
+  .sp-card, .sp-panel, .sp-row, .sp-option, .sp-source, .sp-notif, .sp-profile, .sp-stat, .sp-empty, .sp-callout,
+  .sp-notice, .sp-install, .sp-header, .sp-seg, .sp-switch, .sp-flash__face, .sp-feature, .sp-terms, .sp-reader__box,
+  .sp-reader__next, .sp-comments__compose, .sp-desk__side, .sp-desk__rail, .sp-wfoot,
+  .study-term, .study-values, .study-answer
+) > * {
+  --surface: var(--surface-nested);
+  --surface-sunken: var(--surface-nested);
+  --code-bg: var(--surface-nested);
+  --border: var(--border-nested);
+}
+
+/* 2. Pop-ups take the lighter "elevated" set at the end of the dark theme in tokens.css. */
+[data-theme="dark"] .sp-wnav__drawer { background: var(--surface-elevated); }
+
+/* 3. States that light mode shows by getting darker, or with a shadow, get lighter instead. */
+[data-theme="dark"] .sp-btn--secondary:hover:not(:disabled) { background: color-mix(in oklab, var(--ink) 10%, var(--surface)); }
+[data-theme="dark"] .sp-feature:hover { background: var(--surface-nested); }
+[data-theme="dark"] .sp-switch__thumb { background: color-mix(in oklab, var(--ink) 22%, var(--surface)); }
+[data-theme="dark"] .sp-deck__under { background: color-mix(in oklab, var(--surface) 75%, var(--canvas)); }
+[data-theme="dark"] .sp-deck__under + .sp-deck__under { background: color-mix(in oklab, var(--surface) 50%, var(--canvas)); }
+[data-theme="dark"] .sp-switch[aria-checked="true"] .sp-switch__thumb { background: var(--ink); border-color: var(--ink); color: var(--on-primary); }
+
+/* 4. The Up next panel keeps its sun and lilac light, dimmed so the card on it is still the lighter layer. */
+[data-theme="dark"] .sp-panel--sage > * { --surface: var(--surface-elevated); }
+[data-theme="dark"] :where(.app-stage, .app-desk) .sp-panel--sage {
+  background-image:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--sun) 12%, transparent) 0%, transparent 62%),
+    radial-gradient(110% 100% at 100% 100%, color-mix(in oklab, var(--lilac) 45%, transparent) 0%, transparent 60%);
+  background-size: 160% 160%;
+  background-position: 0% 0%, 100% 100%;
+}

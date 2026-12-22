@@ -11,7 +11,7 @@ Every token of the system, a section per group: Surfaces — 4 tokens; Text — 
 /* in a page’s CSS, in the light theme: the token’s name, with its value from the same row of the table below as the fallback, so the page draws whether or not it links tokens.css */
 color: var(--canvas, #faf9f6);
 /* a page in another theme: link or inline tokens.css, put data-theme="dark" on the element that wraps the page, and take each fallback from the dark column; where tokens.css cannot be linked, the value alone, from that theme’s column */
-color: var(--canvas, #0b0d11);
+color: var(--canvas, #000000);
 /* on a slide, in a chart’s options, or anywhere else var() cannot go, and in an SVG attribute such as fill, which not every browser reads var() in: the value alone, from the column of the theme it is in */
 color: #faf9f6;
 ```
@@ -20,10 +20,11 @@ color: #faf9f6;
 
 | token | light | dark | usage |
 | --- | --- | --- | --- |
-| `--canvas` | #faf9f6 | #0b0d11 | Page ground — warm studio paper in light, OLED slate in dark. Carries the `grid-line` graph-paper pattern on hero screens. Ground for `ink` and `ink-muted`. |
-| `--surface` | #ffffff | #14171f | Cards, option cards, list rows, inputs — anything raised off `canvas` or a `panel-*`. Ground for `ink` and `ink-muted`. |
-| `--surface-elevated` | #ffffff | #1c202b | Bottom sheets, floating summaries and dialogs (with `shadow-float`). |
-| `--surface-sunken` | #f1f0ec | #10131a | Recessed fills: stat tiles on `surface`, the inactive tab track, skeleton blocks, the code-sample frame in light. |
+| `--canvas` | #faf9f6 | #000000 | The page itself, the layer furthest back: warm studio paper in light, true black in dark. Carries the `grid-line` graph-paper pattern on hero screens. Ground for `ink` and `ink-muted`. |
+| `--surface` | #ffffff | #1c1c1e | Cards, option cards, list rows, inputs: anything raised off `canvas` or a `panel-*`. In dark it is one step lighter than `canvas`. Ground for `ink` and `ink-muted`. |
+| `--surface-elevated` | #ffffff | #3a3a3c | Pop-ups: bottom sheets, menus, floating summaries and dialogs. In dark it is the lightest of the three layers, so it needs no shadow to stand out. |
+| `--surface-sunken` | #f1f0ec | #1c1c1e | Quiet fills: stat tiles, the inactive tab track, skeleton blocks. Recessed in light; in dark it takes the card colour, because nothing may be darker than what it sits on. |
+| `--surface-nested` | #faf9f6 | #2c2c2e | Controls and tiles sitting on a card or panel: one step lighter than `surface` in dark. |
 
 ## Color · Text
 
@@ -84,8 +85,9 @@ color: #e4e1d8;
 
 | token | light | dark | usage |
 | --- | --- | --- | --- |
-| `--border` | #e4e1d8 | #262a35 | Hairline 1px dividers and card outlines. Decorative — never the only boundary of a control. |
-| `--border-strong` | #8a8f99 | #6b7180 | Control outlines (inputs, secondary buttons, unselected option cards). ≥3:1 on `surface` and `canvas` in both themes. |
+| `--border` | #e4e1d8 | #38383a | Hairline 1px dividers and card outlines. Decorative — never the only boundary of a control. |
+| `--border-nested` | #e4e1d8 | #48484a | `border` for things sitting on a card: lighter than `surface-nested` in dark. |
+| `--border-strong` | #8a8f99 | #808086 | Control outlines (inputs, secondary buttons, unselected option cards). ≥3:1 on `surface` and `canvas` in both themes. |
 
 ## Color · Palette ramps and brand
 
@@ -104,7 +106,7 @@ color: #ebe8e0;
 
 | token | light | dark | usage |
 | --- | --- | --- | --- |
-| `--grid-line` | #ebe8e0 | #161a22 | The 24px graph-paper rule drawn over `canvas` (class `sp-grid`). Decorative only; never a divider. |
+| `--grid-line` | #ebe8e0 | #161618 | The 24px graph-paper rule drawn over `canvas` (class `sp-grid`). Decorative only; never a divider. |
 | `--primary` | #2563eb | #7ea6ff | Cobalt — the one action colour: primary buttons, the active tab pill, progress fills, links, the focus ring, the logo tile. Never a large background. |
 | `--primary-soft` | #e3ebfd | #1b2644 | Tinted cobalt: the 'Student' persona bubble, selected chips, the current roadmap node halo, file pills. |
 | `--primary-ink` | #1d4ed8 | #bcd0ff | Cobalt text on `primary-soft`, `surface` and `canvas` (links, the file-pill label). |
@@ -123,14 +125,14 @@ color: #ebe8e0;
 | `--developing-soft` | #fdf0c9 | #33270a | Tinted ground for a developing badge or a common-mistakes callout. |
 | `--developing-ink` | #92400e | #fde68a | Text on `developing-soft`. |
 | `--not-assessed` | #9ca3af | #6b7280 | Not assessed (0% or unattempted): the empty segment of mastery bars, hollow roadmap nodes. |
-| `--not-assessed-soft` | #eeeeeb | #1f232c | Ground for a not-assessed badge. |
+| `--not-assessed-soft` | #eeeeeb | #2c2c2e | Ground for a not-assessed badge. |
 | `--not-assessed-ink` | #4b5563 | #d1d5db | Text on `not-assessed-soft`. |
 | `--danger` | #dc2626 | #f87171 | Incorrect answers, destructive actions, field errors: icons and borders, always with an X icon or a word. |
 | `--danger-soft` | #fde3e1 | #3a1513 | Tinted ground for an incorrect option card or an error banner. |
 | `--danger-ink` | #991b1b | #fecaca | Text on `danger-soft`; field-error messages on `surface`. |
 | `--focus-ring` | #2563eb | #9dbbff | 2px keyboard focus ring with 2px offset on every interactive element (≥3:1 on `canvas`, `surface` and `panel-sage`). |
 | `--scrim` | rgba(11, 13, 17, 0.45) | rgba(0, 0, 0, 0.6) | Backdrop behind sheets and dialogs. |
-| `--code-bg` | #161a22 | #0e1117 | Lesson code-sample frame (dark in both themes). |
+| `--code-bg` | #161a22 | #1c1c1e | Lesson code-sample frame (dark in both themes; a card layer in dark). |
 | `--code-ink` | #e6e8ee | #e6e8ee | Code text on `code-bg`. |
 | `--art-stage` | #d6e1c6 | #c4d2b0 | Light sage stage every `Scene` sits on, in both themes (slightly dimmed in dark) so the sticker outlines always read. Text on it is `art-line`. |
 | `--art-stage-grid` | #c6d4b2 | #b3c39d | Graph-paper lines drawn on `art-stage`. |
