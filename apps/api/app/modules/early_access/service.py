@@ -107,21 +107,23 @@ async def submit(body: EarlyAccessCreate) -> EarlyAccessOut:
                 row.utm_source, row.utm_medium = body.utm_source, body.utm_medium
                 row.utm_campaign, row.utm_content = body.utm_campaign, body.utm_content
         await db.flush()
-        auto_invited = await _auto_invite(db, row, now)
+        await _auto_invite(db, row, now)
+        invited = row.invited_at is not None
         signup_id, code, name, email = row.id, row.referral_code, row.name, row.email
         due = row.confirmed_at is None and (row.confirm_sent_at is None or now - row.confirm_sent_at >= RESEND_AFTER)
 
     # Sent after the commit, so the links in the email always find the row.
-    if auto_invited:
-        # The invite email stands in for the confirmation: it carries the same delete link.
+    if invited:
+        # The invite email stands in for the confirmation: it carries the same delete link. It goes out once, so an
+        # invited student who sends the form again gets no second email, only the "you're in" screen.
         await send_invite_emails(only_id=signup_id)
-        return EarlyAccessOut(referral_code=code, confirmation_email_sent=False)
+        return EarlyAccessOut(referral_code=code, confirmation_email_sent=False, invited=True)
     sent = await _send_confirmation(signup_id, email, name) if due else False
     if sent:
         async with service_session() as db:
             await db.execute(update(EarlyAccessSignup).where(EarlyAccessSignup.id == signup_id)
                              .values(confirm_sent_at=now))
-    return EarlyAccessOut(referral_code=code, confirmation_email_sent=sent)
+    return EarlyAccessOut(referral_code=code, confirmation_email_sent=sent, invited=False)
 
 
 async def _auto_invite(db, row: EarlyAccessSignup, now: datetime) -> bool:  # type: ignore[no-untyped-def]
@@ -207,7 +209,7 @@ async def send_invite_emails(limit: int = 50, only_id: uuid.UUID | None = None) 
         due = (await db.execute(q)).all()
     for signup_id, email, name in due:
         counts["considered"] += 1
-        msg = render_invite(email, name, app_url=s.public_web_base_url.rstrip("/") + "/sign-in",
+        msg = render_invite(email, name, app_url=s.public_web_base_url.rstrip("/") + "/sign-in?mode=signup",
                             feedback_url=s.feedback_form_url, contact=s.founder_contact_email,
                             delete_url=link_url("delete", signup_id))
         msg.bcc = [c for c in s.invite_copy_set if c != email.lower()]
@@ -230,13 +232,13 @@ def render_invite(to: str, name: str, *, app_url: str, feedback_url: str = "", c
     hi = f"Hi {first}," if first else "Hi,"
     e = html.escape
     p = 'style="margin:0 0 16px;font:400 16px/26px Arial,sans-serif;color:#111827"'
-    intro = ("You're in. Your StudyPilot early-access invite is ready: sign in with this email address and "
-             "StudyPilot will build your day-by-day study plan.")
+    intro = ("You're in. Your StudyPilot early-access invite is ready: create your account with this email address "
+             "and StudyPilot will build your day-by-day study plan.")
     paras_html = [f"<p {p}>{e(hi)}</p>", f"<p {p}>{e(intro)}</p>",
                   f'<p style="margin:0 0 24px"><a href="{e(app_url)}" style="display:inline-block;background:#f2d36b;'
                   f'color:#1f1a05;text-decoration:none;font:700 16px/20px Arial,sans-serif;padding:14px 24px;'
-                  f'border-radius:999px">Open StudyPilot</a></p>']
-    paras_text = [hi, intro, f"Open StudyPilot: {app_url}"]
+                  f'border-radius:999px">Create your account</a></p>']
+    paras_text = [hi, intro, f"Create your account: {app_url}"]
     if feedback_url:
         line = "You're one of our first students, so your feedback shapes what we build next. It takes 2 minutes:"
         paras_html.append(f'<p {p}>{e(line)} <a href="{e(feedback_url)}" style="color:#1d4ed8">Share feedback</a></p>')

@@ -33,7 +33,7 @@ async def join_early_access(body: EarlyAccessCreate, request: Request) -> EarlyA
             raise RateLimited("Too many sign-ups from here. Wait a minute and try again.",
                               headers={"Retry-After": quotas._retry_after(end)})
     if body.website:  # the hidden spam-trap field: look successful, store nothing
-        return EarlyAccessOut(referral_code=service.new_referral_code(), confirmation_email_sent=False)
+        return EarlyAccessOut(referral_code=service.new_referral_code(), confirmation_email_sent=False, invited=False)
     return await service.submit(body)
 
 

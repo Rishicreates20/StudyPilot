@@ -2534,6 +2534,11 @@ export interface components {
             referral_code: string;
             /** Confirmation Email Sent */
             confirmation_email_sent: boolean;
+            /**
+             * Invited
+             * @description True when this address can create an account now, without waiting
+             */
+            invited: boolean;
         };
         /** ErrorBody */
         ErrorBody: {

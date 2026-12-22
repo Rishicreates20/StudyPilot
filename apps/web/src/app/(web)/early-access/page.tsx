@@ -16,6 +16,8 @@ import { isDemo } from "@/lib/env";
 interface Joined {
   code: string;
   emailSent: boolean;
+  /** The address can create an account now; false while it waits for its group. */
+  invited: boolean;
 }
 
 function FieldError({ id, children }: { id: string; children?: ReactNode }) {
@@ -61,9 +63,9 @@ export default function EarlyAccessPage() {
     setBusy(true);
     try {
       const out = isDemo
-        ? { referral_code: "DEMO2026", confirmation_email_sent: false }
+        ? { referral_code: "DEMO2026", confirmation_email_sent: false, invited: false }
         : await unwrap(api.POST("/api/v1/early-access", { body: toRequest(values, attribution.current) }));
-      setJoined({ code: out.referral_code, emailSent: out.confirmation_email_sent });
+      setJoined({ code: out.referral_code, emailSent: out.confirmation_email_sent, invited: out.invited });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
       if (isApiError(e) && e.status === 422 && e.fieldIssue("email")) setErrors({ email: "Check your email address." });
@@ -89,9 +91,11 @@ export default function EarlyAccessPage() {
       <div className="grid min-h-dvh">
         <WebAuthLayout
           homeHref="/"
-          title={joined ? "You're on the list" : "Join StudyPilot early access"}
+          title={joined?.invited ? "You're in" : joined ? "You're on the list" : "Join StudyPilot early access"}
           description={
-            joined
+            joined?.invited
+              ? "Your early access is ready. Create your account and StudyPilot will build your study plan."
+              : joined
               ? "We let students in a small group at a time and will email you when yours opens."
               : "StudyPilot is opening to small groups of students first. Tell us a little about you, and we'll email you when your group starts."
           }
@@ -106,21 +110,30 @@ export default function EarlyAccessPage() {
         >
           {joined ? (
             <div style={{ display: "grid", gap: 16 }}>
+              {joined.invited ? (
+                <>
+                  <NoticeBanner tone="success" title="You can start now">
+                    Use the same email address you just entered. Your invitation email has this link too.
+                  </NoticeBanner>
+                  <Button size="lg" fullWidth href="/sign-in?mode=signup" iconEnd="arrow-right">Create your account</Button>
+                </>
+              ) : (
               <NoticeBanner tone="success" title={joined.emailSent ? "Check your inbox" : "You're in the queue"}>
                 {joined.emailSent
                   ? "We've sent you an email. Open it and confirm your address so your invitation reaches you."
                   : "We've saved your details. Your invitation will come to the email address you entered."}
               </NoticeBanner>
+              )}
               <Input
                 label="Studying with a friend?"
-                hint="Send them this link. If they join with it, we'll invite you in the same group."
+                hint={joined.invited ? "Send them this link so they can join too." : "Send them this link. If they join with it, we'll invite you in the same group."}
                 value={shareLink}
                 readOnly
                 icon="link"
                 onFocus={(e) => e.currentTarget.select()}
               />
               <Button variant="secondary" fullWidth icon="copy" onClick={copyLink}>Copy link</Button>
-              <Button fullWidth href="/" iconEnd="arrow-right">Back to the homepage</Button>
+              {joined.invited ? null : <Button fullWidth href="/" iconEnd="arrow-right">Back to the homepage</Button>}
             </div>
           ) : (
             <form ref={formRef} style={{ display: "grid", gap: 16 }} onSubmit={submit} noValidate>
