@@ -11,7 +11,8 @@ from app.core.config import get_settings
 from app.core.database import service_session
 from app.core.security import CurrentUser, _provisioned, get_current_user, get_db
 from app.models import AuditLog, Document, Export, Profile
-from app.schemas.profile import ProfileOut, ProfileUpdate, UsageAllowance, UsageOut
+from app.modules.common import screen_text
+from app.schemas.profile import LearnerContextSettings, ProfileOut, ProfileUpdate, UsageAllowance, UsageOut
 from app.services.doc_files import stored_paths
 from app.services.storage import get_storage
 
@@ -37,9 +38,28 @@ async def get_my_usage(user: CurrentUser = Depends(get_current_user)) -> UsageOu
                     resets_at=resets_at)
 
 
+async def _screen_learning_context(db: AsyncSession, user: CurrentUser, new: LearnerContextSettings) -> None:
+    """Screen the preparation text that goes into AI prompts. Only changed values are checked, because the app sends
+    the whole profile on every save and text stored before this check must not block an unrelated change."""
+    prefs = (await db.execute(select(Profile.preferences).where(Profile.id == user.id))).scalar_one()
+    old = (prefs or {}).get("learning_context") or {}
+
+    def texts(d: dict) -> list[str]:
+        return [d.get("exam_or_certification") or "", d.get("target_company") or "",
+                d.get("role_or_apprenticeship") or "", d.get("learning_goals") or "",
+                ", ".join(d.get("preferred_subjects") or [])]
+
+    before = texts(old)
+    changed = [t for t, b in zip(texts(new.model_dump()), before, strict=True) if t != b]
+    await screen_text(user, "profile", *changed)
+
+
 @router.patch("/me", response_model=ProfileOut)
 async def update_me(body: ProfileUpdate, user: CurrentUser = Depends(get_current_user),
                     db: AsyncSession = Depends(get_db)) -> Profile:
+    # Before the row lock: a detection is logged from another session, whose foreign key needs this profile row.
+    if body.preferences is not None:
+        await _screen_learning_context(db, user, body.preferences.learning_context)
     profile = (await db.execute(select(Profile).where(Profile.id == user.id).with_for_update())).scalar_one()
     data = body.model_dump(exclude_unset=True)
     if "preferences" in data and body.preferences is not None:
