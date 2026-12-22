@@ -159,9 +159,11 @@ export function useLessonController(topicId: string) {
   useEffect(() => {
     if (search.get("quiz") === "1" && !quizRequested.current && topic.data) {
       quizRequested.current = true;
+      // Drop ?quiz=1, so Back from the quiz returns to the lesson instead of straight into the quiz again.
+      router.replace(`/learn/${topicId}`);
       finishAndQuiz.mutate();
     }
-  }, [search, finishAndQuiz, topic.data]);
+  }, [search, finishAndQuiz, topic.data, router, topicId]);
 
   async function leave() {
     await recordSession();

@@ -6,8 +6,8 @@ import { nextIntervals, type Rating } from "../plan";
 const RATINGS: [Rating, string][] = [["again", "Again"], ["hard", "Hard"], ["good", "Good"], ["easy", "Easy"]];
 
 /** Each rating carries its word and its interval. */
-export function RatingDock({ interval, onRate, className }: RatingDockProps) {
-  const iv = nextIntervals(interval);
+export function RatingDock({ interval, labels, onRate, className }: RatingDockProps) {
+  const iv = { ...nextIntervals(interval), ...labels };
   return (
     <div className={cx("sp-dock", className)} role="group" aria-label="Rate your recall">
       {RATINGS.map(([r, label]) => (

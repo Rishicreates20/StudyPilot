@@ -305,3 +305,102 @@ async def test_failed_pages_are_retried_without_rereading_the_rest(make_user, mo
     st = (await u.get(f"/api/v1/documents/{doc_id}/status")).json()
     assert st["status"] == "ready", st
     assert calls["n"] == 4  # 3 pages + 1 retry of the failed page
+
+
+async def _topic(u, title="Algebra"):
+    from tests.integration.test_learning_flow import _goal_with_active_roadmap
+
+    goal, roadmap = await _goal_with_active_roadmap(u)
+    return goal["id"], roadmap["modules"][0]["topics"][0]["id"]
+
+
+def _oembed(monkeypatch, title):
+    """Fakes the title lookup, and a video without a transcript, so nothing reaches YouTube."""
+    from app.modules.documents import router
+    from app.services.extraction import ExtractionError
+    from app.workers import tasks
+
+    seen = []
+
+    async def no_transcript(video_id, language):
+        raise ExtractionError("TRANSCRIPT_UNAVAILABLE", "No transcript.")
+
+    monkeypatch.setattr(tasks, "extract_youtube", no_transcript)
+
+    async def fake(url):
+        seen.append(url)
+        return title
+
+    monkeypatch.setattr(router, "oembed_title", fake)
+    return seen
+
+
+@pytest.mark.parametrize("url", ["https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5", "https://youtu.be/dQw4w9WgXcQ",
+                                 "https://www.youtube.com/shorts/dQw4w9WgXcQ"])
+async def test_youtube_link_gets_its_real_title(make_user, monkeypatch, url):
+    u = make_user()
+    seen = _oembed(monkeypatch, "Index laws in 10 minutes")
+    doc = (await u.post("/api/v1/documents/link", json={"url": url})).json()["document"]
+    assert seen == ["https://www.youtube.com/watch?v=dQw4w9WgXcQ"]
+    assert doc["title"] == "Index laws in 10 minutes" and doc["kind"] == "video"
+    assert doc["metadata"]["video_id"] == "dQw4w9WgXcQ"
+    await drain_jobs()
+
+
+async def test_youtube_link_saves_with_its_url_when_oembed_fails(make_user, monkeypatch):
+    u = make_user()
+    _oembed(monkeypatch, None)
+    r = await u.post("/api/v1/documents/link", json={"url": "https://youtu.be/dQw4w9WgXcQ"})
+    assert r.status_code == 202 and r.json()["document"]["title"] == "https://youtu.be/dQw4w9WgXcQ"
+    # The learner's own title wins and needs no lookup.
+    seen = _oembed(monkeypatch, "From YouTube")
+    r = await u.post("/api/v1/documents/link", json={"url": "https://youtu.be/dQw4w9WgXcQ", "title": "Mine"})
+    assert r.json()["document"]["title"] == "Mine" and seen == []
+    await drain_jobs()
+
+
+async def test_oembed_title_never_raises(monkeypatch):
+    import httpx
+
+    from app.services import youtube
+
+    real = httpx.AsyncClient
+
+    def answer(handler):
+        monkeypatch.setattr(youtube.httpx, "AsyncClient",
+                            lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+
+    def boom(request):
+        raise httpx.ConnectTimeout("slow")
+
+    answer(lambda q: httpx.Response(200, json={"title": " Surds "}))
+    assert await youtube.oembed_title("https://www.youtube.com/watch?v=x") == "Surds"
+    for bad in (boom, lambda q: httpx.Response(401), lambda q: httpx.Response(200, text="<html>"),
+                lambda q: httpx.Response(200, json=[1]), lambda q: httpx.Response(200, json={"title": None})):
+        answer(bad)
+        assert await youtube.oembed_title("https://www.youtube.com/watch?v=x") is None
+
+
+async def test_source_belongs_to_a_topic(make_user):
+    u, other = make_user(), make_user()
+    goal_id, topic_id = await _topic(u)
+    note = {"title": "Class notes", "text": "Index laws add the powers."}
+    doc = (await u.post("/api/v1/documents/text", json={**note, "topic_id": topic_id})).json()["document"]
+    assert (doc["topic_id"], doc["goal_id"]) == (topic_id, goal_id)  # a topic brings its goal
+    loose = (await u.post("/api/v1/documents/text", json=note)).json()["document"]
+    assert loose["topic_id"] is None and loose["goal_id"] is None
+
+    listed = (await u.get("/api/v1/documents", params={"topic_id": topic_id})).json()["items"]
+    assert [d["id"] for d in listed] == [doc["id"]]
+
+    path = f"/api/v1/documents/{loose['id']}"
+    moved = (await u.patch(path, json={"topic_id": topic_id})).json()
+    assert (moved["topic_id"], moved["goal_id"]) == (topic_id, goal_id)
+    whole_goal = (await u.patch(path, json={"goal_id": goal_id})).json()
+    assert (whole_goal["topic_id"], whole_goal["goal_id"]) == (None, goal_id)
+    cleared = (await u.patch(path, json={"goal_id": None})).json()
+    assert (cleared["topic_id"], cleared["goal_id"]) == (None, None)
+
+    # Someone else's topic can't be used.
+    assert (await other.post("/api/v1/documents/text", json={**note, "topic_id": topic_id})).status_code == 404
+    await drain_jobs()

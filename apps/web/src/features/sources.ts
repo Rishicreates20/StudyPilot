@@ -15,8 +15,39 @@ export function isPasted(d: DocumentItem): boolean {
 type CardType = "note" | "quiz" | "video" | "link" | "assignment";
 type CardStatus = "ready" | "processing" | "failed" | "due" | "overdue" | "done" | "new";
 
-/** Maps an API document onto the design-system SourceCard's type, meta and status. */
-export function sourceCardProps(d: DocumentItem): { type: CardType; meta?: string; detail?: string; status?: CardStatus; statusLabel?: string } {
+const YT_ID = /^[\w-]{11}$/;
+
+/** The video ID in a YouTube link (watch, youtu.be, shorts, live, embed), or null. Same rules as the API. */
+export function youtubeId(link?: string | null): string | null {
+  let u: URL;
+  try {
+    u = new URL((link ?? "").trim());
+  } catch {
+    return null;
+  }
+  const host = u.hostname.toLowerCase().replace(/^(www|m|music)\./, "");
+  const [first, second] = u.pathname.split("/").filter(Boolean);
+  const id =
+    host === "youtu.be" ? first
+    : host !== "youtube.com" ? null
+    : first === "watch" ? u.searchParams.get("v")
+    : ["shorts", "embed", "live", "v"].includes(first) ? second
+    : null;
+  return id && YT_ID.test(id) ? id : null;
+}
+
+export const youtubeThumbnail = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+
+/** Maps an API document onto the design-system SourceCard's type, meta, thumbnail and status. */
+export function sourceCardProps(
+  d: DocumentItem,
+  { thumbnails = true }: { thumbnails?: boolean } = {},
+): { type: CardType; meta?: string; detail?: string; status?: CardStatus; statusLabel?: string; thumbnail?: string } {
+  const video = thumbnails && d.kind === "video" ? youtubeId(d.external_url) : null;
+  return { ...cardProps(d), ...(video ? { thumbnail: youtubeThumbnail(video) } : {}) };
+}
+
+function cardProps(d: DocumentItem): { type: CardType; meta?: string; detail?: string; status?: CardStatus; statusLabel?: string } {
   const type: CardType = d.kind === "assignment" ? "assignment" : d.kind === "video" ? "video" : d.kind === "link" ? "link" : "note";
   const meta =
     d.kind === "video" || d.kind === "link"

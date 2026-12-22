@@ -13,12 +13,15 @@ import { ErrorNotice, SourceSkeletons } from "@/components/shell/states";
 import { AddSourceSheet } from "@/features/add-source-sheet";
 import { AskSheet } from "@/features/ask-sheet";
 import { matchesFilter, readingNote, sourceCardProps, type Filter } from "@/features/sources";
+import { PlacePicker, placeLabel, useGoalTopics } from "@/features/place-picker";
 import { downloadParts } from "@/features/upload";
 import { api, unwrap } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
 import { qk, useAssessments, useDocuments } from "@/lib/api/queries";
 import type { DocumentItem } from "@/lib/api/types";
 import { plural, relativeTime } from "@/lib/format";
+import { isDemo } from "@/lib/env";
+import { useLowData } from "@/lib/low-data";
 import { mutations } from "@/lib/mutations";
 
 const FILTERS: [Filter, string][] = [
@@ -36,6 +39,8 @@ export default function VaultPage() {
   const router = useRouter();
   const docs = useDocuments({ poll: true });
   const quizzes = useAssessments();
+  const places = useGoalTopics();
+  const lowData = useLowData();
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const [addOpen, setAddOpen] = useState(false);
@@ -64,6 +69,8 @@ export default function VaultPage() {
     <Frame>
       <TopBar
         title="Vault"
+        onBack={() => router.push("/today")}
+        backLabel="Back to Today"
         actions={
           <div className="app-row" style={{ gap: 8 }}>
             {hasReady ? <IconButton icon="sparkles" label="Ask your notes" variant="secondary" onClick={() => setAskOpen(true)} /> : null}
@@ -82,13 +89,15 @@ export default function VaultPage() {
         </div>
       </div>
       <main className="app-main app-main--tight" style={{ paddingTop: 0 }}>
-        <TopicRow
-          title="Playlists"
-          meta="Lectures, reading, practice and revision in your order"
-          icon="list-video"
-          tone="lilac"
-          action={<IconButton icon="chevron-right" label="Open playlists" onClick={() => router.push("/playlists")} />}
-        />
+        {isDemo ? null : (
+          <TopicRow
+            title="Playlists"
+            meta="Lectures, reading, practice and revision in your order"
+            icon="list-video"
+            tone="lilac"
+            action={<IconButton icon="chevron-right" label="Open playlists" onClick={() => router.push("/playlists")} />}
+          />
+        )}
         {docs.error ? <ErrorNotice error={docs.error} title="Couldn't load your library" onRetry={() => docs.refetch()} /> : null}
         {loading ? (
           <SourceSkeletons count={3} type={filter === "quizzes" ? "quiz" : filter === "assignments" ? "assignment" : filter === "sources" ? "link" : "note"} />
@@ -108,9 +117,9 @@ export default function VaultPage() {
             {docList.map((d, i) => (
               <div key={d.id} className="sp-enter" style={{ ["--i" as string]: Math.min(i, 6) }}>
                 <SourceCard
-                  {...sourceCardProps(d)}
+                  {...sourceCardProps(d, { thumbnails: !lowData.on })}
                   title={d.title}
-                  detail={sourceCardProps(d).detail ?? relativeTime(d.created_at)}
+                  detail={sourceCardProps(d).detail ?? [relativeTime(d.created_at), placeLabel(places, d)].filter(Boolean).join(" · ")}
                   onClick={() => setOpenDoc(d)}
                 />
               </div>
@@ -148,7 +157,8 @@ function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => voi
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
   const [ask, setAsk] = useState(false);
-  const props = sourceCardProps(doc);
+  const lowData = useLowData();
+  const props = sourceCardProps(doc, { thumbnails: !lowData.on });
   const ready = doc.status === "ready" || doc.status === "partial";
   const refresh = () => qc.invalidateQueries({ queryKey: qk.documents });
 
@@ -174,6 +184,16 @@ function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => voi
     onSuccess: (d) => {
       refresh();
       toast(d.assignment_done ? "Marked as done" : "Marked as not done");
+    },
+    onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
+  });
+  const move = useMutation({
+    // A topic brings its goal, so only one of the two is sent.
+    mutationFn: (p: { goal_id: string | null; topic_id: string | null }) =>
+      unwrap(api.PATCH("/api/v1/documents/{document_id}", { params: { path: { document_id: doc.id } }, body: p.topic_id ? { topic_id: p.topic_id } : { goal_id: p.goal_id } })),
+    onSuccess: () => {
+      refresh();
+      toast("Moved");
     },
     onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
   });
@@ -225,6 +245,7 @@ function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => voi
         {doc.kind === "assignment" ? (
           <Switch label="Done" description={doc.due_date ? props.statusLabel : undefined} checked={doc.assignment_done} disabled={setDone.isPending} onChange={(on) => setDone.mutate(on)} />
         ) : null}
+        <PlacePicker value={move.isPending ? move.variables : doc} disabled={move.isPending} onChange={(p) => move.mutate(p)} />
         {confirm ? (
           <NoticeBanner tone="error" title="Delete this source?">
             <div className="app-stack app-stack--sm">

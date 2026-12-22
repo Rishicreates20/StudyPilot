@@ -2061,6 +2061,23 @@
             }
           },
           {
+            "name": "topic_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Topic Id"
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "required": false,
@@ -10455,6 +10472,18 @@
             ],
             "title": "Goal Id"
           },
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          },
           "language": {
             "anyOf": [
               {
@@ -11052,6 +11081,18 @@
             ],
             "title": "Goal Id"
           },
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          },
           "metadata": {
             "additionalProperties": true,
             "type": "object",
@@ -11087,6 +11128,7 @@
           "page_count",
           "chunk_count",
           "goal_id",
+          "topic_id",
           "metadata",
           "created_at",
           "updated_at"
@@ -11237,6 +11279,19 @@
               }
             ],
             "title": "Goal Id"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id",
+            "description": "The roadmap topic this source is for. Also sets goal_id to that topic's goal."
           }
         },
         "additionalProperties": false,
@@ -13798,6 +13853,19 @@
               }
             ],
             "title": "Goal Id"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id",
+            "description": "The roadmap topic this source is for. Also sets goal_id to that topic's goal."
           },
           "language": {
             "anyOf": [
@@ -18776,6 +18844,19 @@
             ],
             "title": "Goal Id"
           },
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id",
+            "description": "The roadmap topic this source is for. Also sets goal_id to that topic's goal."
+          },
           "language": {
             "anyOf": [
               {
@@ -19391,6 +19472,19 @@
               }
             ],
             "title": "Goal Id"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id",
+            "description": "The roadmap topic this source is for. Also sets goal_id to that topic's goal."
           },
           "language": {
             "anyOf": [

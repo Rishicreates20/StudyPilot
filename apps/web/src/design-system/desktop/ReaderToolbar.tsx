@@ -13,12 +13,13 @@ const SIZE_PX = { sm: 12, md: 14, lg: 17 } as const;
 
 /** Desktop app. Sticky bar above a lesson: breadcrumb on the left; depth, timer, text size, bookmark and Focus mode. */
 export function ReaderToolbar({
-  crumbs, onToggleSidebar, depth, depthOptions = ["Simpler", "Standard", "Deep dive"], onDepthChange, time, paused, onTogglePause,
+  onBack, backLabel, crumbs, onToggleSidebar, depth, depthOptions = ["Simpler", "Standard", "Deep dive"], onDepthChange, time, paused, onTogglePause,
   fontSize = "md", onFontSize, bookmarked, onBookmark, focus, onFocus, className,
 }: ReaderToolbarProps) {
   return (
     <div className={cx("sp-rtool", className)}>
       <div className="sp-rtool__left">
+        {onBack ? <IconButton icon="chevron-left" label={backLabel || "Back"} onClick={onBack} /> : null}
         {onToggleSidebar ? <IconButton icon="panel-left" label={focus ? "Show sidebar" : "Hide sidebar"} onClick={onToggleSidebar} /> : null}
         {crumbs ? (
           <nav className="sp-crumbs" aria-label="Breadcrumb">

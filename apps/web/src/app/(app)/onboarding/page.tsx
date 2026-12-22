@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Badge, Button, Card, Chip, CountUp, IconButton, Illustration, Input, LanguageSwitcher, MinutesPicker, NoticeBanner,
+  Badge, Button, Card, Chip, CountUp, Illustration, Input, LanguageSwitcher, MinutesPicker, NoticeBanner,
   ProgressBar, SegmentedControl, StepProgress, TopBar, planDays,
 } from "@/components/ds";
 import { useAuth } from "@/components/providers/auth";
@@ -463,8 +463,8 @@ function Wizard() {
   return (
     <Frame>
       <TopBar
-        onBack={step === 2 ? () => setStep(1) : undefined}
-        leading={step === 1 && isNewGoal ? <IconButton icon="x" label="Close" onClick={() => router.back()} /> : null}
+        title={isNewGoal ? "New goal" : "Get started"}
+        onBack={step === 2 ? () => setStep(1) : step === 1 && isNewGoal ? () => router.back() : undefined}
         actions={<span className="metric app-muted">{step} / 3</span>}
       />
       <div style={{ padding: "0 16px" }}>

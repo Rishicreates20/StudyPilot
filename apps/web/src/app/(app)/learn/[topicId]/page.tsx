@@ -11,6 +11,7 @@ import { ErrorNotice } from "@/components/shell/states";
 import { AskSheet } from "@/features/ask-sheet";
 import { DesktopLessonReader } from "@/features/lesson/desktop-reader";
 import { MODES, useLessonController, type LessonController } from "@/features/lesson/controller";
+import { TopicSources } from "@/features/lesson/topic-sources";
 import { VideosSheet } from "@/features/lesson/videos-sheet";
 import type { Language, LessonMode } from "@/lib/api/types";
 import { clock, minutesLabel } from "@/lib/format";
@@ -33,7 +34,7 @@ function PhoneLesson({ c }: { c: LessonController }) {
       <TopBar
         onBack={leave}
         backLabel="Back to roadmap"
-        title={topic.data?.title}
+        title={topic.data?.title ?? "Lesson"}
         actions={<FocusPill time={clock(timer.seconds)} paused={timer.paused} />}
       />
       <main className="app-main" lang={lesson.data?.language}>
@@ -114,6 +115,8 @@ function PhoneLesson({ c }: { c: LessonController }) {
             </div>
           </article>
         ) : null}
+
+        {topic.data ? <TopicSources topicId={topicId} /> : null}
 
         {finished ? (
           <Panel tone="lilac" title="Lesson done" eyebrow={topic.data?.title}>

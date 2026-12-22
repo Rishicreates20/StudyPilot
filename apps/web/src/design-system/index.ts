@@ -16,6 +16,7 @@ export { CountUp } from "./core/CountUp";
 export { Dropzone } from "./core/Dropzone";
 export { EmptyState } from "./core/EmptyState";
 export { Flashcard } from "./core/Flashcard";
+export { FlashcardDeck } from "./core/FlashcardDeck";
 export { Icon } from "./core/Icon";
 export { IconButton } from "./core/IconButton";
 export { Illustration } from "./core/Illustration";

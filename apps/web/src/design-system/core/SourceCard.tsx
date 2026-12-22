@@ -1,3 +1,5 @@
+"use client";
+import { useState } from "react";
 import type { BadgeProps, IconName, SourceCardProps } from "../types";
 import { cx } from "../utils";
 import { Icon } from "./Icon";
@@ -22,8 +24,10 @@ const STATUS: Record<NonNullable<SourceCardProps["status"]>, [NonNullable<BadgeP
 };
 
 /** One piece of study material: a quiet icon tile, the kind, the title and its status. `placeholder` renders a loading row of that type. */
-export function SourceCard({ type, title, meta, detail, status, statusLabel, duration, kindLabel, action, href, onClick, placeholder, className }: SourceCardProps) {
+export function SourceCard({ type, title, meta, detail, status, statusLabel, duration, kindLabel, action, href, onClick, thumbnail, placeholder, className }: SourceCardProps) {
   const t = SOURCE[type] || SOURCE.note;
+  const [broken, setBroken] = useState<string | null>(null);
+  const image = thumbnail && thumbnail !== broken ? thumbnail : null;
   if (placeholder) {
     return (
       <div className={cx("sp-source", className)} aria-busy>
@@ -41,8 +45,8 @@ export function SourceCard({ type, title, meta, detail, status, statusLabel, dur
   const cls = cx("sp-source", (href || onClick) && "sp-source--action", className);
   const body = (
     <>
-      <span className="sp-source__thumb" aria-hidden>
-        <Icon name={t[1]} size={22} />
+      <span className={cx("sp-source__thumb", image && "sp-source__thumb--image")} aria-hidden>
+        {image ? <img src={image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(image)} /> : <Icon name={t[1]} size={22} />}
         {type === "video" && duration ? <span className="sp-source__dur">{duration}</span> : null}
       </span>
       <span className="sp-source__main">

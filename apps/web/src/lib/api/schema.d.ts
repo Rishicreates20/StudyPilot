@@ -2227,6 +2227,8 @@ export interface components {
             due_date?: string | null;
             /** Goal Id */
             goal_id?: string | null;
+            /** Topic Id */
+            topic_id?: string | null;
             /** Language */
             language?: ("en" | "hi" | "or") | null;
         };
@@ -2390,6 +2392,8 @@ export interface components {
             chunk_count: number;
             /** Goal Id */
             goal_id: string | null;
+            /** Topic Id */
+            topic_id: string | null;
             /** Metadata */
             metadata: {
                 [key: string]: unknown;
@@ -2441,6 +2445,11 @@ export interface components {
             assignment_done?: boolean | null;
             /** Goal Id */
             goal_id?: string | null;
+            /**
+             * Topic Id
+             * @description The roadmap topic this source is for. Also sets goal_id to that topic's goal.
+             */
+            topic_id?: string | null;
         };
         /** DownloadOut */
         DownloadOut: {
@@ -3369,6 +3378,11 @@ export interface components {
             title?: string | null;
             /** Goal Id */
             goal_id?: string | null;
+            /**
+             * Topic Id
+             * @description The roadmap topic this source is for. Also sets goal_id to that topic's goal.
+             */
+            topic_id?: string | null;
             /** Language */
             language?: ("en" | "hi" | "or") | null;
         };
@@ -5081,6 +5095,11 @@ export interface components {
             due_date?: string | null;
             /** Goal Id */
             goal_id?: string | null;
+            /**
+             * Topic Id
+             * @description The roadmap topic this source is for. Also sets goal_id to that topic's goal.
+             */
+            topic_id?: string | null;
             /** Language */
             language?: ("en" | "hi" | "or") | null;
         };
@@ -5333,6 +5352,11 @@ export interface components {
             due_date?: string | null;
             /** Goal Id */
             goal_id?: string | null;
+            /**
+             * Topic Id
+             * @description The roadmap topic this source is for. Also sets goal_id to that topic's goal.
+             */
+            topic_id?: string | null;
             /** Language */
             language?: ("en" | "hi" | "or") | null;
         };
@@ -6822,6 +6846,7 @@ export interface operations {
                 kind?: ("note" | "video" | "link" | "assignment") | null;
                 status?: string | null;
                 goal_id?: string | null;
+                topic_id?: string | null;
                 /** @description Search titles */
                 q?: string | null;
                 limit?: number;

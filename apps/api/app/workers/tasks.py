@@ -37,6 +37,7 @@ from app.services.extraction import (
     pages_to_ocr,
     sniff_matches,
     split_pdf,
+    youtube_video_id,
 )
 from app.services.storage import StorageNotFound, get_storage
 from app.workers.exports import ExportInputError, build
@@ -105,7 +106,7 @@ async def document_ingest(job: Job) -> dict[str, Any]:
             ytm = await _youtube_metadata(vid)
             if ytm:
                 meta.update({k: v for k, v in ytm.items() if v})
-                if title == "YouTube video" and ytm.get("title"):
+                if ytm.get("title") and youtube_video_id(title) == vid:  # still the link: no title found when saved
                     updates["title"] = ytm["title"][:300]
             extracted = await extract_youtube(vid, language)
         elif source_type == "url":

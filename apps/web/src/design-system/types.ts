@@ -352,7 +352,47 @@ export interface FlashcardProps {
 export interface RatingDockProps {
   /** Current interval in days. @default 1 */
   interval?: number;
+  /** The scheduler's own next intervals ("3d"). Falls back to nextIntervals(interval). */
+  labels?: Partial<Record<"again" | "hard" | "good" | "easy", string>>;
   onRate?: (rating: "again" | "hard" | "good" | "easy") => void;
+  className?: string;
+}
+
+export interface DeckCard {
+  id: string;
+  front: React.ReactNode;
+  back: React.ReactNode;
+  /** Current interval in days. */
+  interval?: number;
+  /** The scheduler's own next intervals, shown on the ratings. */
+  intervals?: RatingDockProps["labels"];
+  /** Small label on the front. */
+  label?: string;
+  lang?: string;
+}
+
+export interface DeckEntry {
+  id: string;
+  rating: "again" | "hard" | "good" | "easy" | "skipped";
+}
+
+export interface FlashcardDeckProps {
+  /** Fixed for the session: build it once, so a rating can't change which card comes next. */
+  cards: DeckCard[];
+  deck?: string;
+  /** Save the rating; the deck advances by itself, without waiting. */
+  onRate?: (card: DeckCard, rating: "again" | "hard" | "good" | "easy") => void;
+  onFlip?: (flipped: boolean) => void;
+  onFinish?: (log: DeckEntry[]) => void;
+  onExit?: () => void;
+  /** @default "Back to Today" */
+  exitLabel?: string;
+  emptyText?: React.ReactNode;
+  emptyAction?: React.ReactNode;
+  /** Space / 1–4 / arrows. @default true */
+  keyboard?: boolean;
+  /** Shortcut hints (hidden on touch screens). @default true */
+  showKeys?: boolean;
   className?: string;
 }
 
@@ -384,6 +424,8 @@ export interface SourceCardProps {
   action?: React.ReactNode;
   href?: string;
   onClick?: () => void;
+  /** A real picture for the thumbnail (a YouTube still). Falls back to the kind's icon if it doesn't load. */
+  thumbnail?: string;
   /** Skeleton text while loading or adding. */
   placeholder?: boolean;
   className?: string;
@@ -681,6 +723,9 @@ export interface LessonOutlineProps {
 export type ReaderFontSize = "sm" | "md" | "lg";
 /** Desktop app. Sticky bar above a lesson. */
 export interface ReaderToolbarProps {
+  /** Adds a Back button at the start. */
+  onBack?: () => void;
+  backLabel?: string;
   /** Breadcrumb; the last one is the current page. Strings or { label, href }. */
   crumbs?: (string | { label: string; href?: string; onClick?: (event: React.MouseEvent) => void })[];
   onToggleSidebar?: () => void;
