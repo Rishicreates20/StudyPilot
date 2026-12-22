@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit pull request reviews. Options: https://docs.coderabbit.ai/reference/configuration
+language: en-US
+reviews:
+  profile: chill
+  poem: false
+  high_level_summary: true
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    # Generated files and binaries: review what produces them instead.
+    - "!**/package-lock.json"
+    - "!apps/api/openapi.json"
+    - "!apps/web/src/lib/api/schema.d.ts"
+    - "!**/*.ttf"
+    - "!**/*.png"
+  path_instructions:
+    - path: "apps/api/app/**"
+      instructions: |
+        FastAPI backend. Flag any query that can read or change another learner's rows: the user id must come from the
+        verified token, never from the request body. Request schemas reject unknown fields (extra="forbid").
+        Quiz answers, explanations and rubrics must not reach the client before the attempt is submitted.
+    - path: "apps/api/app/ai/**"
+      instructions: |
+        Text typed by a learner or extracted from their files is untrusted. Check that it is fenced as untrusted data
+        before it enters a prompt, and that model output is validated before it is saved.
+    - path: "apps/api/migrations/versions/**"
+      instructions: |
+        These run against a live database. Flag steps that lose data or take long locks, and new tables holding
+        learner data without row level security.
+    - path: "apps/web/src/**"
+      instructions: |
+        Next.js App Router with React 19. Flag missing loading and error states, accessibility problems, layouts that
+        break on phones, and secrets exposed through NEXT_PUBLIC_ variables. API calls should use the generated types.
+    - path: "apps/web/src/design-system/**"
+      instructions: |
+        Dark mode rule: whatever is in front is lighter than what is behind it. Colours come from tokens.css. Flag
+        hard-coded colours, and new cards or pop-ups missing from the dark-mode layer lists.
