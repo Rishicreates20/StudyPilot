@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.errors import AppError, ConflictError, QuotaExceeded, ValidationFailed
 from app.core.security import CurrentUser, get_current_user, get_db, upload_rate_limit
-from app.models import Document, Goal, Job
+from app.models import Document, Goal, Job, Roadmap, RoadmapTopic
 from app.modules.common import enqueue_job, get_owned
 from app.schemas.common import Page, decode_cursor, encode_cursor
 from app.schemas.documents import (
@@ -33,6 +33,7 @@ from app.schemas.documents import (
 from app.services.doc_files import part_paths, stored_paths
 from app.services.extraction import ALLOWED_MIME, EXTENSIONS, sniff_matches, youtube_video_id
 from app.services.storage import LocalStorage, StorageNotFound, get_storage
+from app.services.youtube import oembed_title
 from app.workers import inline
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -70,9 +71,16 @@ async def _check_quota(db: AsyncSession, user_id: uuid.UUID) -> None:
         raise QuotaExceeded("You've reached the maximum number of sources. Delete some to add more.")
 
 
-async def _check_goal(db: AsyncSession, goal_id: uuid.UUID | None, user_id: uuid.UUID) -> None:
+async def _check_place(db: AsyncSession, goal_id: uuid.UUID | None, topic_id: uuid.UUID | None,
+                       user_id: uuid.UUID) -> uuid.UUID | None:
+    """Check the goal and topic a source is filed under belong to the learner. Returns the goal to store: a topic
+    always brings its own goal, so the two can't disagree."""
+    if topic_id:
+        topic = await get_owned(db, RoadmapTopic, topic_id, user_id, what="topic")
+        return (await db.execute(select(Roadmap.goal_id).where(Roadmap.id == topic.roadmap_id))).scalar_one()
     if goal_id:
         await get_owned(db, Goal, goal_id, user_id, what="goal")
+    return goal_id
 
 
 async def _queue_ingest(db: AsyncSession, doc: Document) -> Job:
@@ -94,15 +102,15 @@ async def create_upload(body: UploadRequest, user: CurrentUser = Depends(get_cur
     one URL per byte range in `parts` (storage caps the size of one object); they're joined when read."""
     source_type = _validate_file(body.filename, body.mime_type, body.size_bytes)
     await _check_quota(db, user.id)
-    await _check_goal(db, body.goal_id, user.id)
+    goal_id = await _check_place(db, body.goal_id, body.topic_id, user.id)
     doc_id = uuid.uuid4()
     fname = _safe_filename(body.filename)
     path = f"{user.id}/{doc_id}/{fname}"
     part_size = get_settings().upload_part_bytes
     n_parts = max(1, math.ceil(body.size_bytes / part_size))
-    doc = Document(id=doc_id, user_id=user.id, goal_id=body.goal_id, kind=body.kind, source_type=source_type,
-                   title=body.title or PurePosixPath(fname).stem[:300] or "Untitled", filename=fname,
-                   mime_type=body.mime_type, size_bytes=body.size_bytes, storage_path=path,
+    doc = Document(id=doc_id, user_id=user.id, goal_id=goal_id, topic_id=body.topic_id, kind=body.kind,
+                   source_type=source_type, title=body.title or PurePosixPath(fname).stem[:300] or "Untitled",
+                   filename=fname, mime_type=body.mime_type, size_bytes=body.size_bytes, storage_path=path,
                    due_date=body.due_date, language=body.language, status="awaiting_upload",
                    metadata_={"parts": n_parts} if n_parts > 1 else {})
     db.add(doc)
@@ -134,6 +142,7 @@ async def upload_file(
     title: str | None = Form(None, max_length=300),
     due_date: date | None = Form(None),
     goal_id: uuid.UUID | None = Form(None),
+    topic_id: uuid.UUID | None = Form(None),
     language: Literal["en", "hi", "or"] | None = Form(None),
     user: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -149,11 +158,11 @@ async def upload_file(
     if not sniff_matches(source_type, data[:4096]):
         raise UnsupportedFile("The file's contents don't match its type.", code="FILE_SIGNATURE_MISMATCH")
     await _check_quota(db, user.id)
-    await _check_goal(db, goal_id, user.id)
+    goal_id = await _check_place(db, goal_id, topic_id, user.id)
     doc_id = uuid.uuid4()
     path = f"{user.id}/{doc_id}/{fname}"
     await get_storage().upload(settings.storage_bucket_documents, path, data, mime)
-    doc = Document(id=doc_id, user_id=user.id, goal_id=goal_id, kind=kind, source_type=source_type,
+    doc = Document(id=doc_id, user_id=user.id, goal_id=goal_id, topic_id=topic_id, kind=kind, source_type=source_type,
                    title=(title or PurePosixPath(fname).stem or "Untitled")[:300], filename=fname, mime_type=mime,
                    size_bytes=len(data), storage_path=path, due_date=due_date, language=language, status="uploaded")
     db.add(doc)
@@ -169,14 +178,15 @@ async def create_text(body: TextSourceCreate, user: CurrentUser = Depends(get_cu
     """Pasted notes ("Paste your class notes here…")."""
     settings = get_settings()
     await _check_quota(db, user.id)
-    await _check_goal(db, body.goal_id, user.id)
+    goal_id = await _check_place(db, body.goal_id, body.topic_id, user.id)
     doc_id = uuid.uuid4()
     data = body.text.encode("utf-8")
     path = f"{user.id}/{doc_id}/notes.txt"
     await get_storage().upload(settings.storage_bucket_documents, path, data, "text/plain; charset=utf-8")
-    doc = Document(id=doc_id, user_id=user.id, goal_id=body.goal_id, kind=body.kind, source_type="text",
-                   title=body.title, filename="notes.txt", mime_type="text/plain", size_bytes=len(data),
-                   storage_path=path, due_date=body.due_date, language=body.language, status="uploaded")
+    doc = Document(id=doc_id, user_id=user.id, goal_id=goal_id, topic_id=body.topic_id, kind=body.kind,
+                   source_type="text", title=body.title, filename="notes.txt", mime_type="text/plain",
+                   size_bytes=len(data), storage_path=path, due_date=body.due_date, language=body.language,
+                   status="uploaded")
     db.add(doc)
     await db.flush()
     job = await _queue_ingest(db, doc)
@@ -190,17 +200,18 @@ async def create_link(body: LinkSourceCreate, user: CurrentUser = Depends(get_cu
     """A YouTube video (transcript is indexed) or a web article / PDF link (page text is indexed)."""
     url = str(body.url)
     await _check_quota(db, user.id)
-    await _check_goal(db, body.goal_id, user.id)
+    goal_id = await _check_place(db, body.goal_id, body.topic_id, user.id)
     vid = youtube_video_id(url)
     if vid:
         canonical = f"https://www.youtube.com/watch?v={vid}"
-        doc = Document(user_id=user.id, goal_id=body.goal_id, kind="video", source_type="youtube",
-                       title=body.title or "YouTube video", external_url=canonical, language=body.language,
+        title = body.title or await oembed_title(canonical) or url[:300]
+        doc = Document(user_id=user.id, goal_id=goal_id, topic_id=body.topic_id, kind="video", source_type="youtube",
+                       title=title, external_url=canonical, language=body.language,
                        status="uploaded", metadata_={"video_id": vid})
     else:
         if body.url.scheme not in ("http", "https"):
             raise ValidationFailed("Use an http or https link.", code="UNSAFE_URL")
-        doc = Document(user_id=user.id, goal_id=body.goal_id, kind="link", source_type="url",
+        doc = Document(user_id=user.id, goal_id=goal_id, topic_id=body.topic_id, kind="link", source_type="url",
                        title=body.title or (body.url.host or "Link"), external_url=url, language=body.language,
                        status="uploaded", metadata_={"host": body.url.host})
     db.add(doc)
@@ -214,6 +225,7 @@ async def list_documents(
     kind: Literal["note", "video", "link", "assignment"] | None = None,
     status_filter: str | None = Query(default=None, alias="status"),
     goal_id: uuid.UUID | None = None,
+    topic_id: uuid.UUID | None = None,
     q: str | None = Query(default=None, max_length=100, description="Search titles"),
     limit: int = Query(default=20, ge=1, le=100),
     cursor: str | None = None,
@@ -227,6 +239,8 @@ async def list_documents(
         stmt = stmt.where(Document.status == status_filter)
     if goal_id:
         stmt = stmt.where(Document.goal_id == goal_id)
+    if topic_id:
+        stmt = stmt.where(Document.topic_id == topic_id)
     if q:
         stmt = stmt.where(Document.title.ilike("%" + q.replace("%", r"\%").replace("_", r"\_") + "%"))
     if (c := decode_cursor(cursor)) is not None:
@@ -271,8 +285,10 @@ async def update_document(document_id: uuid.UUID, body: DocumentUpdate,
                           db: AsyncSession = Depends(get_db)) -> Document:
     doc = await get_owned(db, Document, document_id, user.id, lock=True, what="document")
     data = body.model_dump(exclude_unset=True)
-    if "goal_id" in data:
-        await _check_goal(db, data["goal_id"], user.id)
+    if "goal_id" in data or "topic_id" in data:
+        # Moving a source to another goal without naming a topic takes it off its old topic.
+        data["topic_id"] = data.get("topic_id")
+        data["goal_id"] = await _check_place(db, data.get("goal_id", doc.goal_id), data["topic_id"], user.id)
     if ("due_date" in data or "assignment_done" in data) and doc.kind != "assignment":
         raise ValidationFailed("Only assignments have a due date.", code="NOT_AN_ASSIGNMENT")
     for k, v in data.items():

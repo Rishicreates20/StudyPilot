@@ -309,7 +309,7 @@ li[data-status="completed"] .sp-road__title { color: var(--ink-muted); }
 .sp-source__dur { position: absolute; right: 4px; bottom: 4px; padding: 0 5px; border-radius: 6px; background: var(--code-bg); color: var(--code-ink); font-family: var(--font-mono); font-size: 10px; line-height: 16px; }
 .sp-source__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .sp-source__kind { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sp-source__title { font-size: 15px; line-height: 22px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sp-source__title { overflow-wrap: anywhere; font-size: 15px; line-height: 22px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sp-source__detail { font-size: 12px; line-height: 16px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp-source__side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); }
 .sp-art--animated .a-nudge-a { animation: sp-nudge-a 2.6s ease-in-out infinite; }
@@ -777,3 +777,39 @@ html.sp-smooth #sp-smooth-content { padding-top: var(--sp-nav-h, var(--web-nav-h
 .sp-deck__under { position: absolute; inset: 0; max-height: 320px; border-radius: var(--radius-xl); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm); transform: rotateX(8deg) rotateY(-10deg) translate3d(14px, 12px, -40px); }
 .sp-deck__under + .sp-deck__under { transform: rotateX(8deg) rotateY(-10deg) translate3d(28px, 24px, -80px); background: var(--surface-sunken); }
 @media (prefers-reduced-motion: reduce) { .sp-deck .sp-flash { transition: none; } }
+
+/* FlashcardDeck: a review session. (.sp-deck above is the homepage's stacked cards.) */
+.sp-fdeck { display: flex; flex-direction: column; gap: var(--space-4); }
+.sp-fdeck__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.sp-fdeck__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 14px; }
+.sp-fdeck__count { flex: none; font-family: var(--font-mono); font-size: 13px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.sp-fdeck__stage { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+/* The card grows with its text, so a long question never spills out of it. */
+.sp-fdeck .sp-flash { display: block; aspect-ratio: auto; max-height: none; }
+.sp-fdeck .sp-flash__inner { position: relative; inset: auto; display: grid; min-height: clamp(220px, 40dvh, 360px); }
+.sp-fdeck .sp-flash__face { position: relative; inset: auto; grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
+.sp-fdeck .sp-flash--lines .sp-flash__front, .sp-fdeck .sp-flash--lines .sp-flash__back { white-space: pre-line; text-align: left; text-wrap: pretty; }
+.sp-fdeck .sp-flash--lines .sp-flash__front { font-size: 17px; line-height: 25px; }
+.sp-fdeck__actions { display: flex; flex-direction: column; gap: var(--space-2); }
+.sp-fdeck__hint { margin: 0; text-align: center; font-size: 13px; line-height: 20px; color: var(--ink-muted); }
+.sp-fdeck__nav { display: flex; justify-content: space-between; }
+.sp-fdeck__keys { margin: 0; text-align: center; font-size: 12px; color: var(--ink-muted); }
+.sp-fdeck__keys kbd { font-family: var(--font-mono); font-size: 11px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); }
+@media (pointer: coarse) { .sp-fdeck__keys { display: none; } }
+.sp-fdeck--done { align-items: center; text-align: center; padding: var(--space-6) 0; }
+.sp-fdeck__donetitle { margin: var(--space-2) 0 0; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 40px; line-height: 42px; }
+.sp-fdeck__donetext { margin: 0; color: var(--ink-muted); }
+.sp-fdeck__tally { list-style: none; margin: var(--space-2) 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.sp-fdeck__tally li { display: flex; flex-direction: column; align-items: center; min-width: 68px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-lg); font-size: 12px; font-weight: 600; }
+.sp-fdeck__tally strong { font-family: var(--font-display); font-size: 28px; line-height: 32px; }
+.sp-fdeck__tally--again { background: var(--coral); color: var(--on-coral); }
+.sp-fdeck__tally--hard { background: var(--developing-soft); color: var(--developing-ink); }
+.sp-fdeck__tally--good { background: var(--primary-soft); color: var(--primary-ink); }
+.sp-fdeck__tally--easy { background: var(--mastered-soft); color: var(--mastered-ink); }
+.sp-fdeck__tally--skipped { background: var(--surface-sunken); color: var(--ink); }
+.sp-fdeck__doneactions { width: 100%; max-width: 360px; display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+
+/* SourceCard with a real picture: 16:9, which also crops the black bars off YouTube's 4:3 stills. */
+.sp-source__thumb--image { width: 80px; height: 45px; overflow: hidden; }
+.sp-source__thumb--image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sp-source__thumb--image .sp-source__dur { right: 2px; bottom: 2px; }

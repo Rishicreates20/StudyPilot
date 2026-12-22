@@ -17,6 +17,7 @@ import { ShareToGroupSheet } from "@/features/study/share-to-group-sheet";
 import { errorMessage } from "@/lib/api/errors";
 import { qk, useCoverage, useCurrentRoadmap, useGoalProgress, useGoals, useJob, useRoadmapVersions } from "@/lib/api/queries";
 import type { Goal, Roadmap as RoadmapT, Topic } from "@/lib/api/types";
+import { isDemo } from "@/lib/env";
 import { minutesLabel, plural } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
 
@@ -34,6 +35,8 @@ function RoadmapScreen() {
     <Frame>
       <TopBar
         title="Roadmap"
+        onBack={() => router.push("/today")}
+        backLabel="Back to Today"
         actions={
           <div className="app-row" style={{ gap: 8 }}>
             {goal?.active_roadmap_id ? <IconButton icon="share" label="Share progress" variant="secondary" onClick={() => setShareOpen(true)} /> : null}
@@ -213,7 +216,7 @@ function GoalRoadmap({ goal }: { goal: Goal }) {
         )}
       </Panel>
 
-      {!isDraft ? <StudyTools goal={goal} /> : null}
+      {!isDraft && !isDemo ? <StudyTools goal={goal} /> : null}
 
       {isDraft ? (
         <NoticeBanner tone="info" title={`Version ${rm.version} · not started`}>
@@ -258,7 +261,7 @@ function GoalRoadmap({ goal }: { goal: Goal }) {
           }))}
         />
       ) : (
-        <TopicList rm={rm} onOpen={(t) => router.push(`/learn/${t.id}`)} onPlaylist={isDraft ? undefined : (moduleId) => fromModule.mutate(moduleId)} />
+        <TopicList rm={rm} onOpen={(t) => router.push(`/learn/${t.id}`)} onPlaylist={isDraft || isDemo ? undefined : (moduleId) => fromModule.mutate(moduleId)} />
       )}
 
       {progress.data && progress.data.weakest_topics.length ? (

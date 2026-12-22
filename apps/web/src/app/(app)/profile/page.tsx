@@ -29,6 +29,7 @@ import { qk, useExports, useMe, useOverview, useUsage } from "@/lib/api/queries"
 import { allowanceLabel, allowanceLeft, resetLabel } from "@/lib/limits";
 import type { Profile, ProfileUpdate, StudyPreferences } from "@/lib/api/types";
 import { LANGUAGE_LABELS, minutesLabel, plural, relativeTime } from "@/lib/format";
+import { isDemo } from "@/lib/env";
 import { mutations } from "@/lib/mutations";
 import { useLowData } from "@/lib/low-data";
 
@@ -36,10 +37,11 @@ const AVATARS: IllustrationName[] = ["student", "mentor", "book", "plane", "trop
 type Level = "beginner" | "intermediate" | "advanced";
 
 export default function ProfilePage() {
+  const router = useRouter();
   const me = useMe();
   return (
     <Frame>
-      <TopBar title="Profile" />
+      <TopBar title="Profile" onBack={() => router.push("/today")} backLabel="Back to Today" />
       <main className="app-main">
         {me.isPending ? <ScreenSkeleton /> : me.error ? <ErrorNotice error={me.error} onRetry={() => me.refetch()} /> : <ProfileBody profile={me.data} />}
       </main>
@@ -504,7 +506,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
         3,
       )}
 
-      {group(
+      {isDemo ? null : group(
         "Study together",
         <div>
           <TopicRow title="Study groups" meta="Share roadmaps and playlists with classmates or a mentor" icon="users" tone="sage" action={<Button size="sm" variant="secondary" onClick={() => router.push("/groups")}>Open</Button>} />

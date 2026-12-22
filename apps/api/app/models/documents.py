@@ -18,6 +18,7 @@ class Document(Base):
     id: Mapped[uuid.UUID] = uuid_pk()
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     goal_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    topic_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     kind: Mapped[str] = mapped_column(Text)
     source_type: Mapped[str] = mapped_column(Text)
     title: Mapped[str] = mapped_column(Text)

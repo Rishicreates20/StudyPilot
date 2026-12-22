@@ -22,6 +22,8 @@ export const qk = {
   mastery: (goalId: string) => ["mastery", goalId] as const,
   recommendations: (goalId?: string) => ["recommendations", goalId ?? "all"] as const,
   documents: ["documents"] as const,
+  /** Under "documents" so saving or moving a source refreshes the lesson it belongs to. */
+  topicSources: (topicId: string) => ["documents", "topic", topicId] as const,
   document: (id: string) => ["document", id] as const,
   assessments: ["assessments"] as const,
   assessment: (id: string) => ["assessment", id] as const,
@@ -157,6 +159,13 @@ export const useDocuments = (opts?: { poll?: boolean }) =>
     },
     refetchInterval: (q) =>
       opts?.poll && q.state.data?.some((d) => IN_FLIGHT_DOCS.includes(d.status)) ? 3000 : false,
+  });
+
+/** Notes, videos and links the learner filed under one topic, newest first. */
+export const useTopicSources = (topicId: string) =>
+  useQuery({
+    queryKey: qk.topicSources(topicId),
+    queryFn: () => unwrap(api.GET("/api/v1/documents", { params: { query: { topic_id: topicId, limit: 100 } } })).then((p) => p.items),
   });
 
 export const useAssessments = () =>

@@ -4,6 +4,7 @@ import { createContext, useContext, useSyncExternalStore, type ReactNode } from 
 import { usePathname, useRouter } from "next/navigation";
 import { SideNav, type IllustrationName, type SideNavItem } from "@/components/ds";
 import { useAuth } from "@/components/providers/auth";
+import { isDemo } from "@/lib/env";
 import { useDueCards, useMe, useUnreadCount } from "@/lib/api/queries";
 
 /** The width at which signed-in screens leave the phone frame for DesktopShell. */
@@ -34,13 +35,16 @@ export function useDesktopShell(): boolean {
   return priv && desktop;
 }
 
+/** Playlists and study groups need the real API, so the demo (which has neither) leaves them out of its menus. */
 const ITEMS: (SideNavItem & { href: string; match: string[] })[] = [
   { id: "today", label: "Today", icon: "house", href: "/today", match: ["/today", "/onboarding"] },
   { id: "roadmap", label: "Roadmap", icon: "map", href: "/roadmap", match: ["/roadmap", "/goals", "/learn", "/quiz", "/syllabus"] },
   { id: "review", label: "Review", icon: "layers", href: "/review", match: ["/review"] },
   { id: "vault", label: "Vault", icon: "library", href: "/vault", match: ["/vault"] },
-  { id: "playlists", label: "Playlists", icon: "list-video", href: "/playlists", match: ["/playlists"] },
-  { id: "groups", label: "Study groups", icon: "users", href: "/groups", match: ["/groups"] },
+  ...(isDemo ? [] : [
+    { id: "playlists", label: "Playlists", icon: "list-video" as const, href: "/playlists", match: ["/playlists"] },
+    { id: "groups", label: "Study groups", icon: "users" as const, href: "/groups", match: ["/groups"] },
+  ]),
   { id: "notifications", label: "Notifications", icon: "bell", href: "/notifications", match: ["/notifications"] },
 ];
 

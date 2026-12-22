@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Button, Callout, Card, Confetti, CountUp, EmptyState, Icon, IconButton, Illustration, Input, MasteryBadge,
+  Button, Callout, Card, Confetti, CountUp, EmptyState, Icon, Illustration, Input, MasteryBadge,
   NoticeBanner, OptionCard, ProgressRing, Sheet, StepProgress, TopBar,
 } from "@/components/ds";
 import { useToast } from "@/components/providers/toast";
@@ -98,7 +98,9 @@ export default function QuizPage() {
   return (
     <Frame>
       <TopBar
-        leading={<IconButton icon="x" label="Close quiz" onClick={close} />}
+        title="Quiz"
+        onBack={close}
+        backLabel="Back, leave quiz"
         actions={questions.length ? <span className="metric app-muted">{index + 1} / {questions.length}</span> : null}
       />
       {questions.length ? (
@@ -184,7 +186,7 @@ function Results({ result, questions, topicId, onClose }: { result: AttemptResul
 
   return (
     <Frame>
-      <TopBar leading={<IconButton icon="x" label="Close" onClick={onClose} />} title="Results" />
+      <TopBar title="Results" onBack={onClose} />
       <main className="app-main">
         <section className="sp-enter relative grid justify-items-center gap-2 overflow-hidden rounded-2xl bg-panel-sage px-5 py-7 text-center">
           {mastered ? <Confetti /> : null}

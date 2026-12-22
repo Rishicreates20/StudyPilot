@@ -89,6 +89,11 @@
   text-wrap: balance;
 }
 
+/* Show answer and the ratings stay in reach above the bottom bar, however long the card is. */
+.sp-fdeck__actions { position: sticky; bottom: var(--nav-height); z-index: 2; padding-block: var(--space-2); background: linear-gradient(transparent, var(--canvas) var(--space-2)); }
+.app-desk .sp-fdeck { max-width: 640px; width: 100%; margin-inline: auto; }
+.app-desk .sp-fdeck__actions { bottom: 0; }
+
 /* Auth screens: a smaller scene band, so the form starts higher on a phone. */
 .app-auth-stage { max-height: 200px; display: grid; place-items: center; overflow: hidden; }
 .app-auth-stage > svg { max-width: 300px; }

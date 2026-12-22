@@ -9,6 +9,7 @@ from pydantic import Field, HttpUrl
 from app.schemas.common import Input, LanguageCode, Output
 
 DocumentKind = Literal["note", "video", "link", "assignment"]
+TOPIC_NOTE = "The roadmap topic this source is for. Also sets goal_id to that topic's goal."
 
 
 class UploadRequest(Input):
@@ -19,6 +20,7 @@ class UploadRequest(Input):
     title: str | None = Field(default=None, max_length=300)
     due_date: date | None = None
     goal_id: uuid.UUID | None = None
+    topic_id: uuid.UUID | None = Field(default=None, description=TOPIC_NOTE)
     language: LanguageCode | None = None
 
 
@@ -28,6 +30,7 @@ class TextSourceCreate(Input):
     kind: Literal["note", "assignment"] = "note"
     due_date: date | None = None
     goal_id: uuid.UUID | None = None
+    topic_id: uuid.UUID | None = Field(default=None, description=TOPIC_NOTE)
     language: LanguageCode | None = None
 
 
@@ -35,6 +38,7 @@ class LinkSourceCreate(Input):
     url: HttpUrl
     title: str | None = Field(default=None, max_length=300)
     goal_id: uuid.UUID | None = None
+    topic_id: uuid.UUID | None = Field(default=None, description=TOPIC_NOTE)
     language: LanguageCode | None = None
 
 
@@ -43,6 +47,7 @@ class DocumentUpdate(Input):
     due_date: date | None = None
     assignment_done: bool | None = None
     goal_id: uuid.UUID | None = None
+    topic_id: uuid.UUID | None = Field(default=None, description=TOPIC_NOTE)
 
 
 class SignedUploadOut(Output):
@@ -71,6 +76,7 @@ class DocumentOut(Output):
     page_count: int | None
     chunk_count: int
     goal_id: uuid.UUID | None
+    topic_id: uuid.UUID | None
     metadata: dict[str, Any] = Field(validation_alias="metadata_")
     created_at: datetime
     updated_at: datetime

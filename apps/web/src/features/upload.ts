@@ -32,7 +32,7 @@ export function parseSignedUrl(url: string): { bucket: string; path: string } | 
   return m ? { bucket: decodeURIComponent(m[1]), path: decodeURIComponent(m[2]) } : null;
 }
 
-type UploadOpts = { kind: "note" | "assignment"; title?: string; dueDate?: string; onProgress?: (label: string) => void };
+type UploadOpts = { kind: "note" | "assignment"; title?: string; dueDate?: string; goalId?: string | null; topicId?: string | null; onProgress?: (label: string) => void };
 type Signed = { url: string; method?: string; token?: string | null };
 
 async function putBlob(target: Signed, blob: Blob, mime: string) {
@@ -77,13 +77,15 @@ export async function uploadSource(file: File, opts: UploadOpts) {
     fd.append("kind", opts.kind);
     if (opts.title) fd.append("title", opts.title);
     if (opts.dueDate) fd.append("due_date", opts.dueDate);
+    if (opts.goalId) fd.append("goal_id", opts.goalId);
+    if (opts.topicId) fd.append("topic_id", opts.topicId);
     return unwrap(api.POST("/api/v1/documents/file", { body: {} as never, bodySerializer: () => fd }));
   }
 
   const mime = mimeFor(file);
   const session = await unwrap(
     api.POST("/api/v1/documents/upload", {
-      body: { filename: file.name, mime_type: mime, size_bytes: file.size, kind: opts.kind, title: opts.title || null, due_date: opts.dueDate || null },
+      body: { filename: file.name, mime_type: mime, size_bytes: file.size, kind: opts.kind, title: opts.title || null, due_date: opts.dueDate || null, goal_id: opts.goalId ?? null, topic_id: opts.topicId ?? null },
     }),
   );
   const { upload, document } = session;

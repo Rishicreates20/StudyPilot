@@ -4,6 +4,7 @@
  * shapes in apps/api/openapi.json closely enough to drive every screen; it is not a second implementation of the API.
  */
 import type { components } from "../api/schema";
+import { nextIntervals } from "@/design-system/plan";
 
 type S = components["schemas"];
 type Json = Record<string, unknown>;
@@ -34,6 +35,7 @@ interface Db {
   shares?: S["ShareLinkOut"][];
 }
 
+import { youtubeId } from "@/features/sources";
 import {
   defaultLearnerProfile,
   inferContextFromTitle,
@@ -98,6 +100,7 @@ function fresh(): Db {
         page_count: 8,
         chunk_count: 12,
         goal_id: null,
+        topic_id: null,
         metadata: {},
         created_at: t,
         updated_at: t,
@@ -116,6 +119,12 @@ function load(): Db {
   try {
     const raw = localStorage.getItem(KEY);
     db = raw ? (JSON.parse(raw) as Db) : fresh();
+    // Data saved before sources could belong to a topic, or YouTube links were recognised.
+    for (const x of db.docs) {
+      x.topic_id ??= null;
+      const vid = youtubeId(x.external_url);
+      if (vid && !x.metadata?.video_id) Object.assign(x, { kind: "video", source_type: "youtube", metadata: { ...x.metadata, video_id: vid } });
+    }
     if (db && db.docs.length === 0) {
       db.docs = fresh().docs;
     }
@@ -438,8 +447,7 @@ function refreshProgress(r: S["RoadmapOut"]) {
   r.progress_percent = ts.length ? Math.round((ts.filter((t) => t.status === "completed").length / ts.length) * 100) : 0;
 }
 function cardIntervals(c: S["FlashcardOut"]) {
-  const d = c.interval_days || 1;
-  return { again: "< 10 min", hard: `${Math.max(1, Math.round(d * 1.2))}d`, good: `${Math.max(2, Math.round(d * 2.5))}d`, easy: `${Math.max(4, Math.round(d * 4))}d` };
+  return nextIntervals(c.interval_days);
 }
 function newCard(front: string, back: string, extra: Partial<S["FlashcardOut"]> = {}): S["FlashcardOut"] {
   const c: S["FlashcardOut"] = { id: uid(), deck: "default", front, back, language: "en", origin: "demo", topic_id: null, document_id: null, state: "new", due_at: now(), interval_days: 0, repetitions: 0, lapses: 0, last_reviewed_at: null, suspended: false, created_at: now(), ...extra };
@@ -895,7 +903,8 @@ on("POST", "/flashcards/generate", (_m, b) => {
 on("POST", "/flashcards/{id}/review", (m, b) => {
   const c = load().cards.find((x) => x.id === m[1]);
   if (!c) throw notFound("Card");
-  const days = { again: 0, hard: Math.max(1, Math.round((c.interval_days || 1) * 1.2)), good: Math.max(2, Math.round((c.interval_days || 1) * 2.5)), easy: Math.max(4, Math.round((c.interval_days || 1) * 4)) }[String(b.rating) as "good"];
+  // The same intervals the rating buttons show; "Again" ("< 1 hr") comes back in ten minutes.
+  const days = b.rating === "again" ? 0 : parseInt(nextIntervals(c.interval_days)[String(b.rating) as "good"], 10);
   c.interval_days = days;
   c.repetitions++;
   if (b.rating === "again") c.lapses++;
@@ -908,22 +917,39 @@ on("POST", "/flashcards/{id}/review", (m, b) => {
 
 function addDoc(partial: Partial<S["DocumentOut"]>): S["DocumentCreatedOut"] {
   const d = load();
-  const doc: S["DocumentOut"] = { id: uid(), kind: "note", source_type: "text", title: "Untitled", filename: null, mime_type: null, size_bytes: null, external_url: null, due_date: null, assignment_done: false, language: "en", status: "ready", failure_code: null, failure_message: null, page_count: null, chunk_count: 3, goal_id: null, metadata: {}, created_at: now(), updated_at: now(), ...partial };
+  const doc: S["DocumentOut"] = { id: uid(), kind: "note", source_type: "text", title: "Untitled", filename: null, mime_type: null, size_bytes: null, external_url: null, due_date: null, assignment_done: false, language: "en", status: "ready", failure_code: null, failure_message: null, page_count: null, chunk_count: 3, goal_id: null, topic_id: null, metadata: {}, created_at: now(), updated_at: now(), ...partial };
   d.docs.unshift(doc);
   notify(d, "document_ready", "Your notes are saved", doc.title, { document_id: doc.id });
   return { document: doc, job_id: null };
 }
-on("GET", "/documents", () => ({ items: load().docs, next_cursor: null }));
-on("POST", "/documents/text", (_m, b) => addDoc({ title: String(b.title), kind: String(b.kind ?? "note"), filename: "notes.txt", mime_type: "text/plain", size_bytes: String(b.text ?? "").length, due_date: (b.due_date as string) ?? null }));
-on("POST", "/documents/link", (_m, b) => {
+/** A topic brings its goal, as in the real API. */
+function place(b: Json): { goal_id: string | null; topic_id: string | null } {
+  const topic_id = (b.topic_id as string) || null;
+  const roadmap = topic_id ? load().roadmaps.find((r) => r.modules.some((mm) => mm.topics.some((t) => t.id === topic_id))) : null;
+  return { topic_id, goal_id: roadmap?.goal_id ?? ((b.goal_id as string) || null) };
+}
+on("GET", "/documents", (_m, _b, q) => ({ items: load().docs.filter((x) => !q.get("topic_id") || x.topic_id === q.get("topic_id")), next_cursor: null }));
+on("POST", "/documents/text", (_m, b) => addDoc({ title: String(b.title), kind: String(b.kind ?? "note"), filename: "notes.txt", mime_type: "text/plain", size_bytes: String(b.text ?? "").length, due_date: (b.due_date as string) ?? null, ...place(b) }));
+on("POST", "/documents/link", async (_m, b) => {
   const url = String(b.url);
-  const yt = /youtube\.com|youtu\.be/.test(url);
-  return addDoc({ title: (b.title as string) || url.replace(/^https?:\/\//, "").slice(0, 60), kind: yt ? "video" : "link", source_type: yt ? "youtube" : "url", external_url: url });
+  const vid = youtubeId(url);
+  const title = (b.title as string) || (vid && (await oembedTitle(url))) || url.slice(0, 300);
+  return addDoc({ title, kind: vid ? "video" : "link", source_type: vid ? "youtube" : "url", external_url: url, metadata: vid ? { video_id: vid } : {}, ...place(b) });
 });
+/** The real API asks YouTube from the server; the demo has to ask from the browser. Any failure keeps the link as the title. */
+async function oembedTitle(url: string): Promise<string | null> {
+  try {
+    const r = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`, { signal: AbortSignal.timeout(4000) });
+    const t = r.ok ? ((await r.json()) as { title?: unknown }).title : null;
+    return typeof t === "string" && t.trim() ? t.trim().slice(0, 300) : null;
+  } catch {
+    return null;
+  }
+}
 on("POST", "/documents/file", (_m, b) => {
   const f = b.file as File | undefined;
   const ext = (f?.name.split(".").pop() ?? "pdf").toLowerCase();
-  return addDoc({ title: (b.title as string) || f?.name || "Upload", kind: String(b.kind ?? "note"), source_type: ext === "pdf" ? "pdf" : ext === "docx" ? "docx" : ["png", "jpg", "jpeg", "webp"].includes(ext) ? "image" : "text", filename: f?.name ?? null, size_bytes: f?.size ?? null, page_count: ext === "pdf" ? 3 : null, due_date: (b.due_date as string) || null });
+  return addDoc({ title: (b.title as string) || f?.name || "Upload", kind: String(b.kind ?? "note"), source_type: ext === "pdf" ? "pdf" : ext === "docx" ? "docx" : ["png", "jpg", "jpeg", "webp"].includes(ext) ? "image" : "text", filename: f?.name ?? null, size_bytes: f?.size ?? null, page_count: ext === "pdf" ? 3 : null, due_date: (b.due_date as string) || null, ...place(b) });
 });
 const doc = (id: string) => {
   const x = load().docs.find((dd) => dd.id === id);
@@ -931,7 +957,7 @@ const doc = (id: string) => {
   return x;
 };
 on("GET", "/documents/{id}", (m) => doc(m[1]));
-on("PATCH", "/documents/{id}", (m, b) => Object.assign(doc(m[1]), b, { updated_at: now() }));
+on("PATCH", "/documents/{id}", (m, b) => Object.assign(doc(m[1]), b, "topic_id" in b || "goal_id" in b ? place(b) : {}, { updated_at: now() }));
 on("DELETE", "/documents/{id}", (m) => {
   const d = load();
   d.docs = d.docs.filter((x) => x.id !== m[1]);
@@ -1225,7 +1251,7 @@ export async function demoFetch(input: Request): Promise<Response> {
     const match = url.pathname.match(re);
     if (!match) continue;
     try {
-      const out = h(match, body, url.searchParams);
+      const out = await h(match, body, url.searchParams);
       save();
       return json(method === "POST" ? 201 : 200, out);
     } catch (e) {

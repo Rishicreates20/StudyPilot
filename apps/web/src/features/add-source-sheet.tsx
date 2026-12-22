@@ -8,13 +8,14 @@ import { AppSheet } from "@/components/shell/sheet";
 import { api, unwrap } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
 import { qk } from "@/lib/api/queries";
+import { NO_PLACE, PlacePicker, type Place } from "./place-picker";
 import { ACCEPT, MAX_UPLOAD_MB } from "./sources";
 import { uploadSource } from "./upload";
 
 type Kind = "notes" | "link" | "assignment";
 
-/** Add notes (paste or upload), a video or article link, or an assignment with its due date. */
-export function AddSourceSheet({ open, onClose, initialKind = "notes" }: { open: boolean; onClose: () => void; initialKind?: Kind }) {
+/** Add notes (paste or upload), a video or article link, or an assignment with its due date, filed under a topic or goal. */
+export function AddSourceSheet({ open, onClose, initialKind = "notes", initialPlace = NO_PLACE }: { open: boolean; onClose: () => void; initialKind?: Kind; initialPlace?: Place }) {
   const qc = useQueryClient();
   const toast = useToast();
   const [kind, setKind] = useState<Kind>(initialKind);
@@ -22,6 +23,7 @@ export function AddSourceSheet({ open, onClose, initialKind = "notes" }: { open:
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
   const [due, setDue] = useState("");
+  const [place, setPlace] = useState<Place>(initialPlace);
   const [file, setFile] = useState<File | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [uploadLabel, setUploadLabel] = useState<string | null>(null);
@@ -32,6 +34,7 @@ export function AddSourceSheet({ open, onClose, initialKind = "notes" }: { open:
     setText("");
     setUrl("");
     setDue("");
+    setPlace(initialPlace);
     setFile(null);
     setFieldError(null);
   }
@@ -39,11 +42,11 @@ export function AddSourceSheet({ open, onClose, initialKind = "notes" }: { open:
   const save = useMutation({
     mutationFn: async () => {
       if (kind === "link") {
-        return unwrap(api.POST("/api/v1/documents/link", { body: { url: url.trim(), title: title.trim() || null } }));
+        return unwrap(api.POST("/api/v1/documents/link", { body: { url: url.trim(), title: title.trim() || null, ...place } }));
       }
       const docKind = kind === "assignment" ? "assignment" : "note";
-      if (file) return uploadSource(file, { kind: docKind, title: title.trim(), dueDate: due, onProgress: setUploadLabel });
-      return unwrap(api.POST("/api/v1/documents/text", { body: { title: title.trim(), text, kind: docKind, due_date: due || null } }));
+      if (file) return uploadSource(file, { kind: docKind, title: title.trim(), dueDate: due, goalId: place.goal_id, topicId: place.topic_id, onProgress: setUploadLabel });
+      return unwrap(api.POST("/api/v1/documents/text", { body: { title: title.trim(), text, kind: docKind, due_date: due || null, ...place } }));
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.documents });
@@ -132,7 +135,7 @@ export function AddSourceSheet({ open, onClose, initialKind = "notes" }: { open:
       ) : kind === "link" ? (
         <>
           <Input label="Link" icon="link" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://youtube.com/watch?v=…" hint="YouTube, Khan Academy or any article" />
-          <Input label="Title (optional)" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Index laws explained" maxLength={300} />
+          <Input label="Title (optional)" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Index laws explained" maxLength={300} hint="Leave it empty to use the video's own title" />
         </>
       ) : (
         <>
@@ -142,6 +145,7 @@ export function AddSourceSheet({ open, onClose, initialKind = "notes" }: { open:
           {dropzone("Drag the worksheet here")}
         </>
       )}
+      {open ? <PlacePicker value={place} onChange={setPlace} /> : null}
     </AppSheet>
   );
 }

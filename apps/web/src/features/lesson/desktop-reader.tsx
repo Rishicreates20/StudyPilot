@@ -17,6 +17,7 @@ import { clock, minutesLabel, relativeTime } from "@/lib/format";
 import { MODES, type LessonController } from "./controller";
 import { quoteFromSelection, useBookmark, useLessonNotes, useReaderSize } from "./reader-storage";
 import { buildSuggestions, type Suggestion } from "./suggestions";
+import { TopicSources } from "./topic-sources";
 import { VideosSheet } from "./videos-sheet";
 
 /** Main column width from which the depth switch fits in the toolbar without wrapping. */
@@ -270,8 +271,9 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
     >
       <div ref={columnRef} className="app-reader-column">
         <ReaderToolbar
+          onBack={c.leave}
+          backLabel="Back to roadmap"
           crumbs={crumbs}
-          onToggleSidebar={() => setFocus(!focus)}
           depth={wide ? MODES.find((m) => m.value === mode)?.value : undefined}
           depthOptions={MODES}
           onDepthChange={(v) => setMode(v as LessonMode)}
@@ -366,6 +368,8 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
                 <Button size="sm" variant="secondary" icon="play" onClick={() => setVideosOpen(true)}>Videos</Button>
                 <Button size="sm" variant="ghost" icon="refresh-cw" loading={generate.isPending} onClick={() => generate.mutate(true)}>Rewrite</Button>
               </div>
+
+              <TopicSources topicId={topicId} goalId={place?.roadmap.goal_id} />
 
               <section className="sp-reader__next" data-reader-end>
                 <Illustration name="quiz" size={72} animated />

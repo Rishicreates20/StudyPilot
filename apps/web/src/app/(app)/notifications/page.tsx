@@ -97,7 +97,8 @@ export default function NotificationsPage() {
     <Frame>
       <TopBar
         title="Notifications"
-        onBack={() => router.back()}
+        onBack={() => router.push("/today")}
+        backLabel="Back to Today"
         actions={items.length ? <Button variant="ghost" size="sm" loading={clearAll.isPending} onClick={() => clearAll.mutate()}>Clear all</Button> : null}
       />
       <main className="app-main app-main--tight">

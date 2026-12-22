@@ -8,6 +8,8 @@ a { color: var(--primary-ink); }
 /* Portal: below 1024px polish.css runs it edge to edge; the 440px frame rules here are the fallback. */
 .app-stage { min-height: 100dvh; display: flex; }
 .app-stage > .sp-portal { min-height: 100dvh; }
+/* "hidden" makes the portal a scroll container, which leaves the sticky bottom bar at the end of a long page. */
+@supports (overflow: clip) { .app-stage > .sp-portal { overflow: clip; } }
 @media (min-width: 640px) {
   .app-stage { padding: var(--space-6) var(--space-4); align-items: flex-start; }
   .app-stage > .sp-portal { min-height: calc(100dvh - 2 * var(--space-6)); }
@@ -47,6 +49,14 @@ a { color: var(--primary-ink); }
 
 /* Rating dock that shows the scheduler's own intervals (same classes as RatingDock). */
 .app-dock-label { display: block; }
+
+/* A native menu inside the design-system field. The options keep the page's own colours in dark mode. */
+.app-select { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; text-overflow: ellipsis; cursor: pointer; }
+.app-select option, .app-select optgroup { background: var(--surface); color: var(--ink); }
+@media (min-width: 768px) { .app-select { font-size: 14px; } }
+
+/* The learner's own sources at the end of a lesson. */
+.app-topic-sources { margin-top: var(--space-6); }
 
 /* Native file input hidden behind the design-system Dropzone. */
 .app-file { display: none; }

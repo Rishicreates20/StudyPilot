@@ -71,7 +71,7 @@ export default function TodayPage() {
             <Illustration name={avatar} size={40} />
           </Link>
         }
-        title={name ? `Hi, ${name}` : greeting()}
+        title="Today"
         actions={
           <div className="app-row" style={{ gap: 8 }}>
             {o ? <Badge tone="neutral" icon="clock">{`${o.study_minutes_today}m today`}</Badge> : null}
@@ -80,6 +80,7 @@ export default function TodayPage() {
         }
       />
       <main className="app-main">
+        <p className="app-p app-muted">{name ? `Hi, ${name}` : greeting()}</p>
         <PreviewBanner />
         <ProfileUpdateReminder currentActivityTitle={o?.up_next?.goal_title ?? goals.data?.[0]?.title ?? null} />
         {overview.isPending || goals.isPending ? (
