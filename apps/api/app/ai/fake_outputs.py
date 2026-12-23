@@ -146,11 +146,11 @@ def _study_questions(ctx: dict[str, Any]) -> dict[str, Any]:
 
 _RENDERERS = {
     "roadmap.1": _roadmap,
-    "lesson.1": _lesson,
-    "quiz.1": _quiz,
+    "lesson.2": _lesson,
+    "quiz.2": _quiz,
     "short_answer_grade.1": _grade,
-    "rag_answer.1": _rag,
-    "flashcards.1": _flashcards,
+    "rag_answer.2": _rag,
+    "flashcards.2": _flashcards,
     "study_section.2": _study_section,
     "study_questions.2": _study_questions,
 }
