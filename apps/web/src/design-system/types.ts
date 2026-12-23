@@ -346,6 +346,8 @@ export interface FlashcardProps {
   flipped?: boolean;
   defaultFlipped?: boolean;
   onFlip?: (flipped: boolean) => void;
+  /** Draws string faces, e.g. to typeset formulas; the label for screen readers stays the plain string. */
+  renderText?: (text: string) => React.ReactNode;
   className?: string;
 }
 
@@ -383,6 +385,8 @@ export interface FlashcardDeckProps {
   /** Save the rating; the deck advances by itself, without waiting. */
   onRate?: (card: DeckCard, rating: "again" | "hard" | "good" | "easy") => void;
   onFlip?: (flipped: boolean) => void;
+  /** Draws string faces, e.g. to typeset formulas. */
+  renderText?: (text: string) => React.ReactNode;
   onFinish?: (log: DeckEntry[]) => void;
   onExit?: () => void;
   /** @default "Back to Today" */
@@ -709,7 +713,7 @@ export interface SideNavProps {
 }
 export interface LessonOutlineItem {
   id: string;
-  label: string;
+  label: React.ReactNode;
   status?: "done" | "active" | "upcoming";
   href?: string;
 }

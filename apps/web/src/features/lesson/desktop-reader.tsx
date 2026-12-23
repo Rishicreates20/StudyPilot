@@ -7,6 +7,7 @@ import {
   Badge, Button, Callout, CodeBlock, CommentThread, DesktopShell, Illustration, KeyTerms, LessonOutline, ProgressBar,
   ReaderToolbar, SegmentedControl, Skeleton, SuggestionList, type CommentItem, type IllustrationName,
 } from "@/components/ds";
+import { MathText, selectedText } from "@/components/math-text";
 import { useAuth } from "@/components/providers/auth";
 import { AppSideNav } from "@/components/shell/desktop";
 import { ErrorNotice } from "@/components/shell/states";
@@ -144,7 +145,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
     const onUp = () => {
       const sel = window.getSelection();
       if (!sel || sel.isCollapsed || !sel.anchorNode || !article.contains(sel.anchorNode)) return;
-      const q = quoteFromSelection(sel.toString());
+      const q = quoteFromSelection(selectedText(sel));
       if (q) setPendingQuote(q);
     };
     article.addEventListener("mouseup", onUp);
@@ -159,7 +160,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
   // Sections above the one being read count as read; reaching the end of the lesson marks them all.
   const outlineItems = outline.map((o, i) => ({
     id: o.id,
-    label: o.label,
+    label: <MathText text={o.label} />,
     status: (i < activeIndex || reachedEnd ? "done" : i === activeIndex ? "active" : "upcoming") as "done" | "active" | "upcoming",
   }));
   const read = outlineItems.filter((o) => o.status === "done").length;
@@ -221,7 +222,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
     name: myName,
     avatar: myAvatar,
     time: [relativeTime(n.createdAt), n.sectionLabel].filter(Boolean).join(" · "),
-    quote: n.quote ?? undefined,
+    quote: n.quote ? <MathText text={n.quote} /> : undefined,
     text: n.text,
   }));
   const activeLabel = outline[activeIndex]?.label ?? null;
@@ -310,7 +311,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
                 {lesson.data?.source_document_ids.length ? <Badge tone="primary" icon="file-text">From your notes</Badge> : null}
                 {place ? <Badge tone="neutral">{`Module ${place.roadmap.modules.indexOf(place.module) + 1}`}</Badge> : null}
               </div>
-              <h1 className="sp-reader__title">{content.title}</h1>
+              <h1 className="sp-reader__title"><MathText text={content.title} /></h1>
               {!wide ? <div className="sp-reader__depth">{depthSwitch}</div> : null}
               {bookmark?.sectionId && bookmark.sectionId !== active && outline.some((o) => o.id === bookmark.sectionId) ? (
                 <p className="app-reader-resume">
@@ -320,12 +321,12 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
                 </p>
               ) : null}
               <Callout tone="objective" title="By the end you can">
-                <ul>{content.objectives.map((o) => <li key={o}>{o}</li>)}</ul>
+                <ul>{content.objectives.map((o) => <li key={o}><MathText text={o} /></li>)}</ul>
               </Callout>
 
               {content.sections.map((s, i) => (
                 <section key={`${i}-${s.heading}`} aria-labelledby={`section-${i + 1}`}>
-                  <h2 id={`section-${i + 1}`} tabIndex={-1}>{s.heading}</h2>
+                  <h2 id={`section-${i + 1}`} tabIndex={-1}><MathText text={s.heading} /></h2>
                   <Paragraphs text={s.body} />
                   {/* Key terms break up the text after the first section, as in the design. */}
                   {i === 0 && content.sections.length > 1 && content.key_terms?.length ? <Terms content={content} /> : null}
@@ -337,7 +338,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
                 <section aria-labelledby="worked-example">
                   <h2 id="worked-example" tabIndex={-1}>{content.examples.length > 1 ? "Worked examples" : "Worked example"}</h2>
                   {content.examples.map((ex) => (
-                    <Callout key={ex.title} tone="tip" title={ex.title}>
+                    <Callout key={ex.title} tone="tip" title={<span><MathText text={ex.title} /></span>}>
                       <Paragraphs text={ex.body} />
                       {ex.code ? <CodeBlock code={ex.code} language={ex.code_language ?? undefined} /> : null}
                     </Callout>
@@ -346,7 +347,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
               ) : null}
               {content.common_mistakes?.length ? (
                 <Callout tone="mistake" title="Common mistakes">
-                  <ul>{content.common_mistakes.map((m) => <li key={m}>{m}</li>)}</ul>
+                  <ul>{content.common_mistakes.map((m) => <li key={m}><MathText text={m} /></li>)}</ul>
                 </Callout>
               ) : null}
 
@@ -395,7 +396,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
 }
 
 function Terms({ content }: { content: LessonContent }) {
-  return <KeyTerms terms={(content.key_terms ?? []).map((k) => [k.term, k.definition] as [string, ReactNode])} />;
+  return <KeyTerms terms={(content.key_terms ?? []).map((k) => [k.term, <MathText key={k.term} text={k.definition} />] as [string, ReactNode])} />;
 }
 
 /** Lesson text as paragraphs (blank lines split them; single line breaks are kept). */
@@ -404,7 +405,7 @@ function Paragraphs({ text }: { text: string }) {
   return (
     <>
       {parts.map((p, i) => (
-        <p key={i} style={{ whiteSpace: "pre-line" }}>{p}</p>
+        <p key={i} style={{ whiteSpace: "pre-line" }}><MathText text={p} /></p>
       ))}
     </>
   );
@@ -417,9 +418,9 @@ function QuickCheckBoxes({ items }: { items: { question: string; answer: string 
     <div className="sp-reader__grid">
       {items.map((q, i) => (
         <div key={i} className="sp-reader__box">
-          <h3 style={{ marginTop: 0 }}>{q.question}</h3>
+          <h3 style={{ marginTop: 0 }}><MathText text={q.question} /></h3>
           {shown.has(i) ? (
-            <p>{q.answer}</p>
+            <p><MathText text={q.answer} /></p>
           ) : (
             <Button size="sm" variant="ghost" icon="eye" onClick={() => setShown(new Set(shown).add(i))}>Show answer</Button>
           )}

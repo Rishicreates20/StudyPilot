@@ -5,11 +5,12 @@ import type { FlashcardProps } from "../types";
 import { cx } from "../utils";
 
 /** Flips on tap / Space (450ms; faces swap instantly under reduced motion). */
-export function Flashcard({ front, back, deck, flipped, defaultFlipped, onFlip, className }: FlashcardProps) {
+export function Flashcard({ front, back, deck, flipped, defaultFlipped, onFlip, renderText, className }: FlashcardProps) {
   const [own, setOwn] = useState(!!defaultFlipped);
   const isFlipped = flipped !== undefined ? flipped : own;
   const flip = () => { setOwn(!isFlipped); onFlip?.(!isFlipped); };
   const text = (n: React.ReactNode) => (typeof n === "string" || typeof n === "number" ? String(n) : "");
+  const face = (n: React.ReactNode) => (typeof n === "string" && renderText ? renderText(n) : n);
   return (
     <button
       type="button"
@@ -21,11 +22,11 @@ export function Flashcard({ front, back, deck, flipped, defaultFlipped, onFlip, 
       <span className="sp-flash__inner">
         <span className="sp-flash__face" aria-hidden>
           <span className="sp-flash__kicker">{deck || "Tap or press Space to flip"}</span>
-          <span className="sp-flash__front">{front}</span>
+          <span className="sp-flash__front">{face(front)}</span>
         </span>
         <span className="sp-flash__face sp-flash__face--back" aria-hidden>
           <span className="sp-flash__kicker">Answer</span>
-          <span className="sp-flash__back">{back}</span>
+          <span className="sp-flash__back">{face(back)}</span>
         </span>
       </span>
     </button>

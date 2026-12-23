@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import {
   Badge, Button, Callout, Card, CodeBlock, IconButton, Illustration, Panel, SegmentedControl, Skeleton, TopBar, FocusPill,
 } from "@/components/ds";
+import { MathText } from "@/components/math-text";
 import { Frame } from "@/components/shell/frame";
 import { useDesktopShell } from "@/components/shell/desktop";
 import { ErrorNotice } from "@/components/shell/states";
@@ -72,15 +73,15 @@ function PhoneLesson({ c }: { c: LessonController }) {
               {lesson.data?.ai_generated !== false ? <Badge tone="neutral" icon="sparkles">AI-generated</Badge> : null}
               {lesson.data?.source_document_ids.length ? <Badge tone="primary" icon="file-text">From your notes</Badge> : null}
             </div>
-            <h1 className="sp-display app-h1" style={{ fontSize: 32, lineHeight: "36px" }}>{content.title}</h1>
+            <h1 className="sp-display app-h1" style={{ fontSize: 32, lineHeight: "36px" }}><MathText text={content.title} /></h1>
             <Callout tone="objective" title="By the end you can">
-              <ul className="app-list">{content.objectives.map((o) => <li key={o}>{o}</li>)}</ul>
+              <ul className="app-list">{content.objectives.map((o) => <li key={o}><MathText text={o} /></li>)}</ul>
             </Callout>
             <div className="app-reading">
               {content.sections.map((s) => (
                 <section key={s.heading}>
-                  <h2 className="title" style={{ margin: "8px 0" }}>{s.heading}</h2>
-                  <p>{s.body}</p>
+                  <h2 className="title" style={{ margin: "8px 0" }}><MathText text={s.heading} /></h2>
+                  <p><MathText text={s.body} /></p>
                 </section>
               ))}
             </div>
@@ -90,8 +91,8 @@ function PhoneLesson({ c }: { c: LessonController }) {
                 <dl className="app-stack app-stack--sm" style={{ margin: 0 }}>
                   {content.key_terms.map((k) => (
                     <div key={k.term}>
-                      <dt style={{ fontWeight: 600 }}>{k.term}</dt>
-                      <dd className="app-muted" style={{ margin: 0 }}>{k.definition}</dd>
+                      <dt style={{ fontWeight: 600 }}><MathText text={k.term} /></dt>
+                      <dd className="app-muted" style={{ margin: 0 }}><MathText text={k.definition} /></dd>
                     </div>
                   ))}
                 </dl>
@@ -100,19 +101,19 @@ function PhoneLesson({ c }: { c: LessonController }) {
             {content.examples?.map((ex) => (
               <Card key={ex.title} surface="outlined">
                 <div className="app-stack app-stack--sm">
-                  <h2 className="title" style={{ margin: 0 }}>{ex.title}</h2>
-                  <p className="app-p" style={{ whiteSpace: "pre-line" }}>{ex.body}</p>
+                  <h2 className="title" style={{ margin: 0 }}><MathText text={ex.title} /></h2>
+                  <p className="app-p" style={{ whiteSpace: "pre-line" }}><MathText text={ex.body} /></p>
                   {ex.code ? <CodeBlock code={ex.code} language={ex.code_language ?? undefined} /> : null}
                 </div>
               </Card>
             ))}
             {content.common_mistakes?.length ? (
               <Callout tone="mistake" title="Common mistakes">
-                <ul className="app-list">{content.common_mistakes.map((m) => <li key={m}>{m}</li>)}</ul>
+                <ul className="app-list">{content.common_mistakes.map((m) => <li key={m}><MathText text={m} /></li>)}</ul>
               </Callout>
             ) : null}
             {content.quick_check?.length ? <QuickCheck items={content.quick_check} /> : null}
-            <Callout tone="tip" title="In short">{content.summary}</Callout>
+            <Callout tone="tip" title="In short"><p className="app-p"><MathText text={content.summary} /></p></Callout>
             <div className="app-row" style={{ gap: 8, flexWrap: "wrap" }} data-tour="lesson-tools">
               <Button size="sm" variant="secondary" icon="sparkles" onClick={() => setAskOpen(true)}>Ask your notes</Button>
               <Button size="sm" variant="secondary" icon="layers" loading={cards.isPending} onClick={() => cards.mutate()}>Make flashcards</Button>
@@ -157,9 +158,9 @@ function QuickCheck({ items }: { items: { question: string; answer: string }[] }
       <div className="app-stack">
         {items.map((q, i) => (
           <div key={i} className="app-stack app-stack--sm">
-            <p className="app-p" style={{ fontWeight: 600 }}>{q.question}</p>
+            <p className="app-p" style={{ fontWeight: 600 }}><MathText text={q.question} /></p>
             {shown.has(i) ? (
-              <p className="app-p app-muted">{q.answer}</p>
+              <p className="app-p app-muted"><MathText text={q.answer} /></p>
             ) : (
               <div>
                 <Button size="sm" variant="ghost" icon="eye" onClick={() => setShown(new Set(shown).add(i))}>Show answer</Button>

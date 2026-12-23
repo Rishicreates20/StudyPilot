@@ -45,3 +45,31 @@ describe("splitMath", () => {
     expect(hasMath("x^{2} + 1")).toBe(true);
   });
 });
+
+describe("splitMath in quizzes and lessons", () => {
+  const kinds = (t: string) => splitMath(t).map((s) => (s.kind === "text" ? s.value : `<${s.kind}:${s.value}>`)).join("");
+
+  it("reads the graph question from the bug report", () => {
+    expect(kinds("a sparse graph with $V$ vertices and $E$ edges where $E \\ll V^2$, what")).toBe(
+      "a sparse graph with <math:V> vertices and <math:E> edges where <math:E \\ll V^2>, what",
+    );
+    expect(kinds("uses O(V + E) space, a matrix uses O(V^2) space.")).toBe("uses O(V + E) space, a matrix uses O(V<sup:2>) space.");
+    expect(kinds("$V + E$, $O(1)$, $dp[i]$")).toBe("<math:V + E>, <math:O(1)>, <math:dp[i]>");
+  });
+
+  it("raises plain powers without loading KaTeX", () => {
+    expect(kinds("2^n, n^k, 10^-3, x^(n-1), (a+b)^2")).toBe("2<sup:n>, n<sup:k>, 10<sup:−3>, x<sup:n−1>, (a+b)<sup:2>");
+    expect(hasMath("O(V^2)")).toBe(false);
+  });
+
+  it("leaves code, prices and escapes alone", () => {
+    for (const t of [
+      "`a^b` and `$x$`", "a ^ b is XOR", "press ^C", "PHP: $x = $y + 1", "$a+$b", "end lines with \\n or \\t",
+      "from $5 to $10", "$5 a day, or 10$", "$5 or 10$",
+    ]) expect(kinds(t)).toBe(t);
+  });
+
+  it("keeps the article out of a bare formula", () => {
+    expect(kinds("takes a 2^{n} table")).toBe("takes a <math:2^{n}> table");
+  });
+});

@@ -13,7 +13,7 @@ import { qk } from "@/lib/api/queries";
 import type { AskAnswer, StudyGuide, StudyNotes, StudyQuestion, StudySection } from "@/lib/api/types";
 import { plural } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
-import { MathText } from "./math-text";
+import { MathText } from "@/components/math-text";
 import { askSection, useMoreQuestions, useSectionWriter, useStudyProgress } from "./api";
 import { LEVELS, QUICK_ASKS, pageRange, score } from "./logic";
 import { detectSmartContext, hasConfiguredProfileContext } from "@/features/learning-context/memory";
