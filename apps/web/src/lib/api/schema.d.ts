@@ -4770,6 +4770,8 @@ export interface components {
              * @default false
              */
             low_bandwidth?: boolean;
+            /** Tours Seen */
+            tours_seen?: ("lesson" | "today")[];
             reminders?: components["schemas"]["ReminderSettings"];
             learning_context?: components["schemas"]["LearnerContextSettings"];
         };

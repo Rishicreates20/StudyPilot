@@ -13,6 +13,7 @@ import { DesktopLessonReader } from "@/features/lesson/desktop-reader";
 import { MODES, useLessonController, type LessonController } from "@/features/lesson/controller";
 import { TopicSources } from "@/features/lesson/topic-sources";
 import { VideosSheet } from "@/features/lesson/videos-sheet";
+import { Tour } from "@/features/tour/tour";
 import type { Language, LessonMode } from "@/lib/api/types";
 import { clock, minutesLabel } from "@/lib/format";
 
@@ -20,7 +21,12 @@ function LessonScreen() {
   const { topicId } = useParams<{ topicId: string }>();
   const c = useLessonController(topicId);
   const desktop = useDesktopShell();
-  return desktop ? <DesktopLessonReader c={c} /> : <PhoneLesson c={c} />;
+  return (
+    <>
+      {desktop ? <DesktopLessonReader c={c} /> : <PhoneLesson c={c} />}
+      <Tour name="lesson" ready={!!c.content && !c.loading && !c.finishAndQuiz.isPending} />
+    </>
+  );
 }
 
 /** The phone reader (below 1024px): TopBar with the timer, depth switch, the lesson, a sticky finish / quiz button. */
@@ -107,7 +113,7 @@ function PhoneLesson({ c }: { c: LessonController }) {
             ) : null}
             {content.quick_check?.length ? <QuickCheck items={content.quick_check} /> : null}
             <Callout tone="tip" title="In short">{content.summary}</Callout>
-            <div className="app-row" style={{ gap: 8, flexWrap: "wrap" }}>
+            <div className="app-row" style={{ gap: 8, flexWrap: "wrap" }} data-tour="lesson-tools">
               <Button size="sm" variant="secondary" icon="sparkles" onClick={() => setAskOpen(true)}>Ask your notes</Button>
               <Button size="sm" variant="secondary" icon="layers" loading={cards.isPending} onClick={() => cards.mutate()}>Make flashcards</Button>
               <Button size="sm" variant="secondary" icon="play" onClick={() => setVideosOpen(true)}>Videos</Button>
@@ -125,7 +131,7 @@ function PhoneLesson({ c }: { c: LessonController }) {
         ) : null}
       </main>
       {content ? (
-        <div className="app-thumb">
+        <div className="app-thumb" data-tour="lesson-finish">
           {finished || topic.data?.status === "completed" ? (
             <Button size="lg" fullWidth iconEnd="chevron-right" loading={quiz.isPending} onClick={() => quiz.mutate()}>
               {quiz.isPending ? "Writing your quiz…" : "Take the quiz"}

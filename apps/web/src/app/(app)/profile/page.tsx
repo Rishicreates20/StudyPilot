@@ -24,6 +24,7 @@ import {
 } from "@/features/learning-context/memory";
 import { ProfileUpdateReminder } from "@/features/learning-context/profile-update-reminder";
 import { useLearningMemory } from "@/features/learning-context/use-learning-memory";
+import { askReplay } from "@/features/tour/seen";
 import { errorMessage } from "@/lib/api/errors";
 import { qk, useExports, useMe, useOverview, useUsage } from "@/lib/api/queries";
 import { allowanceLabel, allowanceLeft, resetLabel } from "@/lib/limits";
@@ -502,6 +503,13 @@ function ProfileBody({ profile }: { profile: Profile }) {
             onChange={(on) => setPref({ low_bandwidth: on }, on ? "Low-data mode on" : "Low-data mode off")}
           />
           <TopicRow title="Study reminders" meta={prefs.reminders?.enabled ? `On · ${prefs.reminders.time ?? "19:00"}` : "Off"} icon="bell" tone="sun" action={<Button size="sm" variant="secondary" onClick={() => router.push("/notifications")}>Edit</Button>} />
+          <TopicRow
+            title="Show me around"
+            meta="Replay the short tour of Today and your next lesson"
+            icon="map"
+            tone="sage"
+            action={<Button size="sm" variant="secondary" onClick={() => { askReplay(); router.push("/today"); }}>Start</Button>}
+          />
         </div>,
         3,
       )}

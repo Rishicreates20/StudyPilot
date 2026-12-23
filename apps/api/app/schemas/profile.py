@@ -39,6 +39,8 @@ class StudyPreferences(BaseModel):
     review_missed_questions: bool = True
     # Low-bandwidth mode (blueprint v1.1 P3): text first, small thumbnails, videos only on request, data estimates.
     low_bandwidth: bool = False
+    # First-visit tours this learner has finished or skipped, so they don't start again on another device.
+    tours_seen: list[Literal["lesson", "today"]] = Field(default_factory=list, max_length=8)
     reminders: ReminderSettings = Field(default_factory=ReminderSettings)
     learning_context: LearnerContextSettings = Field(default_factory=LearnerContextSettings)
 

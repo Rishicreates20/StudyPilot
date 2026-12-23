@@ -17943,6 +17943,18 @@
             "title": "Low Bandwidth",
             "default": false
           },
+          "tours_seen": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "lesson",
+                "today"
+              ]
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Tours Seen"
+          },
           "reminders": {
             "$ref": "#/components/schemas/ReminderSettings"
           },

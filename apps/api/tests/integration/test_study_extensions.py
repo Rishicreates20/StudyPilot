@@ -244,3 +244,13 @@ async def test_low_bandwidth_preference_roundtrip(make_user):
     assert prefs["low_bandwidth"] is False
     r = await u.patch("/api/v1/users/me", json={"preferences": {**prefs, "low_bandwidth": True}})
     assert r.status_code == 200 and r.json()["preferences"]["low_bandwidth"] is True
+
+
+async def test_tours_seen_preference_roundtrip(make_user):
+    u = make_user()
+    prefs = (await u.get("/api/v1/users/me")).json()["preferences"]
+    assert prefs["tours_seen"] == []
+    r = await u.patch("/api/v1/users/me", json={"preferences": {**prefs, "tours_seen": ["lesson"]}})
+    assert r.status_code == 200 and r.json()["preferences"]["tours_seen"] == ["lesson"]
+    r = await u.patch("/api/v1/users/me", json={"preferences": {**prefs, "tours_seen": ["elsewhere"]}})
+    assert r.status_code == 422
