@@ -362,7 +362,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
                 <Paragraphs text={content.summary} />
               </section>
 
-              <div className="app-reader-tools" role="group" aria-label="More with this lesson">
+              <div className="app-reader-tools" data-tour="lesson-tools" role="group" aria-label="More with this lesson">
                 <Button size="sm" variant="secondary" icon="sparkles" onClick={() => setAskOpen(true)}>Ask your notes</Button>
                 <Button size="sm" variant="secondary" icon="layers" loading={cards.isPending} onClick={() => cards.mutate()}>Make flashcards</Button>
                 <Button size="sm" variant="secondary" icon="play" onClick={() => setVideosOpen(true)}>Videos</Button>
@@ -371,7 +371,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
 
               <TopicSources topicId={topicId} goalId={place?.roadmap.goal_id} />
 
-              <section className="sp-reader__next" data-reader-end>
+              <section className="sp-reader__next" data-reader-end data-tour="lesson-finish">
                 <Illustration name="quiz" size={72} animated />
                 <div>
                   <h2>{done ? "Lesson done. Check yourself?" : "Ready to check yourself?"}</h2>

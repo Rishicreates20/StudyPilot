@@ -14,11 +14,12 @@ import { Frame, Nav } from "@/components/shell/frame";
 import { PreviewBanner } from "@/components/shell/preview-banner";
 import { ErrorNotice, ScreenSkeleton } from "@/components/shell/states";
 import { errorMessage } from "@/lib/api/errors";
-import { useGoals, useMe, useOverview, useRecommendations, useUnreadCount } from "@/lib/api/queries";
+import { useGoals, useMe, useOverview, useRecommendations, useToday, useUnreadCount } from "@/lib/api/queries";
 import type { Recommendation } from "@/lib/api/types";
 import { greeting, minutesLabel, plural } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
 import { TodayLessons } from "@/features/today/today-lessons";
+import { Tour } from "@/features/tour/tour";
 import { evaluateStreak } from "@/features/today/streak";
 import { ProfileUpdateReminder } from "@/features/learning-context/profile-update-reminder";
 
@@ -97,8 +98,9 @@ export default function TodayPage() {
           />
         ) : (
           <>
+            <TodayTour />
             {o?.up_next ? (
-              <div {...enter(0)}>
+              <div {...enter(0)} data-tour="up-next">
                 <Panel
                   eyebrow={`Up next · ${o.up_next.module_title} · Day ${o.up_next.day_number} of ${o.up_next.plan_days}`}
                   title={<span style={{ display: "block", maxWidth: "62%" }}>{o.up_next.topic_title}</span>}
@@ -133,7 +135,7 @@ export default function TodayPage() {
             )}
 
             {o?.up_next ? (
-              <div {...enter(1)}>
+              <div {...enter(1)} data-tour="today-lessons">
                 <TodayLessons />
               </div>
             ) : null}
@@ -215,6 +217,12 @@ export default function TodayPage() {
       <Nav />
     </Frame>
   );
+}
+
+/** Waits for Today's lessons too, so the tour can point at them. */
+function TodayTour() {
+  const today = useToday();
+  return <Tour name="today" ready={!today.isPending || today.failureCount > 0} />;
 }
 
 const ACTION_COPY: Record<string, { label: string; art: IllustrationName; cta: string }> = {
