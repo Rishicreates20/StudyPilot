@@ -6,6 +6,7 @@ import { Button, NoticeBanner, PasswordInput, TopBar } from "@/components/ds";
 import { useAuth } from "@/components/providers/auth";
 import { useToast } from "@/components/providers/toast";
 import { Frame } from "@/components/shell/frame";
+import { ScreenSkeleton } from "@/components/shell/states";
 import { getSupabase, openRecoveryLink } from "@/lib/supabase";
 
 export default function ResetPassword() {
@@ -17,7 +18,7 @@ export default function ResetPassword() {
   const [busy, setBusy] = useState(false);
   /** undefined while the link is being checked. */
   const [linkOk, setLinkOk] = useState<boolean>();
-  const email = session?.user?.email;
+  const email = session?.user.email;
 
   useEffect(() => {
     let live = true;
@@ -44,11 +45,13 @@ export default function ResetPassword() {
           <NoticeBanner tone="error" title="This reset link has expired or was already used">
             Go back to sign in and choose “Forgot password?” to get a new one.
           </NoticeBanner>
+        ) : !linkOk || !session ? (
+          <ScreenSkeleton />
         ) : (
           <>
             <p className="app-p app-muted">Choose a new password for {email ? <strong>{email}</strong> : "your StudyPilot account"}.</p>
             <PasswordInput label="New password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} error={err} aria-invalid={!!err} />
-            <Button type="submit" size="lg" fullWidth loading={busy} disabled={!linkOk || !session}>
+            <Button type="submit" size="lg" fullWidth loading={busy}>
               {busy ? "Saving…" : "Save password"}
             </Button>
           </>
