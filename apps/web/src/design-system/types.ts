@@ -346,8 +346,10 @@ export interface FlashcardProps {
   flipped?: boolean;
   defaultFlipped?: boolean;
   onFlip?: (flipped: boolean) => void;
-  /** Draws string faces, e.g. to typeset formulas; the label for screen readers stays the plain string. */
+  /** Draws string faces, e.g. to typeset formulas. */
   renderText?: (text: string) => React.ReactNode;
+  /** String faces as read aloud: the drawn faces are hidden from screen readers. */
+  speakText?: (text: string) => string;
   className?: string;
 }
 
@@ -387,6 +389,8 @@ export interface FlashcardDeckProps {
   onFlip?: (flipped: boolean) => void;
   /** Draws string faces, e.g. to typeset formulas. */
   renderText?: (text: string) => React.ReactNode;
+  /** String faces as read aloud by screen readers. */
+  speakText?: (text: string) => string;
   onFinish?: (log: DeckEntry[]) => void;
   onExit?: () => void;
   /** @default "Back to Today" */
@@ -752,7 +756,7 @@ export interface ReaderToolbarProps {
 }
 /** Core (reader box). Terms and one-sentence definitions. */
 export interface KeyTermsProps {
-  terms: [string, React.ReactNode][];
+  terms: [React.ReactNode, React.ReactNode][];
   /** @default "Key terms" */
   title?: string;
   className?: string;

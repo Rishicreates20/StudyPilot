@@ -5,11 +5,14 @@ import type { FlashcardProps } from "../types";
 import { cx } from "../utils";
 
 /** Flips on tap / Space (450ms; faces swap instantly under reduced motion). */
-export function Flashcard({ front, back, deck, flipped, defaultFlipped, onFlip, renderText, className }: FlashcardProps) {
+export function Flashcard({ front, back, deck, flipped, defaultFlipped, onFlip, renderText, speakText, className }: FlashcardProps) {
   const [own, setOwn] = useState(!!defaultFlipped);
   const isFlipped = flipped !== undefined ? flipped : own;
   const flip = () => { setOwn(!isFlipped); onFlip?.(!isFlipped); };
-  const text = (n: React.ReactNode) => (typeof n === "string" || typeof n === "number" ? String(n) : "");
+  const text = (n: React.ReactNode) => {
+    const s = typeof n === "string" || typeof n === "number" ? String(n) : "";
+    return speakText ? speakText(s) : s;
+  };
   const face = (n: React.ReactNode) => (typeof n === "string" && renderText ? renderText(n) : n);
   return (
     <button

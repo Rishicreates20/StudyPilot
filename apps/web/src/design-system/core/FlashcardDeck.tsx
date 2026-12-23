@@ -27,7 +27,7 @@ function record(log: DeckEntry[], entry: DeckEntry): DeckEntry[] {
  * Skip works without rating. The parent passes a fixed list of cards; nothing here waits for a save.
  */
 export function FlashcardDeck({
-  cards, deck, onRate, onFlip, renderText, onFinish, onExit, exitLabel = "Back to Today", emptyText, emptyAction, keyboard = true, showKeys = true, className,
+  cards, deck, onRate, onFlip, renderText, speakText, onFinish, onExit, exitLabel = "Back to Today", emptyText, emptyAction, keyboard = true, showKeys = true, className,
 }: FlashcardDeckProps) {
   const [s, set] = useState(START);
   const section = useRef<HTMLElement>(null);
@@ -152,7 +152,7 @@ export function FlashcardDeck({
           e.stopPropagation();
         }}
       >
-        <Flashcard key={card.id} className={lines ? "sp-flash--lines" : undefined} front={card.front} back={card.back} deck={card.label} flipped={s.flipped} onFlip={flip} renderText={renderText} />
+        <Flashcard key={card.id} className={lines ? "sp-flash--lines" : undefined} front={card.front} back={card.back} deck={card.label} flipped={s.flipped} onFlip={flip} renderText={renderText} speakText={speakText} />
       </div>
       <div className="sp-fdeck__actions">
         {s.flipped ? (

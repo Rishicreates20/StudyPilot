@@ -396,7 +396,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
 }
 
 function Terms({ content }: { content: LessonContent }) {
-  return <KeyTerms terms={(content.key_terms ?? []).map((k) => [k.term, <MathText key={k.term} text={k.definition} />] as [string, ReactNode])} />;
+  return <KeyTerms terms={(content.key_terms ?? []).map((k) => [<MathText key="term" text={k.term} />, <MathText key="def" text={k.definition} />] as [ReactNode, ReactNode])} />;
 }
 
 /** Lesson text as paragraphs (blank lines split them; single line breaks are kept). */

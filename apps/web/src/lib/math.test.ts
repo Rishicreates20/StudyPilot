@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasMath, splitMath } from "./math";
+import { hasMath, speakMath, splitMath } from "./math";
 
 describe("splitMath", () => {
   it("finds bare LaTeX inside a sentence", () => {
@@ -71,5 +71,14 @@ describe("splitMath in quizzes and lessons", () => {
 
   it("keeps the article out of a bare formula", () => {
     expect(kinds("takes a 2^{n} table")).toBe("takes a <math:2^{n}> table");
+  });
+});
+
+describe("speakMath", () => {
+  it("reads formulas as words for screen readers", () => {
+    expect(speakMath("where $E \\ll V^2$, so")).toBe("where E much less than V squared, so");
+    expect(speakMath("O(V^2) or $O(n^{k})$")).toBe("O(V squared) or O(n to the power k)");
+    expect(speakMath("$\\frac{E}{V}$ and $\\sqrt{x_1}$")).toBe("(E) over (V) and square root of (x sub 1)");
+    expect(speakMath("costs $5 and $10")).toBe("costs $5 and $10");
   });
 });

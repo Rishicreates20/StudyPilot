@@ -30,6 +30,34 @@ export function hasMath(text: string): boolean {
   return splitMath(text).some((s) => s.kind === "math");
 }
 
+const SPOKEN: Record<string, string> = {
+  ll: "much less than", gg: "much greater than", le: "at most", leq: "at most", ge: "at least", geq: "at least",
+  ne: "not equal to", neq: "not equal to", approx: "approximately", times: "times", cdot: "times", div: "divided by",
+  pm: "plus or minus", in: "in", to: "to", infty: "infinity", sum: "sum of", prod: "product of", int: "integral of",
+};
+const powerWord = (p: string) => (p === "2" ? " squared" : p === "3" ? " cubed" : ` to the power ${p}`);
+
+/** The text as a screen reader should say it: no $ signs, braces or LaTeX commands. */
+export function speakMath(text: string): string {
+  return splitMath(text)
+    .map((s) => {
+      if (s.kind === "text") return s.value;
+      if (s.kind === "sup") return powerWord(s.value);
+      return s.value
+        .replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "($1) over ($2)")
+        .replace(/\\sqrt\s*\{([^{}]*)\}/g, "square root of ($1)")
+        .replace(/\^(?:\{([^{}]*)\}|(\\?\w))/g, (_, group, one) => powerWord(group ?? one) + " ")
+        .replace(/_(?:\{([^{}]*)\}|(\\?\w))/g, (_, group, one) => ` sub ${group ?? one} `)
+        .replace(/\\(?:left|right|displaystyle|text|mathrm|mathbf)(?![a-zA-Z])/g, "")
+        .replace(/\\([a-zA-Z]+)/g, (_, cmd) => ` ${SPOKEN[cmd] ?? cmd} `)
+        .replace(/[\\{}]/g, " ")
+        .replace(/\s+/g, " ")
+        .replace(/ ([),])/g, "$1")
+        .trim();
+    })
+    .join("");
+}
+
 export function splitMath(text: string): Segment[] {
   const out: Segment[] = [];
   const pushText = (v: string) => {
