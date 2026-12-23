@@ -8,6 +8,7 @@ import {
   Button, Callout, Card, Confetti, CountUp, EmptyState, Icon, Illustration, Input, MasteryBadge,
   NoticeBanner, OptionCard, ProgressRing, Sheet, StepProgress, TopBar,
 } from "@/components/ds";
+import { MathText } from "@/components/math-text";
 import { useToast } from "@/components/providers/toast";
 import { Frame } from "@/components/shell/frame";
 import { ErrorNotice, ScreenSkeleton } from "@/components/shell/states";
@@ -120,7 +121,7 @@ export default function QuizPage() {
         ) : (
           <div key={q.id} className="app-stack sp-enter">
             <p className="app-caption app-muted app-p">{assessment.data?.title}</p>
-            <h2 className="title" style={{ fontSize: 22, lineHeight: "30px", margin: "0 0 8px" }}>{q.prompt}</h2>
+            <h2 className="title" style={{ fontSize: 22, lineHeight: "30px", margin: "0 0 8px" }}><MathText text={q.prompt} /></h2>
             {q.type === "mcq" ? (
               <div className="app-stack" role="group" aria-label="Answers">
                 {q.options.map((o, i) => (
@@ -130,7 +131,7 @@ export default function QuizPage() {
                     state={a?.option_id === o.id ? "selected" : "idle"}
                     onClick={() => setAnswer({ option_id: o.id })}
                   >
-                    {o.text}
+                    <MathText text={o.text} />
                   </OptionCard>
                 ))}
               </div>
@@ -240,7 +241,7 @@ function Results({ result, questions, topicId, onClose }: { result: AttemptResul
             <Card key={r.question_id} surface="outlined" padding="sm">
               <button type="button" className="app-row app-link-button" style={{ width: "100%", textAlign: "left", color: "var(--ink)", fontWeight: 400 }} onClick={() => setReview(i)}>
                 <Icon name={r.is_correct ? "circle-check" : "circle-alert"} size={20} label={r.is_correct ? "Correct" : "Incorrect"} className={r.is_correct ? "app-ok" : "app-bad"} />
-                <span style={{ flex: 1 }}>{r.prompt}</span>
+                <span style={{ flex: 1 }}><MathText text={r.prompt} /></span>
                 <Icon name="chevron-right" size={16} />
               </button>
             </Card>
@@ -286,17 +287,17 @@ function ReviewSheet({ result, questions, index, onIndex, onClose }: { result: A
         ),
       ]}
     >
-      <p className="app-p" style={{ fontWeight: 600 }}>{r.prompt}</p>
+      <p className="app-p" style={{ fontWeight: 600 }}><MathText text={r.prompt} /></p>
       {r.type === "short_answer" ? (
         <div className="app-stack app-stack--sm">
           <p className="app-p"><span className="app-muted">Your answer: </span>{mine.text || "No answer"}</p>
-          {correct.accepted_answers?.length ? <p className="app-p"><span className="app-muted">Accepted: </span>{correct.accepted_answers.join(" · ")}</p> : null}
-          {r.feedback ? <p className="app-p">{r.feedback}</p> : null}
+          {correct.accepted_answers?.length ? <p className="app-p"><span className="app-muted">Accepted: </span><MathText text={correct.accepted_answers.join(" · ")} /></p> : null}
+          {r.feedback ? <p className="app-p"><MathText text={r.feedback} /></p> : null}
         </div>
       ) : (
         <ReviewOptions r={r} options={options} correct={correct} mine={mine} />
       )}
-      <Callout tone="tip" title="Why">{r.explanation}</Callout>
+      <Callout tone="tip" title="Why"><p className="app-p"><MathText text={r.explanation} /></p></Callout>
     </Sheet>
   );
 }
@@ -315,7 +316,7 @@ function ReviewOptions({ r, options, correct, mine }: {
         const isMine = tf ? mine.value === (o.id === "true") : mine.option_id === o.id;
         return (
           <OptionCard key={o.id} letter={LETTERS[i] ?? String(i + 1)} state={isCorrect ? "correct" : isMine ? "incorrect" : "dimmed"} disabled>
-            {o.text}
+            <MathText text={o.text} />
             {isMine ? <span className="app-sr"> (your answer)</span> : null}
           </OptionCard>
         );

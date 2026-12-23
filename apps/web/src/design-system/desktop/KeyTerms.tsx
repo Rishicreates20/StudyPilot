@@ -8,8 +8,8 @@ export function KeyTerms({ terms, title, className }: KeyTermsProps) {
     <section className={cx("sp-terms", className)} aria-label={title || "Key terms"}>
       <h3 className="sp-terms__title"><Icon name="book-marked" size={18} />{title || "Key terms"}</h3>
       <dl>
-        {terms.map(([term, def]) => (
-          <div key={term}><dt>{term}</dt><dd>{def}</dd></div>
+        {terms.map(([term, def], i) => (
+          <div key={i}><dt>{term}</dt><dd>{def}</dd></div>
         ))}
       </dl>
     </section>

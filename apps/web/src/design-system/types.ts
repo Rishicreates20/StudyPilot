@@ -346,6 +346,10 @@ export interface FlashcardProps {
   flipped?: boolean;
   defaultFlipped?: boolean;
   onFlip?: (flipped: boolean) => void;
+  /** Draws string faces, e.g. to typeset formulas. */
+  renderText?: (text: string) => React.ReactNode;
+  /** String faces as read aloud: the drawn faces are hidden from screen readers. */
+  speakText?: (text: string) => string;
   className?: string;
 }
 
@@ -383,6 +387,10 @@ export interface FlashcardDeckProps {
   /** Save the rating; the deck advances by itself, without waiting. */
   onRate?: (card: DeckCard, rating: "again" | "hard" | "good" | "easy") => void;
   onFlip?: (flipped: boolean) => void;
+  /** Draws string faces, e.g. to typeset formulas. */
+  renderText?: (text: string) => React.ReactNode;
+  /** String faces as read aloud by screen readers. */
+  speakText?: (text: string) => string;
   onFinish?: (log: DeckEntry[]) => void;
   onExit?: () => void;
   /** @default "Back to Today" */
@@ -709,7 +717,7 @@ export interface SideNavProps {
 }
 export interface LessonOutlineItem {
   id: string;
-  label: string;
+  label: React.ReactNode;
   status?: "done" | "active" | "upcoming";
   href?: string;
 }
@@ -748,7 +756,7 @@ export interface ReaderToolbarProps {
 }
 /** Core (reader box). Terms and one-sentence definitions. */
 export interface KeyTermsProps {
-  terms: [string, React.ReactNode][];
+  terms: [React.ReactNode, React.ReactNode][];
   /** @default "Key terms" */
   title?: string;
   className?: string;

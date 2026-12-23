@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, FlashcardDeck, IconButton, Input, Skeleton, TopBar, type DeckCard } from "@/components/ds";
+import { MathText } from "@/components/math-text";
 import { useToast } from "@/components/providers/toast";
 import { Frame, Nav } from "@/components/shell/frame";
 import { AppSheet } from "@/components/shell/sheet";
@@ -12,6 +13,7 @@ import { api, unwrap } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
 import { qk, useDueCards } from "@/lib/api/queries";
 import type { Flashcard as Card_, Rating } from "@/lib/api/types";
+import { speakMath } from "@/lib/math";
 import { mutations } from "@/lib/mutations";
 
 const deckOf = (c: Card_) => (c.deck && c.deck !== "default" ? c.deck : undefined);
@@ -83,6 +85,8 @@ export default function ReviewPage() {
             cards={cards}
             deck={deckName}
             keyboard={!addOpen}
+            renderText={(text) => <MathText text={text} />}
+            speakText={speakMath}
             onRate={(card, rating) => {
               startedAt.current ??= new Date();
               rate.mutate({ id: card.id, rating });

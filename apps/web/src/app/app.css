@@ -217,10 +217,14 @@ html[data-low-data="on"] *::after {
   .study-value__value { text-align: left; }
 }
 /* Typeset formulas (KaTeX): long ones scroll sideways instead of overflowing the card. */
-.study-math { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; padding: 4px 1px; }
-.study-math .katex { font-size: 1.08em; }
-.study-math--display { display: block; text-align: center; margin: var(--space-2) 0; }
-.study-value__value .study-math .katex { font-weight: 400; }
+.app-math { text-transform: none; }
+.app-math--long, .app-math--display { max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 4px 1px; }
+.app-math--long { display: inline-block; vertical-align: middle; }
+.app-math .katex { font-size: 1.08em; }
+.app-math--display { display: block; text-align: center; margin: var(--space-2) 0; }
+/* Plain-text powers (V^2): raised without stretching the line. */
+.app-sup { font-size: .72em; line-height: 0; vertical-align: super; }
+.study-value__value .app-math .katex { font-weight: 400; }
 .study-reveal { display: inline-flex; align-items: center; gap: 6px; border: 1px dashed var(--border-strong); background: var(--surface-sunken); color: var(--ink-muted); border-radius: var(--radius-md); padding: 3px 10px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .study-reveal:hover { color: var(--primary-ink); border-color: var(--primary); }
 .study-steps { margin: 0; padding-left: 1.4em; display: grid; gap: 4px; line-height: 24px; }

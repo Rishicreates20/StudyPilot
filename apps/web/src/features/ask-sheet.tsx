@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button, Callout, Card, Chip, Input, NoticeBanner, PersonaTag } from "@/components/ds";
+import { MathText } from "@/components/math-text";
 import { AppSheet } from "@/components/shell/sheet";
 import { api, unwrap } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
@@ -36,11 +37,11 @@ export function AskSheet(props: { open: boolean; onClose: () => void; topicId?: 
       {asked.map(({ q, a }, i) => (
         <div key={i} className="app-stack app-stack--sm">
           <div style={{ justifySelf: "end" }}>
-            <PersonaTag tone="primary" pointer="right">{q}</PersonaTag>
+            <PersonaTag tone="primary" pointer="right"><span><MathText text={q} /></span></PersonaTag>
           </div>
           <Card surface="outlined" padding="sm">
             <div className="app-stack app-stack--sm">
-              <p className="app-p" style={{ whiteSpace: "pre-line" }}>{a.answer}</p>
+              <p className="app-p" style={{ whiteSpace: "pre-line" }}><MathText text={a.answer} /></p>
               {a.citations.length ? (
                 <div className="app-stack app-stack--sm">
                   <span className="app-caption app-muted" style={{ fontWeight: 600 }}>From your sources</span>
@@ -48,7 +49,7 @@ export function AskSheet(props: { open: boolean; onClose: () => void; topicId?: 
                     <p key={c.chunk_id} className="app-caption app-p">
                       <strong>{c.document_title}</strong>
                       {c.page_number != null ? (c.page_unit === "seconds" ? ` · at ${Math.floor(c.page_number / 60)}:${String(c.page_number % 60).padStart(2, "0")}` : ` · page ${c.page_number}`) : ""}
-                      {c.section ? ` · ${c.section}` : ""}: “{c.snippet}”
+                      {c.section ? ` · ${c.section}` : ""}: “<MathText text={c.snippet} />”
                     </p>
                   ))}
                 </div>
@@ -60,13 +61,13 @@ export function AskSheet(props: { open: boolean; onClose: () => void; topicId?: 
               ) : null}
               {a.general_explanation ? (
                 <Callout tone="tip" title="General explanation, not from your sources">
-                  {a.general_explanation}
+                  <p className="app-p"><MathText text={a.general_explanation} /></p>
                 </Callout>
               ) : null}
               {a.follow_up_questions.length ? (
                 <div className="sp-scroll-x" role="group" aria-label="Follow-up questions">
                   {a.follow_up_questions.map((f) => (
-                    <Chip key={f} onClick={() => ask.mutate(f)}>{f}</Chip>
+                    <Chip key={f} onClick={() => ask.mutate(f)}><span><MathText text={f} /></span></Chip>
                   ))}
                 </div>
               ) : null}

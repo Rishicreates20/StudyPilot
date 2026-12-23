@@ -15,6 +15,13 @@ from app.ai.schemas import (
     StudySectionDraft,
 )
 
+# Shared by every prompt whose prose the web app typesets, so one quiz never mixes "$V^2$" and "V^2".
+FORMULAS = (
+    " Write every formula, equation, variable and complexity in LaTeX wrapped in $...$, the same way in every field, "
+    "including answer options (for example $O(V + E)$, $E \\ll V^2$). Plain values with units stay plain text (25 mm), "
+    "and code stays in backticks or a code field, never in $...$."
+)
+
 ROADMAP_V1 = Prompt(
     name="roadmap",
     version="1",
@@ -32,7 +39,7 @@ ROADMAP_V1 = Prompt(
 
 LESSON_V1 = Prompt(
     name="lesson",
-    version="1",
+    version="2",
     role="lesson generator",
     task=(
         "Teach one topic as a structured lesson: learning objectives, explanatory sections, key terms, worked "
@@ -42,13 +49,14 @@ LESSON_V1 = Prompt(
         "formal detail, edge cases and connections to related ideas. When source excerpts are supplied, ground "
         "the lesson in them and list the chunk_id of each excerpt you relied on in `citations`; otherwise "
         "leave `citations` empty."
+        + FORMULAS
     ),
     schema=LessonContent,
 )
 
 QUIZ_V1 = Prompt(
     name="quiz",
-    version="1",
+    version="2",
     role="assessment generator",
     task=(
         "Write assessment questions that test the topic's learning objectives at the requested difficulty. "
@@ -57,6 +65,8 @@ QUIZ_V1 = Prompt(
         "short_answer: accepted_answers (short canonical answers) and a grading rubric. Each question gets an "
         "explanation of why the answer is right and 1-3 lowercase concept_tags naming the specific concept "
         "it checks. Do not reuse the same fact twice. Do not hint at the answer in the prompt."
+        + FORMULAS
+        + " The exceptions are accepted_answers and concept_tags: plain text only, because learners type their answers."
     ),
     schema=QuizDraft,
 )
@@ -76,7 +86,7 @@ SHORT_ANSWER_GRADE_V1 = Prompt(
 
 RAG_V1 = Prompt(
     name="rag_answer",
-    version="1",
+    version="2",
     role="source-grounded tutor",
     task=(
         "Answer the learner's question using the supplied source excerpts. Every claim supported by an excerpt "
@@ -84,17 +94,19 @@ RAG_V1 = Prompt(
         "to true only if the excerpts actually support the answer. If they do not, set `grounded` to false, "
         "say plainly in `coverage_note` that the selected material does not cover it, and put any general "
         "explanation in `general_explanation`, clearly separate from source-backed content."
+        + FORMULAS
     ),
     schema=RagAnswerDraft,
 )
 
 FLASHCARDS_V1 = Prompt(
     name="flashcards",
-    version="1",
+    version="2",
     role="flashcard writer",
     task=(
         "Write concise recall flashcards from the supplied material. One fact or idea per card; the front is a "
         "question or cue, the back is the shortest complete answer. Avoid yes/no fronts and duplicate cards."
+        + FORMULAS
     ),
     schema=FlashcardSetDraft,
 )
