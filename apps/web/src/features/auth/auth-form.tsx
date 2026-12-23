@@ -10,7 +10,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Input, NoticeBanner, PasswordInput, SegmentedControl } from "@/components/ds";
 import { useAuth } from "@/components/providers/auth";
 import { useToast } from "@/components/providers/toast";
-import { getSupabase } from "@/lib/supabase";
+import { getSupabase, sendPasswordReset } from "@/lib/supabase";
 import { isAuthConfigured, isDemo, isPrelaunch } from "@/lib/env";
 
 export type Mode = "signin" | "signup";
@@ -144,7 +144,7 @@ export function useAuthForm() {
       return;
     }
     setBusy("reset");
-    const { error } = await getSupabase().auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/reset-password` });
+    const { error } = await sendPasswordReset(email);
     setBusy("");
     if (error) setErrors({ form: error.message });
     else setNotice("If there's an account for that email, a reset link is on its way.");
