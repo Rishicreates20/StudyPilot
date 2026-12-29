@@ -29,7 +29,7 @@ export function StudyView({ guide, sectionId, onSection }: { guide: StudyGuide; 
   const progress = useStudyProgress(docId);
   const { profileContext } = useLearningMemory();
   const smartCtx = detectSmartContext({ profile: profileContext, fromDocumentTitle: guide.title });
-  const hasContext = hasConfiguredProfileContext(profileContext) || smartCtx.isPreparingForApprenticeship;
+  const hasContext = hasConfiguredProfileContext(profileContext);
   const idx = Math.max(0, guide.sections.findIndex((s) => s.id === sectionId));
   const section = guide.sections[idx];
   const revisedCount = guide.sections.filter((s) => guide.progress.revised.includes(s.id)).length;

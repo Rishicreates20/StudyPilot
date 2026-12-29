@@ -38,30 +38,20 @@ interface Db {
 import { youtubeId } from "@/features/sources";
 import {
   defaultLearnerProfile,
-  inferContextFromTitle,
   loadLearningMemory,
   type LearnerProfileContext,
 } from "@/features/learning-context/memory";
 
-function activeLearnerContext(d: Db, fallbackTitle?: string): LearnerProfileContext {
+function activeLearnerContext(d: Db): LearnerProfileContext {
   const mem = loadLearningMemory();
   const serverCtx = (d.profile.preferences as { learning_context?: Partial<LearnerProfileContext> } | undefined)?.learning_context;
-  const base: LearnerProfileContext = {
+  return {
     ...defaultLearnerProfile(),
     ...mem.profile,
     ...(serverCtx ?? {}),
     preferred_subjects:
       (serverCtx?.preferred_subjects?.length ? serverCtx.preferred_subjects : mem.profile.preferred_subjects) ?? [],
   };
-  if (!base.exam_or_certification && !base.target_company && fallbackTitle) {
-    const inferred = inferContextFromTitle(fallbackTitle);
-    return {
-      ...base,
-      ...inferred,
-      preferred_subjects: base.preferred_subjects.length ? base.preferred_subjects : (inferred.preferred_subjects ?? []),
-    };
-  }
-  return base;
 }
 
 function fresh(): Db {
@@ -151,19 +141,9 @@ class HttpError extends Error {
 const notFound = (what = "That") => new HttpError(404, "NOT_FOUND", `${what} wasn't found.`);
 
 // ---------------------------------------------------------------- sample content
-function isMechanicalOrApprenticeTopic(text: string, ctx: LearnerProfileContext): boolean {
-  const combined = [
-    text,
-    ctx.exam_or_certification,
-    ctx.target_company,
-    ctx.role_or_apprenticeship,
-    ...ctx.preferred_subjects,
-  ]
-    .join(" ")
-    .toLowerCase();
-  return /transmission\s+of\s+motion|motion\s+and\s+power|belt|pulley|gear|clutch|coupling|tata\s*steel|apprentice|fitter|mechanical|workshop/i.test(
-    combined,
-  );
+/** Topics the hand-written belt and gear sample fits. Everything else gets the general sample. */
+function isDrivesTopic(title: string): boolean {
+  return /transmission\s+of\s+motion|motion\s+and\s+power|(belt|gear|chain)s?\s+drive|gear\s+train|pulley/i.test(title);
 }
 
 function targetDescriptor(ctx: LearnerProfileContext): string {
@@ -176,10 +156,10 @@ function targetDescriptor(ctx: LearnerProfileContext): string {
 }
 
 function buildRoadmap(goal: S["GoalOut"], version: number, d: Db): S["RoadmapOut"] {
-  const ctx = activeLearnerContext(d, goal.title);
+  const ctx = activeLearnerContext(d);
   const target = targetDescriptor(ctx);
   const base = goal.title.replace(/\s+for .*$/i, "").trim() || goal.title;
-  const isTech = isMechanicalOrApprenticeTopic(goal.title, ctx);
+  const isTech = isDrivesTopic(goal.title);
 
   const plan: [string, string[]][] = isTech
     ? [
@@ -200,7 +180,7 @@ function buildRoadmap(goal: S["GoalOut"], version: number, d: Db): S["RoadmapOut
           ],
         ],
         [
-          `${ctx.exam_or_certification || "Apprenticeship Exam"} Application & Practice`,
+          `${ctx.exam_or_certification || "Exam"} Application & Practice`,
           [
             `Numerical problem solving for ${ctx.target_company || "industrial"} workshop drives`,
             `High-yield exam traps, maintenance checks and safety standards`,
@@ -253,11 +233,11 @@ function buildRoadmap(goal: S["GoalOut"], version: number, d: Db): S["RoadmapOut
 }
 
 function lessonFor(topic: S["TopicOut"], mode: string, d: Db): S["LessonOut"] {
-  const ctx = activeLearnerContext(d, topic.title);
+  const ctx = activeLearnerContext(d);
   const target = targetDescriptor(ctx);
   const t = topic.title;
-  const isTech = isMechanicalOrApprenticeTopic(t, ctx);
-  const depth = mode === "simpler" ? "in plain words with shop-floor analogies" : mode === "deep_dive" ? "in full technical depth with derivations and tolerances" : "step by step with exam-ready formulas";
+  const isTech = isDrivesTopic(t);
+  const depth = mode === "simpler" ? "in plain words with everyday analogies" : mode === "deep_dive" ? "in full technical depth with derivations and tolerances" : "step by step with exam-ready formulas";
 
   if (isTech) {
     return {
@@ -280,7 +260,7 @@ function lessonFor(topic: S["TopicOut"], mode: string, d: Db): S["LessonOut"] {
             body: `1. Velocity Ratio of a Belt Drive: N₂ / N₁ = d₁ / d₂ (ignoring thickness). When belt thickness t is included, N₂ / N₁ = (d₁ + t) / (d₂ + t). With total percentage slip s, N₂ / N₁ = (d₁ / d₂) × (1 - s / 100).\n2. Power Transmitted by a Belt: P = (T₁ - T₂) × v watts, where T₁ is tight-side tension (N), T₂ is slack-side tension (N), and v = π × d × N / 60 (m/s).\n3. Gear Drive Module & Ratio: Module m = D / T (pitch circle diameter in mm divided by number of teeth). Mating gears MUST have the same module, and N₂ / N₁ = T₁ / T₂.`,
           },
           {
-            heading: `Application for ${ctx.role_or_apprenticeship || "Technical Apprentices"}`,
+            heading: `Application for ${ctx.role_or_apprenticeship || "your course"}`,
             body: "Use belt drives when shafts are far apart and overload slip protection is desired. Use gear or chain drives when exact velocity ratio (zero slip) is required, such as timing mechanisms or feed rods.",
           },
         ],
@@ -292,7 +272,7 @@ function lessonFor(topic: S["TopicOut"], mode: string, d: Db): S["LessonOut"] {
         ],
         examples: [
           {
-            title: `Worked Example (${ctx.exam_or_certification || "Apprenticeship Exam"} Pattern)`,
+            title: `Worked Example (${ctx.exam_or_certification || "Exam"} Pattern)`,
             body: "An electric motor running at 1440 rpm drives a line shaft through a 200 mm driver pulley and a 600 mm driven pulley. If total belt slip is 4%, find the driven shaft speed:\nStep 1: Uncorrected speed N₂ = N₁ × (d₁ / d₂) = 1440 × (200 / 600) = 480 rpm.\nStep 2: Account for 4% slip: N₂ = 480 × (1 - 0.04) = 460.8 rpm.",
             code: null,
             code_language: null,
@@ -344,7 +324,7 @@ function lessonFor(topic: S["TopicOut"], mode: string, d: Db): S["LessonOut"] {
 function quizFor(title: string, topicId: string | null, d: Db): S["AssessmentOut"] {
   const ctx = activeLearnerContext(d);
   const target = targetDescriptor(ctx);
-  const isTech = isMechanicalOrApprenticeTopic(title, ctx);
+  const isTech = isDrivesTopic(title);
   const id = uid();
 
   const qs: [string, string[], number, string, string][] = isTech
@@ -874,9 +854,9 @@ on("POST", "/flashcards", (_m, b) => {
 on("POST", "/flashcards/generate", (_m, b) => {
   const d = load();
   const name = b.document_id ? d.docs.find((x) => x.id === b.document_id)?.title : b.topic_id ? findTopic(d, String(b.topic_id)).t.title : "this topic";
-  const ctx = activeLearnerContext(d, name);
+  const ctx = activeLearnerContext(d);
   const target = targetDescriptor(ctx);
-  const isTech = isMechanicalOrApprenticeTopic(name ?? "", ctx);
+  const isTech = isDrivesTopic(name ?? "");
   const pairs: [string, string][] = isTech
     ? [
         [`Velocity ratio of a belt drive (${ctx.exam_or_certification || "Technical Exam"})`, "N₂ / N₁ = d₁ / d₂ (or with belt thickness t: (d₁ + t) / (d₂ + t))."],
@@ -972,15 +952,14 @@ on("GET", "/documents/{id}/download", () => {
 const studyStore = (): Record<string, S["StudyGuideOut"]> => ((load() as unknown as { study?: Record<string, S["StudyGuideOut"]> }).study ??= {});
 function studyGuide(id: string): S["StudyGuideOut"] {
   const d = doc(id);
-  const ctx = activeLearnerContext(load(), d.title);
-  const isTech = isMechanicalOrApprenticeTopic(d.title, ctx);
+  const isTech = isDrivesTopic(d.title);
   const all = studyStore();
   const titles = isTech
     ? [
         "Belt Drives, Velocity Ratio & Slip",
         "Gear Trains & Module Calculations",
         "Chain Drives, Clutches & Couplings",
-        "Apprenticeship Exam Numericals & Traps",
+        "Exam Numericals & Traps",
       ]
     : ["Overview & Core Concepts", "Key Formulas & Principles", "Worked Examples", "Exam Traps & Revision"];
   all[id] ??= {
@@ -1039,12 +1018,12 @@ on("GET", "/documents/{id}/study", (m) => studyGuide(m[1]));
 on("POST", "/documents/{id}/study/sections/{sid}", (m, _b, q) => {
   const d = load();
   const g = studyGuide(m[1]);
-  const ctx = activeLearnerContext(d, g.title);
+  const ctx = activeLearnerContext(d);
   const target = targetDescriptor(ctx);
   const s = g.sections.find((x) => x.id === m[2]);
   if (!s) throw new HttpError(404, "NOT_FOUND", "That section doesn't exist.");
   const rewrite = q.get("rewrite") === "true";
-  const isTech = isMechanicalOrApprenticeTopic(g.title, ctx);
+  const isTech = isDrivesTopic(g.title);
   s.status = "ready";
   if (!s.notes || rewrite) {
     s.notes = isTech
@@ -1108,7 +1087,7 @@ on("POST", "/documents/{id}/study/sections/{sid}/questions", (m) => {
   const g = studyGuide(m[1]);
   const s = g.sections.find((x) => x.id === m[2]);
   if (!s?.notes) throw new HttpError(409, "SECTION_NOT_WRITTEN", "Open this section first, then add questions.");
-  const isTech = isMechanicalOrApprenticeTopic(g.title, ctx);
+  const isTech = isDrivesTopic(g.title);
   const n = s.notes.questions.length;
   s.notes.questions.push(...[0, 1, 2].map((i) => demoQ(s.id, n + i, ((i % 3) + 1) as 1 | 2 | 3, isTech, target)));
   save();

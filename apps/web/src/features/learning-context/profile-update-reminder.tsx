@@ -82,32 +82,6 @@ export function ProfileUpdateReminder({
     });
   }
 
-  function applySuggested() {
-    const s = evaluation.suggestedFields;
-    const nextDirty = new Set(dirtyKeys);
-    if (s.status) {
-      setStatus(s.status);
-      nextDirty.add("status");
-    }
-    if (s.exam_or_certification) {
-      setExamOrCert(s.exam_or_certification);
-      nextDirty.add("exam_or_certification");
-    }
-    if (s.target_company) {
-      setTargetCompany(s.target_company);
-      nextDirty.add("target_company");
-    }
-    if (s.role_or_apprenticeship) {
-      setRoleOrApprenticeship(s.role_or_apprenticeship);
-      nextDirty.add("role_or_apprenticeship");
-    }
-    if (s.preferred_subjects?.length) {
-      setInterestsText(s.preferred_subjects.join(", "));
-      nextDirty.add("preferred_subjects");
-    }
-    setDirtyKeys(nextDirty);
-  }
-
   async function handleSave() {
     setSaving(true);
     try {
@@ -158,19 +132,6 @@ export function ProfileUpdateReminder({
     }
   }
 
-  const s = evaluation.suggestedFields;
-  const suggestedSubjects = s.preferred_subjects?.length ? s.preferred_subjects.join(", ") : "";
-  // A suggestion shows only when it would change the field, so a tap always does something.
-  const suggest = {
-    status: s.status && s.status !== status ? s.status : null,
-    exam: s.exam_or_certification && s.exam_or_certification !== examOrCert ? s.exam_or_certification : null,
-    company: s.target_company && s.target_company !== targetCompany ? s.target_company : null,
-    role: s.role_or_apprenticeship && s.role_or_apprenticeship !== roleOrApprenticeship ? s.role_or_apprenticeship : null,
-    subjects: suggestedSubjects && suggestedSubjects !== interestsText ? suggestedSubjects : null,
-  };
-  const suggestionCount = Object.values(suggest).filter(Boolean).length;
-  const statusLabel = (v: LearnerStatus) => LEARNER_STATUS_OPTIONS.find((o) => o.value === v)?.label ?? v;
-
   return (
     <Card surface="outlined" padding="sm" data-testid="profile-update-reminder">
       <div className="app-stack app-stack--sm">
@@ -202,12 +163,6 @@ export function ProfileUpdateReminder({
               <Icon name="shield-check" size={14} />
               Your notes, quizzes, flashcards and progress stay as they are.
             </p>
-            {suggestionCount > 1 ? (
-              <Button size="sm" variant="secondary" icon="sparkles" onClick={applySuggested} className="justify-self-start">
-                Use all {suggestionCount} suggestions
-              </Button>
-            ) : null}
-
             <div className="app-stack app-stack--sm">
               <span className="sp-field__label">Current status</span>
               <div className="sp-chips" role="group" aria-label="Current status">
@@ -224,15 +179,6 @@ export function ProfileUpdateReminder({
                   </Chip>
                 ))}
               </div>
-              {suggest.status ? (
-                <Suggestion
-                  value={statusLabel(suggest.status)}
-                  onUse={() => {
-                    setStatus(suggest.status as LearnerStatus);
-                    markDirty("status");
-                  }}
-                />
-              ) : null}
             </div>
 
             <div className="app-stack app-stack--sm">
@@ -246,15 +192,6 @@ export function ProfileUpdateReminder({
                 placeholder="e.g. IELTS, or semester exams"
                 maxLength={160}
               />
-              {suggest.exam ? (
-                <Suggestion
-                  value={suggest.exam}
-                  onUse={() => {
-                    setExamOrCert(suggest.exam as string);
-                    markDirty("exam_or_certification");
-                  }}
-                />
-              ) : null}
             </div>
 
             <div className="app-stack app-stack--sm">
@@ -268,15 +205,6 @@ export function ProfileUpdateReminder({
                 placeholder="e.g. a company you want to join"
                 maxLength={160}
               />
-              {suggest.company ? (
-                <Suggestion
-                  value={suggest.company}
-                  onUse={() => {
-                    setTargetCompany(suggest.company as string);
-                    markDirty("target_company");
-                  }}
-                />
-              ) : null}
             </div>
 
             <div className="app-stack app-stack--sm">
@@ -290,15 +218,6 @@ export function ProfileUpdateReminder({
                 placeholder="e.g. Data analyst, or trade apprentice"
                 maxLength={160}
               />
-              {suggest.role ? (
-                <Suggestion
-                  value={suggest.role}
-                  onUse={() => {
-                    setRoleOrApprenticeship(suggest.role as string);
-                    markDirty("role_or_apprenticeship");
-                  }}
-                />
-              ) : null}
             </div>
 
             <div className="app-stack app-stack--sm">
@@ -342,15 +261,6 @@ export function ProfileUpdateReminder({
                 hint="Separate topics with commas. These come first in your next steps."
                 maxLength={300}
               />
-              {suggest.subjects ? (
-                <Suggestion
-                  value={suggest.subjects}
-                  onUse={() => {
-                    setInterestsText(suggest.subjects as string);
-                    markDirty("preferred_subjects");
-                  }}
-                />
-              ) : null}
             </div>
 
             <div className="app-row" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -372,16 +282,5 @@ export function ProfileUpdateReminder({
         ) : null}
       </div>
     </Card>
-  );
-}
-
-/** One tap fills the field above with what StudyPilot noticed from your goals, documents and recent lessons. */
-function Suggestion({ value, onUse }: { value: string; onUse: () => void }) {
-  return (
-    <button type="button" className="app-suggest sp-focus" onClick={onUse} aria-label={`Use suggestion: ${value}`}>
-      <Icon name="sparkles" size={14} />
-      <span className="app-suggest__label">Suggested</span>
-      <span className="app-suggest__value">{value}</span>
-    </button>
   );
 }

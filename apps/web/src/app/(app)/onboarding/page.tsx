@@ -15,7 +15,6 @@ import {
   LEARNER_STATUS_OPTIONS,
   detectSmartContext,
   hasConfiguredProfileContext,
-  inferContextFromTitle,
   parseSubjectsList,
   type LearnerProfileContext,
   type LearnerStatus,
@@ -86,18 +85,9 @@ function Wizard() {
       return;
     }
 
-    const inferred = inferContextFromTitle(fromDocTitle || goalText);
-    const hasInferred = Object.keys(inferred).length > 0;
-    if (hasInferred) {
-      if (inferred.status) setStatus(inferred.status);
-      if (inferred.exam_or_certification) setExamOrCert(inferred.exam_or_certification);
-      if (inferred.target_company) setTargetCompany(inferred.target_company);
-      if (inferred.role_or_apprenticeship) setRoleOrApprenticeship(inferred.role_or_apprenticeship);
-      if (inferred.preferred_subjects?.length) setPreferredSubjectsText(inferred.preferred_subjects.join(", "));
-    }
-    setEditingContext(!(hasSaved || hasInferred));
+    setEditingContext(true);
     setHydratedContext(true);
-  }, [hydratedContext, profileReady, profileContext, fromDocTitle, goalText]);
+  }, [hydratedContext, profileReady, profileContext]);
 
   // Load profile defaults (daily minutes, preferred language).
   useEffect(() => {
@@ -126,13 +116,12 @@ function Wizard() {
     () =>
       detectSmartContext({
         profile: draftProfile,
-        activeGoalText: goalText,
         fromDocumentTitle: fromDocTitle,
         savedDocumentTitles: (docs.data ?? []).map((d) => d.title),
         savedGoalTitles: (goals.data ?? []).map((g) => g.title),
         frequentTopics: memory.frequentTopics,
       }),
-    [draftProfile, goalText, fromDocTitle, docs.data, goals.data, memory.frequentTopics],
+    [draftProfile, fromDocTitle, docs.data, goals.data, memory.frequentTopics],
   );
 
   const hasSavedContext = hasConfiguredProfileContext(draftProfile);
@@ -245,16 +234,7 @@ function Wizard() {
         <Input
           label="Your goal"
           value={goalText}
-          onChange={(e) => {
-            const val = e.target.value;
-            setGoalText(val);
-            if (!hasConfiguredProfileContext(draftProfile)) {
-              const inferred = inferContextFromTitle(val);
-              if (inferred.exam_or_certification && !examOrCert) setExamOrCert(inferred.exam_or_certification);
-              if (inferred.target_company && !targetCompany) setTargetCompany(inferred.target_company);
-              if (inferred.role_or_apprenticeship && !roleOrApprenticeship) setRoleOrApprenticeship(inferred.role_or_apprenticeship);
-            }
-          }}
+          onChange={(e) => setGoalText(e.target.value)}
           placeholder={smartContext.goalPlaceholder}
           hint={smartContext.goalHint}
           maxLength={200}
