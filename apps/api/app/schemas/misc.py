@@ -15,6 +15,7 @@ class AskIn(Input):
     document_ids: list[uuid.UUID] = Field(default_factory=list, max_length=20,
                                           description="Limit to these documents; empty = all ready documents")
     topic_id: uuid.UUID | None = None
+    section: str | None = Field(default=None, max_length=300, description="Note section the question is about")
     language: LanguageCode | None = None
     top_k: int = Field(default=6, ge=1, le=12)
 
@@ -39,6 +40,7 @@ class AskOut(Output):
     follow_up_questions: list[str]
     documents_searched: list[uuid.UUID]
     ai_generated: bool = True
+    history_id: uuid.UUID | None = None  # set when the question was saved to the learner's history
 
 
 # ------------------------------------------------------------------ mastery / recommendations

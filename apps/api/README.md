@@ -37,6 +37,7 @@ that creates the profile, and the private `documents` and `exports` buckets.
 | `SUPABASE_SERVICE_ROLE_KEY` | Storage uploads, signed URLs, deletes | use `STORAGE_BACKEND=local` in dev |
 | `GEMINI_API_KEY` or `OPENAI_API_KEY` | roadmaps, lessons, quizzes, RAG, embeddings, image OCR | `AI_PROVIDER=fake` (local/test only) |
 | `YOUTUBE_API_KEY` | live video discovery and the hourly catalogue health check | recommendations use the curated catalogue only |
+| `HISTORY_DATABASE_URL` | separate Postgres with pgvector (e.g. Neon) for learners' AI questions and answers. The table is created on first use. Deleting a user directly in Supabase doesn't reach it; `DELETE /users/me` does | questions aren't saved |
 | `REDIS_URL` | shared rate limits and caches | in-process fallback (fine for one instance) |
 
 The service-role key and AI keys are read only on the server. The frontend needs only the Supabase URL and anon key
@@ -67,6 +68,7 @@ tests/         unit, integration, security
 | Lessons | `POST /lessons/generate` (`simpler`/`standard`/`deep`), `GET /topics/{id}/lesson(s)`, `GET /lessons/{id}`, `POST/GET /study-sessions` |
 | Documents | `POST /documents/upload` + `/{id}/complete` (signed upload), `POST /documents/file`, `/text`, `/link` (web or YouTube), `GET /documents`, `GET/PATCH/DELETE /documents/{id}`, `/status`, `/retry`, `/download` |
 | RAG | `POST /ai/ask` (answers only from the learner's documents, with citations) |
+| Question history | `GET /ai/history?q=`, `GET/DELETE /ai/history/{id}`, `DELETE /ai/history` (saved in a separate database, `HISTORY_DATABASE_URL`) |
 | Assessments | `POST /assessments/generate`, `GET /assessments`, `GET /assessments/{id}`, `POST /assessments/{id}/attempts`, `POST /assessments/{id}/submit`, `GET /attempts/{id}` |
 | Mastery | `GET /goals/{id}/mastery`, `POST /goals/{id}/next-step`, `GET/PATCH /recommendations` |
 | Flashcards | `POST/GET /flashcards`, `POST /flashcards/generate`, `GET /flashcards/due`, `GET/PATCH/DELETE /flashcards/{id}`, `POST /flashcards/{id}/review`, `GET /flashcards/{id}/reviews` |

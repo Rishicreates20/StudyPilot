@@ -27,6 +27,7 @@ from app.models import (
     StudySession,
     TopicMastery,
 )
+from app.modules.history import store as history
 from app.services.exporter import ExportDoc, to_csv, to_json, to_markdown, to_pdf
 
 
@@ -252,4 +253,6 @@ async def _data_export(db: AsyncSession, uid: uuid.UUID) -> dict[str, Any]:
         "recommendations": rows(await all_of(Recommendation)),
         "flashcards": rows(await all_of(Flashcard)),
         "flashcard_reviews": rows(await all_of(FlashcardReview)),
+        # Raises when that database is down: a retry beats a file that silently leaves questions out.
+        "ai_questions": await history.export_all(uid),
     }

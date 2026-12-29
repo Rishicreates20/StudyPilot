@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     # enforced in addition to explicit user_id filters (defence in depth).
     db_enforce_rls: bool = True
 
+    # --- question history: a separate Postgres database (e.g. Neon) for learners' AI questions and answers ---
+    # Empty = questions aren't saved. The table is created on first use, so an empty database is enough.
+    history_database_url: SecretStr = SecretStr("")
+
     # --- Supabase ---
     supabase_url: str = ""
     supabase_service_role_key: SecretStr = SecretStr("")
@@ -201,6 +205,19 @@ class Settings(BaseSettings):
         if self.db_ssl != "auto":
             return self.db_ssl == "require"
         return self.db_host.endswith((".supabase.co", ".supabase.com"))
+
+    @property
+    def history_dsn(self) -> str:
+        """The connection string as asyncpg takes it. TLS is always on for remote hosts, so URL options such as
+        sslmode and channel_binding (part of Neon's strings) are dropped."""
+        raw = self.history_database_url.get_secret_value().strip()
+        if not raw:
+            return ""
+        return urlunsplit(urlsplit(raw.replace("postgresql+asyncpg://", "postgresql://", 1))._replace(query=""))
+
+    @property
+    def history_db_host(self) -> str:
+        return urlsplit(self.history_dsn).hostname or ""
 
     @property
     def founder_email_set(self) -> frozenset[str]:

@@ -26,6 +26,8 @@ async function openQuiz(sig: string): Promise<Assessment | null> {
 export const mutations = {
   updateMe: (body: ProfileUpdate) => unwrap(api.PATCH("/api/v1/users/me", { body })),
   deleteMe: () => unwrap(api.DELETE("/api/v1/users/me")),
+  deleteQuestion: (id: string) => unwrap(api.DELETE("/api/v1/ai/history/{question_id}", { params: { path: { question_id: id } } })),
+  clearQuestions: () => unwrap(api.DELETE("/api/v1/ai/history")),
   createGoal: (body: GoalCreate) => unwrap(api.POST("/api/v1/goals", { body })),
   updateGoal: (id: string, body: GoalUpdate) =>
     unwrap(api.PATCH("/api/v1/goals/{goal_id}", { params: { path: { goal_id: id } }, body })),

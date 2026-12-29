@@ -19,6 +19,7 @@ export type Job = S["JobOut"];
 export type DocumentItem = S["DocumentOut"];
 export type DocumentStatus = S["DocumentStatusOut"];
 export type AskAnswer = S["AskOut"];
+export type PastQuestion = S["QuestionHistoryItem"];
 export type Assessment = S["AssessmentOut"];
 export type AssessmentSummary = S["AssessmentSummaryOut"];
 export type Question = S["QuestionOut"];

@@ -553,7 +553,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
       {group(
         "Your data",
         <div className="app-stack app-stack--sm">
-          <p className="app-p app-muted">Download everything StudyPilot holds about you: goals, roadmaps, quizzes and cards.</p>
+          <p className="app-p app-muted">Download everything StudyPilot holds about you: goals, roadmaps, quizzes, cards and AI questions.</p>
           <ExportButton type="data_export" format="json" label="Download my data" fullWidth />
           {exportsList.data?.length ? (
             <div className="app-stack app-stack--sm">
@@ -582,7 +582,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
           {confirmDelete ? (
             <NoticeBanner tone="error" title="Delete your account?">
               <div className="app-stack app-stack--sm">
-                <span>Your goals, lessons, quizzes, cards and uploaded files are removed for good. This can&apos;t be undone.</span>
+                <span>Your goals, lessons, quizzes, cards, AI questions and uploaded files are removed for good. This can&apos;t be undone.</span>
                 <div className="app-row" style={{ gap: 8 }}>
                   <Button size="sm" variant="danger" loading={deleteAccount.isPending} onClick={() => deleteAccount.mutate()}>Delete everything</Button>
                   <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>Keep my account</Button>
