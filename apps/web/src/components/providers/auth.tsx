@@ -1,9 +1,10 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { getSupabase } from "@/lib/supabase";
+import { forgetLearningMemory, setMemoryOwner } from "@/features/learning-context/memory";
 import { isAuthConfigured, isDemo } from "@/lib/env";
 import { resetDemo } from "@/lib/demo/server";
 import { setMonitoringUser } from "@/lib/monitoring";
@@ -44,7 +45,12 @@ function readDemo(): Session | null {
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null | undefined>(isAuthConfigured ? undefined : null);
+  const [session, setSessionState] = useState<Session | null | undefined>(isAuthConfigured ? undefined : null);
+  // The learning memory switches account before any screen renders with the new session.
+  const setSession = useCallback((s: Session | null) => {
+    setMemoryOwner(s?.user.id ?? null);
+    setSessionState(s);
+  }, []);
   const [recovering, setRecovering] = useState(false);
   const qc = useQueryClient();
 
@@ -62,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event === "SIGNED_OUT") qc.clear();
     });
     return () => data.subscription.unsubscribe();
-  }, [qc]);
+  }, [qc, setSession]);
 
   const userId = session?.user?.id ?? null;
   useEffect(() => setMonitoringUser(userId), [userId]);
@@ -76,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (isDemo) {
           try { localStorage.removeItem(DEMO_KEY); } catch {}
           resetDemo();
+          forgetLearningMemory(); // every demo learner has the same id
           setSession(null);
         } else if (isAuthConfigured) await getSupabase().auth.signOut();
         qc.clear();
@@ -85,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(demoSession(name));
       },
     }),
-    [session, recovering, qc],
+    [session, recovering, qc, setSession],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

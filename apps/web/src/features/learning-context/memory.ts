@@ -786,13 +786,54 @@ export function explicitResetProfileFields(
 
 // ----------------------------------------------------------------Browser Storage Helpers
 let inMemoryFallback: PersistentLearningMemory | null = null;
+let owner: string | null = null;
+
+const storageKey = (userId: string) => `${MEMORY_STORAGE_KEY}:${userId}`;
+
+/**
+ * Says whose learning memory this browser should use. Each account has its own, so on a shared device the next learner
+ * never gets the last one's profile, suggestions or saved lessons. Call it as soon as the session is known, before
+ * anything reads the memory; nothing is read or stored while nobody is signed in.
+ *
+ * Memory from before accounts were kept apart goes to whoever is still signed in when this version first loads. If
+ * nobody is, there is no telling whose it was, so it is dropped (the study profile itself is also saved on the server).
+ */
+export function setMemoryOwner(userId: string | null): void {
+  const changed = owner !== userId;
+  owner = userId;
+  if (changed) inMemoryFallback = null;
+  if (typeof window === "undefined" || typeof localStorage === "undefined") return;
+  try {
+    const shared = localStorage.getItem(MEMORY_STORAGE_KEY);
+    if (shared !== null) {
+      localStorage.removeItem(MEMORY_STORAGE_KEY);
+      if (userId && localStorage.getItem(storageKey(userId)) === null) localStorage.setItem(storageKey(userId), shared);
+    }
+  } catch {
+    // storage unavailable or full
+  }
+  if (changed) window.dispatchEvent(new CustomEvent("studypilot:memory-updated"));
+}
+
+/** Removes the signed-in account's memory from this device, when the account itself is deleted. */
+export function forgetLearningMemory(): void {
+  inMemoryFallback = null;
+  if (!owner || typeof window === "undefined" || typeof localStorage === "undefined") return;
+  try {
+    localStorage.removeItem(storageKey(owner));
+  } catch {
+    // storage unavailable
+  }
+  window.dispatchEvent(new CustomEvent("studypilot:memory-updated"));
+}
 
 export function loadLearningMemory(): PersistentLearningMemory {
   if (typeof window === "undefined" || typeof localStorage === "undefined") {
     return inMemoryFallback ?? defaultLearningMemory();
   }
+  if (!owner) return defaultLearningMemory();
   try {
-    const raw = localStorage.getItem(MEMORY_STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey(owner));
     if (!raw) return defaultLearningMemory();
     const parsed = JSON.parse(raw) as Partial<PersistentLearningMemory>;
     return {
@@ -823,9 +864,9 @@ export function loadLearningMemory(): PersistentLearningMemory {
 
 export function saveLearningMemory(memory: PersistentLearningMemory): PersistentLearningMemory {
   inMemoryFallback = memory;
-  if (typeof window !== "undefined" && typeof localStorage !== "undefined") {
+  if (owner && typeof window !== "undefined" && typeof localStorage !== "undefined") {
     try {
-      localStorage.setItem(MEMORY_STORAGE_KEY, JSON.stringify(memory));
+      localStorage.setItem(storageKey(owner), JSON.stringify(memory));
       window.dispatchEvent(new CustomEvent("studypilot:memory-updated"));
     } catch {
       // ignore storage quota errors
