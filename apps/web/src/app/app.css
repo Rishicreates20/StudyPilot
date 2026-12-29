@@ -41,7 +41,7 @@ a { color: var(--primary-ink); }
 .app-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Sheets open over the whole viewport; keep them the width of the portal. */
-.app-sheet { width: 100%; max-width: var(--portal-width); margin: 0 auto; max-height: 92dvh; overflow-y: auto; }
+.app-sheet { width: 100%; max-width: var(--portal-width); margin: 0 auto; max-height: 92dvh; }
 
 /* Toasts float above the thumb zone. */
 .app-toasts { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-height) + var(--space-4)); z-index: 60; display: grid; justify-items: center; padding: 0 var(--space-4); pointer-events: none; }

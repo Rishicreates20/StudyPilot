@@ -21,7 +21,8 @@ export function Sheet({ open, title, onClose, footer, inline, children, classNam
         <h2 className="sp-sheet__title" id={id + "-t"}>{title}</h2>
         {onClose ? <IconButton icon="x" label="Close" onClick={onClose} /> : null}
       </div>
-      {children}
+      {/* Focusable so arrow keys scroll it: Close sits outside, and some sheets hold only text. */}
+      <div className="sp-sheet__body" tabIndex={0}>{children}</div>
       {footer ? <div className="sp-sheet__foot">{footer}</div> : null}
     </div>
   );
