@@ -5,11 +5,14 @@ worker (task_runner.run_job), so backoff, dead-lettering and failure hooks behav
 frozen or killed mid-job, the lease expires after WORKER_VISIBILITY_TIMEOUT_SECONDS and the next poll recovers it.
 The worker's periodic upkeep (stale-lease recovery, catalogue health check) runs at most every 10 minutes,
 piggybacking on polls.
+
+Polls stop when the learner closes the app, so a scheduler also calls sweep() to finish what they left behind.
 """
 
 from __future__ import annotations
 
 import logging
+import time
 import uuid
 
 from sqlalchemy import text
@@ -19,10 +22,11 @@ from app.core.database import service_session
 from app.core.observability import capture_exception
 from app.core.redis import get_rate_limiter
 from app.models import Job
-from app.workers.task_runner import recover_stale, run_job
+from app.workers.task_runner import recover_stale, run_job, run_once
 
 log = logging.getLogger("studypilot.worker.inline")
 MAINTENANCE_EVERY_SECONDS = 600
+SWEEP_START_SECONDS = 120  # start no new job after this, so the last one still fits in a 300 s function
 
 _CLAIM = """
     update jobs set status = 'running', attempts = attempts + 1, locked_at = now(), locked_by = :worker,
@@ -80,3 +84,15 @@ async def tick(user_id: uuid.UUID, job_id: uuid.UUID | None = None) -> str | Non
         log.exception("inline job run failed")
         capture_exception(exc)
         return None
+
+
+async def sweep() -> dict[str, int]:
+    """Run every learner's due jobs, oldest first, until none are left or the time is up. No-op unless
+    JOBS_INLINE. A job that fails goes back to the queue with its usual backoff, for the next poll or sweep."""
+    if not get_settings().jobs_inline:
+        return {"recovered": 0, "ran": 0}
+    started, ran = time.monotonic(), 0
+    recovered = await recover_stale()
+    while time.monotonic() - started < SWEEP_START_SECONDS and await run_once("sweep") is not None:
+        ran += 1
+    return {"recovered": recovered, "ran": ran}

@@ -52,6 +52,15 @@ async def cron_invites(authorization: str | None = Header(default=None)) -> dict
     return await send_invite_emails()
 
 
+@router.post("/cron/jobs", include_in_schema=False)
+@router.get("/cron/jobs", include_in_schema=False)
+async def cron_jobs(authorization: str | None = Header(default=None)) -> dict[str, int]:
+    """Hourly with the reminders: finishes queued jobs whose learner closed the app (serverless mode only)."""
+    _check_cron(authorization)
+    from app.workers import inline
+    return await inline.sweep()
+
+
 def _page(title: str, body: str, form: str = "") -> HTMLResponse:
     e = html.escape
     return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
