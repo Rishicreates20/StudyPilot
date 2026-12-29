@@ -76,7 +76,7 @@ async def _youtube_metadata(video_id: str) -> dict[str, Any]:
         return {}
     if not items:
         return {}
-    from app.modules.resources.router import parse_iso_duration
+    from app.modules.resources.providers import parse_iso_duration
 
     sn = items[0].get("snippet", {})
     return {"title": sn.get("title"), "channel_title": sn.get("channelTitle"),

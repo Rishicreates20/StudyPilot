@@ -1,7 +1,8 @@
 name: Study reminders
 
 # Hourly: the API sends each learner's reminder once their local reminder time has passed (at most one a day),
-# and the early-access invite email to anyone invited since the last run.
+# and the early-access invite email to anyone invited since the last run. It also finishes study material and
+# other jobs that were still queued when the learner closed the app.
 on:
   schedule:
     - cron: "7 * * * *"
@@ -12,7 +13,7 @@ permissions: {}
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Trigger the reminder run
         env:
@@ -38,3 +39,16 @@ jobs:
           fi
           curl --fail-with-body --silent --show-error --max-time 240 --retry 2 --retry-delay 20 \
             -X POST -H "Authorization: Bearer $CRON_SECRET" "$API_URL/api/v1/cron/invites"
+      # Uploads and roadmaps only advance while the app is open; this finishes the ones left behind.
+      - name: Finish jobs left in the queue
+        if: ${{ !cancelled() }}
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          API_URL: ${{ vars.STUDYPILOT_API_URL || 'https://studypilot-api-phi.vercel.app' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET isn't set for this repository; skipping."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 290 --retry 2 --retry-delay 20 \
+            -X POST -H "Authorization: Bearer $CRON_SECRET" "$API_URL/api/v1/cron/jobs"

@@ -37,3 +37,58 @@ async def test_jobs_wait_for_a_poll_when_inline_is_off(make_user):
     from tests.conftest import drain_jobs
 
     await drain_jobs()
+
+
+async def test_youtube_link_with_an_api_key_is_read(make_user, inline_mode, monkeypatch):
+    """The video details lookup only runs when YOUTUBE_API_KEY is set, as it is in production."""
+    import httpx
+    from pydantic import SecretStr
+
+    from app.modules.documents import router
+    from app.services.chunking import Page
+    from app.services.extraction import Extracted
+    from app.workers import tasks
+
+    async def no_title(url):
+        return None
+
+    async def transcript(video_id, language):
+        return Extracted([Page(0, "Index laws add the powers when the bases match. " * 5)])
+
+    item = {"snippet": {"title": "Index laws", "channelTitle": "Maths"}, "contentDetails": {"duration": "PT18M"}}
+    real = httpx.AsyncClient
+    monkeypatch.setattr(router, "oembed_title", no_title)
+    monkeypatch.setattr(tasks, "extract_youtube", transcript)
+    monkeypatch.setattr(get_settings(), "youtube_api_key", SecretStr("test-key"))
+    u = make_user()
+    with monkeypatch.context() as m:
+        m.setattr(tasks.httpx, "AsyncClient", lambda **kw: real(
+            transport=httpx.MockTransport(lambda q: httpx.Response(200, json={"items": [item]})), **kw))
+        r = await u.post("/api/v1/documents/link", json={"url": "https://youtu.be/dQw4w9WgXcQ"})
+        doc_id = r.json()["document"]["id"]
+        status = (await u.get(f"/api/v1/documents/{doc_id}/status")).json()
+    assert status["status"] == "ready", status
+    doc = (await u.get(f"/api/v1/documents/{doc_id}")).json()
+    assert doc["title"] == "Index laws" and doc["metadata"]["duration_seconds"] == 1080
+
+
+async def test_cron_finishes_jobs_nobody_is_polling(make_user, client, monkeypatch):
+    """A learner who closes the app before a job (or its retry) has run still gets their source."""
+    settings = get_settings()
+    monkeypatch.setattr(settings, "cron_secret", type(settings.cron_secret)("s3cret-cron-value-123"))
+    auth = {"Authorization": "Bearer s3cret-cron-value-123"}
+    ids = []
+    for u in (make_user(), make_user()):
+        r = await u.post("/api/v1/documents/text", json={"title": "Left", "text": "left behind text " * 40})
+        ids.append((u, r.json()["document"]["id"]))
+
+    assert (await client.post("/api/v1/cron/jobs", headers={"Authorization": "Bearer nope"})).status_code == 401
+    # Off when a worker process does the work.
+    assert (await client.post("/api/v1/cron/jobs", headers=auth)).json() == {"recovered": 0, "ran": 0}
+
+    monkeypatch.setattr(settings, "jobs_inline", True)
+    out = (await client.post("/api/v1/cron/jobs", headers=auth)).json()
+    assert out["ran"] >= 2
+    for u, doc_id in ids:
+        assert (await u.get(f"/api/v1/documents/{doc_id}")).json()["status"] == "ready"
+    assert (await client.post("/api/v1/cron/jobs", headers=auth)).json()["ran"] == 0

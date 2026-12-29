@@ -96,6 +96,8 @@ Errors always use one envelope:
 Vercel can't keep a worker process running. With `JOBS_INLINE=true`, a queued job runs inside the request that
 polls it (`GET /jobs/{id}`, document status, export status). It uses the same retry and dead-letter path as the
 worker. Upkeep (stale-lease recovery and the catalogue health check) runs at most every 10 minutes, during polls.
+Jobs left behind when a learner closes the app are finished by `POST /api/v1/cron/jobs`, which
+`.github/workflows/reminders.yml` calls with the same `CRON_SECRET` as the reminders.
 `index.py` is the entrypoint, and `requirements.txt` mirrors `pyproject.toml`.
 
 **1. Run the migrations once**, from any machine:
