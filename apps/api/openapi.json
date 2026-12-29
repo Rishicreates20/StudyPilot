@@ -11364,17 +11364,31 @@
             "title": "Name"
           },
           "college": {
-            "type": "string",
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "College"
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "College",
+            "description": "Optional: not every learner is at college"
           },
           "grad_year": {
-            "type": "integer",
-            "maximum": 2100.0,
-            "minimum": 1950.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1950.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Grad Year",
-            "description": "Year of graduation, past or expected"
+            "description": "Optional. Year of graduation, past or expected"
           },
           "main_goal": {
             "type": "string",
@@ -11495,8 +11509,6 @@
         "required": [
           "email",
           "name",
-          "college",
-          "grad_year",
           "main_goal",
           "is_adult",
           "consent_contact",

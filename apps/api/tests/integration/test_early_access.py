@@ -79,6 +79,14 @@ async def test_rejects_invalid_forms(client, over):
     assert r.json()["error"]["code"] == "VALIDATION_FAILED"
 
 
+async def test_joins_without_a_college(client):
+    email = f"{uuid.uuid4().hex[:8]}@example.com"
+    r = await client.post("/api/v1/early-access", json=_form(email, college=None, grad_year=None), headers=_ip())
+    assert r.status_code == 201, r.text
+    row = await _row(email)
+    assert row is not None and row.college is None and row.grad_year is None
+
+
 async def test_spam_trap_stores_nothing(client):
     email = f"{uuid.uuid4().hex[:8]}@example.com"
     r = await client.post("/api/v1/early-access", json=_form(email, website="http://spam.example"), headers=_ip())

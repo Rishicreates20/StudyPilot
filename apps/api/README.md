@@ -191,7 +191,7 @@ GitHub pauses scheduled workflows in a repository with no activity for 60 days; 
 ## Pre-launch: early access and invite-only mode
 
 - **The form.** `POST /early-access` (public, rate-limited per IP by `EARLY_ACCESS_RATE_LIMIT_PER_MINUTE`) stores
-  one row per email in `early_access_signups`: name, college, graduation year, main goal, optional exam month,
+  one row per email in `early_access_signups`: name, optional college and graduation year, main goal, optional exam month,
   whether they're open to a feedback call, the 18+ and contact consents with the exact wording shown, UTM tags and
   a referral code. Sending it again corrects the details but never the consent record or first-touch attribution.
   A hidden spam-trap field (`website`) makes bots look successful and stores nothing. The table is server-only.

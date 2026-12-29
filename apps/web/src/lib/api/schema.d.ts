@@ -2481,13 +2481,16 @@ export interface components {
             email: string;
             /** Name */
             name: string;
-            /** College */
-            college: string;
+            /**
+             * College
+             * @description Optional: not every learner is at college
+             */
+            college?: string | null;
             /**
              * Grad Year
-             * @description Year of graduation, past or expected
+             * @description Optional. Year of graduation, past or expected
              */
-            grad_year: number;
+            grad_year?: number | null;
             /**
              * Main Goal
              * @enum {string}
