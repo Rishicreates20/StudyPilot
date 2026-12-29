@@ -311,7 +311,13 @@ function Wizard() {
               ) : null}
             </div>
 
-            {!editingContext && hasSavedContext ? (
+            {!hydratedContext ? (
+              <p className="app-caption app-muted app-p" role="status" style={{ margin: 0 }}>
+                {me.isError
+                  ? "We couldn't load your study profile, so we'll leave it as it is. You can still make a plan."
+                  : "Loading your study profile…"}
+              </p>
+            ) : !editingContext && hasSavedContext ? (
               <div className="app-stack app-stack--sm">
                 <p className="app-p" style={{ margin: 0, fontWeight: 600 }}>
                   {LEARNER_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? "Learner"}

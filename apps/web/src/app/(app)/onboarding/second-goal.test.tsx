@@ -78,6 +78,9 @@ describe("adding a second goal", () => {
 
   it("keeps the account's profile on a new device, even when it arrives after the page opens", async () => {
     const view = render(page());
+    // Nothing to type into yet, so the profile can't replace the learner's words when it arrives.
+    expect(screen.queryByLabelText("Exam or certification")).toBeNull();
+    expect(screen.getByRole("status").textContent).toMatch(/loading/i);
     server.me = account(saved);
     view.rerender(page());
     const body = await addGoal();
@@ -93,8 +96,9 @@ describe("adding a second goal", () => {
   });
 
   it("still saves what a new learner types", async () => {
+    const view = render(page());
     server.me = account();
-    render(page());
+    view.rerender(page());
     fireEvent.change(screen.getByLabelText("Exam or certification"), { target: { value: "IELTS" } });
     const body = await addGoal();
     expect(inBrowser().exam_or_certification).toBe("IELTS");
