@@ -9,6 +9,7 @@ import {
   saveLearningMemory,
   trackTopicSelection,
   updateLearnerProfileMemory,
+  hasConfiguredProfileContext,
   type LearnerProfileContext,
   type PersistentLearningMemory,
 } from "./memory";
@@ -16,9 +17,12 @@ import type { Profile } from "@/lib/api/types";
 
 export function useLearningMemory(serverProfile?: Profile | null) {
   const [memory, setMemory] = useState<PersistentLearningMemory>(() => defaultLearningMemory());
+  const [loaded, setLoaded] = useState(false);
+  const [accountChecked, setAccountChecked] = useState(false);
 
   const refresh = useCallback(() => {
     setMemory(loadLearningMemory());
+    setLoaded(true);
   }, []);
 
   useEffect(() => {
@@ -35,7 +39,9 @@ export function useLearningMemory(serverProfile?: Profile | null) {
   // Sync from server profile preferences ONLY when local memory is completely unconfigured.
   // Never automatically reset, clear, or overwrite existing local profile fields.
   useEffect(() => {
-    const serverCtx = serverProfile?.preferences?.learning_context;
+    if (!serverProfile) return;
+    setAccountChecked(true);
+    const serverCtx = serverProfile.preferences?.learning_context;
     if (!serverCtx) return;
     const current = loadLearningMemory();
     const localEmpty =
@@ -58,7 +64,7 @@ export function useLearningMemory(serverProfile?: Profile | null) {
         role_or_apprenticeship: serverCtx.role_or_apprenticeship ?? "",
         learning_goals: serverCtx.learning_goals ?? "",
         preferred_subjects: serverCtx.preferred_subjects ?? [],
-        skill_level: serverCtx.skill_level ?? (serverProfile?.learning_level as LearnerProfileContext["skill_level"]) ?? "beginner",
+        skill_level: serverCtx.skill_level ?? (serverProfile.learning_level as LearnerProfileContext["skill_level"]) ?? "beginner",
       });
       setMemory(next);
     }
@@ -99,6 +105,11 @@ export function useLearningMemory(serverProfile?: Profile | null) {
   return {
     memory,
     profileContext: memory.profile,
+    /**
+     * Whether `profileContext` is really this learner's profile. Until then it is the empty default, and an empty field
+     * must not be read as "nothing saved", or saving it back erases what the learner wrote.
+     */
+    profileReady: loaded && (accountChecked || hasConfiguredProfileContext(memory.profile)),
     updateProfileContext,
     dismissReminder,
     resetProfileFieldsWithConfirmation,
