@@ -41,7 +41,8 @@ async def ask(body: AskIn, user: CurrentUser = Depends(get_current_user),
     if language is None:
         language = (await db.execute(select(Profile.preferred_language).where(Profile.id == user.id))).scalar_one()
 
-    query_vec = await embed_query(question)
+    # A short question ("optimize") only means something next to its topic, so the search by meaning gets both.
+    query_vec = await embed_query(f"{topic_title}: {question}" if topic_title else question)
     hits = await retrieve(db, user_id=user.id, query=question, query_vec=query_vec,
                           document_ids=body.document_ids or None, top_k=body.top_k)
     profile_lines = "\n".join(await learner_context_lines(db, user.id))

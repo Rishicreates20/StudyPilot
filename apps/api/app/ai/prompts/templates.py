@@ -86,14 +86,18 @@ SHORT_ANSWER_GRADE_V1 = Prompt(
 
 RAG_V1 = Prompt(
     name="rag_answer",
-    version="2",
+    version="3",
     role="source-grounded tutor",
     task=(
         "Answer the learner's question using the supplied source excerpts. Every claim supported by an excerpt "
         "must cite that excerpt's chunk_id in `citations` (only ids that appear in the context). Set `grounded` "
-        "to true only if the excerpts actually support the answer. If they do not, set `grounded` to false, "
-        "say plainly in `coverage_note` that the selected material does not cover it, and put any general "
-        "explanation in `general_explanation`, clearly separate from source-backed content."
+        "to true only if the excerpts actually support the answer. The excerpts are the "
+        "closest matches from a search and may have nothing to do with the question; ignore the ones that don't, "
+        "and never describe or mention them. If no excerpt helps, set `grounded` to false, leave `citations` "
+        "empty, answer the question fully in `general_explanation` from general knowledge, and make `answer` one "
+        "short sentence saying the learner's notes don't cover this. A short or vague question is about the "
+        "current topic when one is given. Use `coverage_note` only when `grounded` is true and the excerpts cover "
+        "part of the question, to say which part they leave out."
         + FORMULAS
     ),
     schema=RagAnswerDraft,

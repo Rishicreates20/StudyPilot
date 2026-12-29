@@ -66,10 +66,20 @@ export function AskSheet(props: { open: boolean; onClose: () => void; topicId?: 
 
 /** One answer with the passages it came from. Shared by the Ask sheet and the saved question history. */
 export function AnswerCard({ answer: a, onFollowUp }: { answer: AskAnswer; onFollowUp?: (question: string) => void }) {
+  // Nothing in their notes fits: lead with the explanation, and leave out what the unrelated notes were about.
+  const explanationFirst = !a.grounded && !!a.general_explanation;
   return (
     <Card surface="outlined" padding="sm">
       <div className="app-stack app-stack--sm">
-        <p className="app-p" style={{ whiteSpace: "pre-line" }}><MathText text={a.answer} /></p>
+        {explanationFirst ? (
+          <>
+            <span className="app-caption app-muted" style={{ fontWeight: 600 }}>General explanation, not from your sources</span>
+            <p className="app-p" style={{ whiteSpace: "pre-line" }}><MathText text={a.general_explanation!} /></p>
+            <p className="app-caption app-muted app-p"><MathText text={a.answer} /></p>
+          </>
+        ) : (
+          <p className="app-p" style={{ whiteSpace: "pre-line" }}><MathText text={a.answer} /></p>
+        )}
         {a.citations.length ? (
           <div className="app-stack app-stack--sm">
             <span className="app-caption app-muted" style={{ fontWeight: 600 }}>From your sources</span>
@@ -82,12 +92,12 @@ export function AnswerCard({ answer: a, onFollowUp }: { answer: AskAnswer; onFol
             ))}
           </div>
         ) : null}
-        {!a.grounded ? (
+        {explanationFirst ? null : !a.grounded ? (
           <NoticeBanner tone="info">{a.coverage_note ?? "We didn't find this in your sources."}</NoticeBanner>
         ) : a.coverage_note ? (
           <p className="app-caption app-muted app-p">{a.coverage_note}</p>
         ) : null}
-        {a.general_explanation ? (
+        {a.general_explanation && !explanationFirst ? (
           <Callout tone="tip" title="General explanation, not from your sources">
             <p className="app-p"><MathText text={a.general_explanation} /></p>
           </Callout>

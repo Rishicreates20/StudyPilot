@@ -383,13 +383,21 @@ function AskSection({ docId, title }: { docId: string; title: string }) {
                 <PersonaTag tone="primary" pointer="right">{q}</PersonaTag>
               </div>
               <div className="study-answer">
-                <p className="app-p" style={{ whiteSpace: "pre-line" }}><MathText text={a.answer} /></p>
+                {!a.grounded && a.general_explanation ? (
+                  <>
+                    <span className="app-caption app-muted" style={{ fontWeight: 600 }}>General explanation, not from your note</span>
+                    <p className="app-p" style={{ whiteSpace: "pre-line" }}><MathText text={a.general_explanation} /></p>
+                    <p className="app-caption app-muted app-p"><MathText text={a.answer} /></p>
+                  </>
+                ) : (
+                  <p className="app-p" style={{ whiteSpace: "pre-line" }}><MathText text={a.answer} /></p>
+                )}
                 {a.citations.length ? (
                   <p className="app-caption app-muted app-p">
                     From your note: {a.citations.map((c) => (c.page_number != null && c.page_unit === "page" ? `p.${c.page_number}` : c.section ?? "")).filter(Boolean).join(", ") || "this section"}
                   </p>
                 ) : null}
-                {!a.grounded ? <p className="app-caption app-muted app-p">{a.coverage_note ?? "Your note doesn't cover this."}{a.general_explanation ? ` In general: ${a.general_explanation}` : ""}</p> : null}
+                {!a.grounded && !a.general_explanation ? <p className="app-caption app-muted app-p">{a.coverage_note ?? "Your note doesn't cover this."}</p> : null}
               </div>
             </div>
           ))}
