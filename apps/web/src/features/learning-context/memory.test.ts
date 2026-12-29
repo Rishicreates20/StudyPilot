@@ -82,6 +82,22 @@ test("detectSmartContext detects student vs exam prep vs employee training state
   assert.equal(employeeCtx.hasSavedStudyData, true);
 });
 
+test("a brand-new learner gets general suggestions, with no trade, company or exam assumed", () => {
+  const ctx = detectSmartContext({ profile: defaultLearnerProfile() });
+  assert.equal(ctx.hasSavedStudyData, false);
+  assert.equal(ctx.recommendedTopics.length, 6);
+  assert.equal(ctx.contextBadge, "");
+  const shown = [ctx.goalPlaceholder, ctx.goalHint, ctx.chipsLabel, ...ctx.recommendedTopics].join(" ");
+  assert.doesNotMatch(shown, /tata|transmission|apprentice|engineering|industrial|your profile/i);
+});
+
+test("someone who only says they work gets general work skills until they name a role or company", () => {
+  const profile = { ...defaultLearnerProfile(), status: "professional" as const };
+  assert.doesNotMatch(detectSmartContext({ profile }).recommendedTopics.join(" "), /industrial|maintenance|safety/i);
+  const withRole = detectSmartContext({ profile: { ...profile, role_or_apprenticeship: "Nurse" } });
+  assert.ok(withRole.recommendedTopics.includes("Nurse Core Skills"));
+});
+
 test("buildContentSignature produces identical signatures for same profile+topic and distinct signatures when target changes", () => {
   const p1 = {
     ...defaultLearnerProfile(),

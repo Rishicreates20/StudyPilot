@@ -49,7 +49,7 @@ export function StudyView({ guide, sectionId, onSection }: { guide: StudyGuide; 
         <div className="app-stack app-stack--sm">
           {hasContext ? (
             <div className="app-row app-row--between" style={{ flexWrap: "wrap", gap: 6 }}>
-              <Badge tone="competent" icon="sparkles">{`Personalised · ${smartCtx.contextBadge}`}</Badge>
+              <Badge tone="competent" icon="sparkles">{["Personalised", smartCtx.contextBadge].filter(Boolean).join(" · ")}</Badge>
               <span className="app-caption app-muted">Memory synced</span>
             </div>
           ) : null}

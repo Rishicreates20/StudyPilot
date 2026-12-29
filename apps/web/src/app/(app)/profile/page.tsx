@@ -300,7 +300,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
         <div className="app-stack">
           <Input label="Name" value={form.display_name} onChange={(e) => edit({ display_name: e.target.value })} autoComplete="name" maxLength={80} />
           <Input label="Email" type="email" icon="mail" value={profile.email ?? ""} readOnly hint={isPreview ? "Add an email by creating an account" : "Used to sign in"} />
-          <Input label="Class or course" value={form.class_label} onChange={(e) => edit({ class_label: e.target.value })} placeholder="e.g. Trade Apprentice · Tata Steel" maxLength={80} />
+          <Input label="Class or course" value={form.class_label} onChange={(e) => edit({ class_label: e.target.value })} placeholder="e.g. BSc Computer Science, year 2" maxLength={80} />
           <Input
             label="Minutes a day"
             type="number"
@@ -351,35 +351,35 @@ function ProfileBody({ profile }: { profile: Profile }) {
             label="Exam or certification being prepared for"
             value={form.exam_or_certification}
             onChange={(e) => edit({ exam_or_certification: e.target.value })}
-            placeholder="e.g. Tata Steel Apprenticeship Exam"
+            placeholder="e.g. IELTS, or semester exams"
             maxLength={160}
           />
           <Input
             label="Target company or organisation"
             value={form.target_company}
             onChange={(e) => edit({ target_company: e.target.value })}
-            placeholder="e.g. Tata Steel"
+            placeholder="e.g. a company you want to join"
             maxLength={160}
           />
           <Input
             label="Training programme or apprenticeship"
             value={form.role_or_apprenticeship}
             onChange={(e) => edit({ role_or_apprenticeship: e.target.value })}
-            placeholder="e.g. Trade Apprentice · Mechanical / Fitter"
+            placeholder="e.g. Data analyst, or trade apprentice"
             maxLength={160}
           />
           <Input
             label="Learning goals"
             value={form.learning_goals}
             onChange={(e) => edit({ learning_goals: e.target.value })}
-            placeholder="e.g. Master mechanical power transmission and workshop calculations"
+            placeholder="e.g. Write small programs on my own"
             maxLength={400}
           />
           <Input
             label="Interests & preferred subjects"
             value={form.preferred_subjects}
             onChange={(e) => edit({ preferred_subjects: e.target.value })}
-            placeholder="e.g. Transmission of Motion and Power, Belt & Gear Drives, Industrial Safety"
+            placeholder="e.g. Python, Statistics, English writing"
             hint="Comma-separated topics prioritised across recommendations"
             maxLength={300}
           />

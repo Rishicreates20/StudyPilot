@@ -127,6 +127,26 @@ export const PROFILE_REMINDER_MESSAGE =
 export const REMINDER_STALE_DAYS = 14;
 export const REMINDER_DISMISS_COOLDOWN_DAYS = 7;
 
+/** Suggestions for someone we know nothing about yet: a spread of subjects, not one trade. */
+const STARTER_TOPICS = [
+  "Python for beginners",
+  "Algebra basics",
+  "English writing",
+  "Statistics basics",
+  "World history",
+  "Personal finance",
+];
+
+/** The same for someone who only said they work. */
+const WORK_TOPICS = [
+  "Excel for work",
+  "Business writing",
+  "Presentation skills",
+  "Project management basics",
+  "SQL for beginners",
+  "Data analysis basics",
+];
+
 export const LEARNER_STATUS_OPTIONS: { value: LearnerStatus; label: string }[] = [
   { value: "student", label: "Student" },
   { value: "learner", label: "Learner" },
@@ -332,14 +352,20 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
     ];
     for (const t of technicalTopics) pushTopic(t);
   } else if (domain === "professional_training") {
-    const trainingTopics = [
-      profile.role_or_apprenticeship ? `${profile.role_or_apprenticeship} Core Skills` : "Industrial Operations & Safety",
-      profile.target_company ? `${profile.target_company} Technical Standards` : "Workplace Systems & Quality",
-      "Preventive Maintenance & Troubleshooting",
-      "Technical Documentation & Reporting",
-      "Process Efficiency & Safety Compliance",
-      "Applied Problem Solving",
-    ];
+    const role = profile.role_or_apprenticeship.trim();
+    const company = profile.target_company.trim();
+    // Industry topics need a role or company to go on. "Professional" alone could be any job.
+    const trainingTopics =
+      role || company
+        ? [
+            role ? `${role} Core Skills` : "Industrial Operations & Safety",
+            company ? `${company} Technical Standards` : "Workplace Systems & Quality",
+            "Preventive Maintenance & Troubleshooting",
+            "Technical Documentation & Reporting",
+            "Process Efficiency & Safety Compliance",
+            "Applied Problem Solving",
+          ]
+        : WORK_TOPICS;
     for (const t of trainingTopics) pushTopic(t);
   } else if (domain === "exam_prep") {
     const examName = profile.exam_or_certification.trim() || "Target Exam";
@@ -353,15 +379,7 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
     ];
     for (const t of examTopics) pushTopic(t);
   } else {
-    const defaultTopics = [
-      "Transmission of Motion and Power",
-      "Engineering Mechanics",
-      "Applied Physics",
-      "Industrial Mathematics",
-      "Python & Automation",
-      "Materials & Chemistry",
-    ];
-    for (const t of defaultTopics) pushTopic(t);
+    for (const t of STARTER_TOPICS) pushTopic(t);
   }
 
   const recommendedTopics = candidateTopics.slice(0, 6);
@@ -382,13 +400,13 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
           ? "Company & Role Training"
           : isPreparingForExam
             ? "Exam Preparation"
-            : "Personalised Study Context";
+            : ""; // nothing known yet, so there is nothing to say the plan is tailored to
 
   const goalPlaceholder = isPreparingForApprenticeship
     ? "e.g. Transmission of Motion and Power for Tata Steel Apprenticeship Exam"
     : profile.exam_or_certification
       ? `e.g. Core topics for ${profile.exam_or_certification}`
-      : "e.g. Transmission of Motion and Power for Tata Steel Apprenticeship";
+      : "e.g. Python for beginners";
 
   const goalHint =
     targetParts.length > 0
@@ -397,7 +415,9 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
         ? `Grounded in your uploaded note “${fromDocumentTitle}” and your preparation profile`
         : isPreparingForApprenticeship
           ? "Tailored to your apprenticeship exam, target company and technical subjects"
-          : "Matched to your preparation profile, exam target and saved study memory";
+          : hasSavedStudyData
+            ? "Matched to your preparation profile, exam target and saved study memory"
+            : "A topic, an exam or a skill. Use your own words.";
 
   const chipsLabel =
     targetParts.length > 0
@@ -406,7 +426,9 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
         ? "Topics related to your uploaded notes"
         : frequentTopics.length > 0
           ? "From your learning memory & preferred topics"
-          : "Recommended topics for your profile";
+          : hasSavedStudyData
+            ? "Recommended topics for your profile"
+            : "Or start from one of these";
 
   // Build structured prompt context injected into all AI/content generation calls
   const statusLabel = LEARNER_STATUS_OPTIONS.find((o) => o.value === profile.status)?.label ?? "Learner";

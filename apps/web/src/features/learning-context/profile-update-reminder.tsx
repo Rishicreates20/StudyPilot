@@ -243,7 +243,7 @@ export function ProfileUpdateReminder({
                   setExamOrCert(e.target.value);
                   markDirty("exam_or_certification");
                 }}
-                placeholder="e.g. Tata Steel Apprenticeship Exam"
+                placeholder="e.g. IELTS, or semester exams"
                 maxLength={160}
               />
               {suggest.exam ? (
@@ -265,7 +265,7 @@ export function ProfileUpdateReminder({
                   setTargetCompany(e.target.value);
                   markDirty("target_company");
                 }}
-                placeholder="e.g. Tata Steel"
+                placeholder="e.g. a company you want to join"
                 maxLength={160}
               />
               {suggest.company ? (
@@ -287,7 +287,7 @@ export function ProfileUpdateReminder({
                   setRoleOrApprenticeship(e.target.value);
                   markDirty("role_or_apprenticeship");
                 }}
-                placeholder="e.g. Trade Apprentice · Mechanical / Fitter"
+                placeholder="e.g. Data analyst, or trade apprentice"
                 maxLength={160}
               />
               {suggest.role ? (
@@ -326,7 +326,7 @@ export function ProfileUpdateReminder({
                 setLearningGoals(e.target.value);
                 markDirty("learning_goals");
               }}
-              placeholder="e.g. Master mechanical power transmission and workshop calculations"
+              placeholder="e.g. Write small programs on my own"
               maxLength={400}
             />
 
@@ -338,7 +338,7 @@ export function ProfileUpdateReminder({
                   setInterestsText(e.target.value);
                   markDirty("preferred_subjects");
                 }}
-                placeholder="e.g. Belt and gear drives, Industrial safety"
+                placeholder="e.g. Python, Statistics"
                 hint="Separate topics with commas. These come first in your next steps."
                 maxLength={300}
               />
