@@ -22,9 +22,17 @@ async function openQuiz(sig: string): Promise<Assessment | null> {
   return mine.some((a) => a.id === cached.id && a.attempts === 0) ? cached : null;
 }
 
+/** The browser stamps its copy of the study profile with `updated_at`. The API doesn't have that field and refuses the whole save. */
+function withoutBrowserFields(body: ProfileUpdate): ProfileUpdate {
+  if (!body.preferences?.learning_context) return body;
+  const learning_context = { ...body.preferences.learning_context };
+  delete (learning_context as { updated_at?: string }).updated_at;
+  return { ...body, preferences: { ...body.preferences, learning_context } };
+}
+
 /** Thin wrappers around the write endpoints so screens read as intent. */
 export const mutations = {
-  updateMe: (body: ProfileUpdate) => unwrap(api.PATCH("/api/v1/users/me", { body })),
+  updateMe: (body: ProfileUpdate) => unwrap(api.PATCH("/api/v1/users/me", { body: withoutBrowserFields(body) })),
   deleteMe: () => unwrap(api.DELETE("/api/v1/users/me")),
   deleteQuestion: (id: string) => unwrap(api.DELETE("/api/v1/ai/history/{question_id}", { params: { path: { question_id: id } } })),
   clearQuestions: () => unwrap(api.DELETE("/api/v1/ai/history")),

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { GET, POST } = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn() }));
+const { GET, POST, PATCH } = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn(), PATCH: vi.fn() }));
 vi.mock("./api/client", () => ({
-  api: { GET, POST },
+  api: { GET, POST, PATCH },
   idempotencyKey: () => "key",
   unwrap: async (call: Promise<{ data?: unknown; error?: unknown }>) => {
     const r = await call;
@@ -12,7 +12,7 @@ vi.mock("./api/client", () => ({
   },
 }));
 
-import { setMemoryOwner } from "@/features/learning-context/memory";
+import { setMemoryOwner, updateLearnerProfileMemory } from "@/features/learning-context/memory";
 import { mutations } from "./mutations";
 
 /** What the server says about this learner's quizzes. */
@@ -53,5 +53,21 @@ describe.each([
     await ask();
     GET.mockResolvedValue({ error: new Error("offline") });
     expect((await ask()).id).toBe("quiz-2");
+  });
+});
+
+it("saves the study profile without the browser's own date stamp, which the API refuses", async () => {
+  setMemoryOwner("learner-1");
+  PATCH.mockResolvedValue({ data: {} });
+  const { profile } = updateLearnerProfileMemory({ exam_or_certification: "NEET", preferred_subjects: ["Biology"] });
+  expect(profile.updated_at).toBeTruthy();
+
+  await mutations.updateMe({ display_name: "Asha", preferences: { learning_context: profile } } as never);
+
+  const { body } = PATCH.mock.calls[0][1];
+  expect(body.display_name).toBe("Asha");
+  expect(body.preferences.learning_context).toEqual({
+    status: "student", exam_or_certification: "NEET", target_company: "", role_or_apprenticeship: "", learning_goals: "",
+    preferred_subjects: ["Biology"], skill_level: "beginner",
   });
 });
