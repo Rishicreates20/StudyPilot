@@ -25,8 +25,8 @@ export default function PrivacyPage() {
         <h2>What we collect</h2>
         <ul>
           <li>
-            <strong>Early-access form:</strong> your name, email, college, graduation year, what you&apos;re
-            preparing for, an optional exam or drive month, whether you&apos;re open to a feedback call, your
+            <strong>Early-access form:</strong> your name, email, what you&apos;re preparing for, your college and
+            graduation year if you give them, an optional exam or drive month, whether you&apos;re open to a feedback call, your
             consent and when you gave it, and which link brought you (for example a LinkedIn post or a friend&apos;s
             referral code).
           </li>

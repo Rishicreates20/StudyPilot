@@ -18,8 +18,9 @@ class EarlyAccessCreate(Input):
 
     email: str = Field(max_length=254)
     name: str = Field(min_length=1, max_length=120)
-    college: str = Field(min_length=1, max_length=160)
-    grad_year: int = Field(ge=1950, le=2100, description="Year of graduation, past or expected")
+    college: str | None = Field(default=None, max_length=160, description="Optional: not every learner is at college")
+    grad_year: int | None = Field(default=None, ge=1950, le=2100,
+                                  description="Optional. Year of graduation, past or expected")
     main_goal: MainGoal
     target_month: date | None = Field(default=None, description="First placement drive or exam, any day of the month")
     open_to_call: bool = False
@@ -40,6 +41,11 @@ class EarlyAccessCreate(Input):
         if not _EMAIL.match(v):
             raise ValueError("Enter a valid email address.")
         return v
+
+    @field_validator("college")
+    @classmethod
+    def _college(cls, v: str | None) -> str | None:
+        return (v or "").strip() or None
 
     @field_validator("utm_source", "utm_medium", "utm_campaign", "utm_content", mode="before")
     @classmethod

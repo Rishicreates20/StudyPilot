@@ -35,17 +35,17 @@ export const EMPTY: EarlyAccessValues = {
   consent: false, website: "",
 };
 
-export type EarlyAccessErrors = Partial<Record<"name" | "email" | "college" | "gradYear" | "goal" | "isAdult" | "consent", string>>;
+export type EarlyAccessErrors = Partial<Record<"name" | "email" | "gradYear" | "goal" | "isAdult" | "consent", string>>;
 
 export function validateEarlyAccess(v: EarlyAccessValues, now = new Date()): EarlyAccessErrors {
   const e: EarlyAccessErrors = {};
   if (!v.name.trim()) e.name = "Enter your name.";
-  if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) e.email = "Enter your email address, like name@college.edu.in.";
-  if (!v.college.trim()) e.college = "Enter your college or university.";
+  if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) e.email = "Enter your email address, like name@example.com.";
+  // College and year are optional: plenty of learners aren't at college. A year is only checked when given.
   const year = Number(v.gradYear);
   const thisYear = now.getFullYear();
-  if (!/^\d{4}$/.test(v.gradYear.trim()) || year < thisYear - 30 || year > thisYear + 8) {
-    e.gradYear = "Enter the year you graduate (or graduated), like 2027.";
+  if (v.gradYear.trim() && (!/^\d{4}$/.test(v.gradYear.trim()) || year < thisYear - 30 || year > thisYear + 8)) {
+    e.gradYear = "Enter the year you graduate (or graduated), like 2027, or leave it empty.";
   }
   if (!v.goal) e.goal = "Pick what you're preparing for.";
   if (!v.isAdult) e.isAdult = "Early access is for people aged 18 or over.";
@@ -58,8 +58,8 @@ export function toRequest(v: EarlyAccessValues, attribution: Attribution) {
   return {
     email: v.email.trim(),
     name: v.name.trim(),
-    college: v.college.trim(),
-    grad_year: Number(v.gradYear),
+    college: v.college.trim() || null,
+    grad_year: v.gradYear.trim() ? Number(v.gradYear) : null,
     main_goal: v.goal as MainGoal,
     target_month: /^\d{4}-\d{2}$/.test(v.targetMonth) ? `${v.targetMonth}-01` : null,
     open_to_call: v.openToCall,

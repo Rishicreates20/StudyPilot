@@ -30,6 +30,14 @@ def test_form_normalises_fields():
     assert EarlyAccessCreate(**_body(referred_by_code="nope!")).referred_by_code is None
 
 
+def test_college_and_year_are_optional():
+    body = _body()
+    del body["college"], body["grad_year"]
+    f = EarlyAccessCreate(**body)
+    assert f.college is None and f.grad_year is None
+    assert EarlyAccessCreate(**_body(college="  ")).college is None
+
+
 @pytest.mark.parametrize("over", [{"is_adult": False}, {"consent_contact": False}, {"email": "a@b"},
                                   {"name": ""}, {"main_goal": "x"}, {"extra": 1}])
 def test_form_rejects(over):

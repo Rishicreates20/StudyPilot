@@ -96,8 +96,8 @@ export default function EarlyAccessPage() {
             joined?.invited
               ? "Your early access is ready. Create your account and StudyPilot will build your study plan."
               : joined
-              ? "We let students in a small group at a time and will email you when yours opens."
-              : "StudyPilot is opening to small groups of students first. Tell us a little about you, and we'll email you when your group starts."
+              ? "We let learners in a small group at a time and will email you when yours opens."
+              : "StudyPilot is opening to small groups of learners first. Tell us a little about you, and we'll email you when your group starts."
           }
           topRight={<ThemeSwitcher compact />}
           quote="From learning confusion to learning clarity."
@@ -143,11 +143,11 @@ export default function EarlyAccessPage() {
               {formError ? <NoticeBanner tone="error">{formError}</NoticeBanner> : null}
               <Input label="Your name" autoComplete="name" placeholder="e.g. Priya Sharma" value={values.name}
                 onChange={(e) => set("name", e.target.value)} error={errors.name} maxLength={120} />
-              <Input label="Email" type="email" icon="mail" autoComplete="email" placeholder="name@college.edu.in"
+              <Input label="Email" type="email" icon="mail" autoComplete="email" placeholder="name@example.com"
                 value={values.email} onChange={(e) => set("email", e.target.value)} error={errors.email} maxLength={254} />
-              <Input label="College or university" autoComplete="organization" placeholder="e.g. KIIT University"
-                value={values.college} onChange={(e) => set("college", e.target.value)} error={errors.college} maxLength={160} />
-              <Input label="Graduation year" inputMode="numeric" placeholder="e.g. 2027" maxLength={4}
+              <Input label="College or university (optional)" autoComplete="organization" placeholder="e.g. KIIT University"
+                value={values.college} onChange={(e) => set("college", e.target.value)} maxLength={160} />
+              <Input label="Graduation year (optional)" inputMode="numeric" placeholder="e.g. 2027" maxLength={4}
                 value={values.gradYear} onChange={(e) => set("gradYear", e.target.value.replace(/\D/g, ""))} error={errors.gradYear} />
 
               <div className="sp-field">

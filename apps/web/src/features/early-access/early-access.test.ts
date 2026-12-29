@@ -41,7 +41,15 @@ describe("validateEarlyAccess", () => {
 
   it("flags every missing or invalid field", () => {
     const e = validateEarlyAccess({ ...EMPTY, email: "nope", gradYear: "1990" }, now);
-    expect(Object.keys(e).sort()).toEqual(["college", "consent", "email", "goal", "gradYear", "isAdult", "name"]);
+    expect(Object.keys(e).sort()).toEqual(["consent", "email", "goal", "gradYear", "isAdult", "name"]);
+  });
+});
+
+describe("someone who isn't at college", () => {
+  const v = { ...filled, college: " ", gradYear: "" };
+  it("can join with both fields empty", () => {
+    expect(validateEarlyAccess(v, new Date("2026-12-06T00:00:00Z"))).toEqual({});
+    expect(toRequest(v, {})).toMatchObject({ college: null, grad_year: null });
   });
 });
 
