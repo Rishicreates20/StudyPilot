@@ -32,7 +32,9 @@ function LessonScreen() {
 
 /** The phone reader (below 1024px): TopBar with the timer, depth switch, the lesson, a sticky finish / quiz button. */
 function PhoneLesson({ c }: { c: LessonController }) {
-  const { topicId, topic, mode, setMode, lesson, content, loading, lessonError, timer, generate, finish, finished, quiz, cards, leave } = c;
+  const { topicId, topic, mode, setMode, lesson, content, loading, lessonError, timer, generate, finish, finished, quiz, finishAndQuiz, cards, leave } = c;
+  // "Practise again" on the results screen comes back here and starts writing on its own.
+  const writingQuiz = quiz.isPending || finishAndQuiz.isPending;
   const [askOpen, setAskOpen] = useState(false);
   const [videosOpen, setVideosOpen] = useState(false);
 
@@ -133,9 +135,9 @@ function PhoneLesson({ c }: { c: LessonController }) {
       </main>
       {content ? (
         <div className="app-thumb" data-tour="lesson-finish">
-          {finished || topic.data?.status === "completed" ? (
-            <Button size="lg" fullWidth iconEnd="chevron-right" loading={quiz.isPending} onClick={() => quiz.mutate()}>
-              {quiz.isPending ? "Writing your quiz…" : "Take the quiz"}
+          {finished || writingQuiz || topic.data?.status === "completed" ? (
+            <Button size="lg" fullWidth iconEnd="chevron-right" loading={writingQuiz} onClick={() => quiz.mutate()}>
+              {writingQuiz ? "Writing your quiz…" : "Take the quiz"}
             </Button>
           ) : (
             <Button size="lg" fullWidth icon="check" loading={finish.isPending} onClick={() => finish.mutate()}>

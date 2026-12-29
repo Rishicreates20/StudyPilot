@@ -1,0 +1,55 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { GET, POST } = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn() }));
+vi.mock("./api/client", () => ({
+  api: { GET, POST },
+  idempotencyKey: () => "key",
+  unwrap: async (call: Promise<{ data?: unknown; error?: unknown }>) => {
+    const r = await call;
+    if (r.error) throw r.error;
+    return r.data;
+  },
+}));
+
+import { mutations } from "./mutations";
+
+/** What the server says about this learner's quizzes. */
+const onServer = (...quizzes: { id: string; attempts: number }[]) => GET.mockResolvedValue({ data: quizzes });
+
+describe.each([
+  ["a topic", () => mutations.generateAssessment("topic-1")],
+  ["the learner's notes", () => mutations.quizFromDocuments(["doc-1"])],
+])("asking for a quiz on %s again", (_name, ask) => {
+  beforeEach(() => {
+    localStorage.clear();
+    let n = 0;
+    GET.mockReset();
+    POST.mockReset().mockImplementation(async () => ({ data: { id: `quiz-${++n}`, questions: [] } }));
+  });
+
+  it("writes new questions once the last quiz was handed in", async () => {
+    expect((await ask()).id).toBe("quiz-1");
+    onServer({ id: "quiz-1", attempts: 1 });
+    expect((await ask()).id).toBe("quiz-2");
+  });
+
+  it("goes back to a quiz that was never handed in, without writing another", async () => {
+    await ask();
+    onServer({ id: "quiz-1", attempts: 0 });
+    expect((await ask()).id).toBe("quiz-1");
+    expect(POST).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a quiz this account doesn't have", async () => {
+    await ask();
+    onServer();
+    expect((await ask()).id).toBe("quiz-2");
+  });
+
+  it("still gives the learner a quiz when the check fails", async () => {
+    await ask();
+    GET.mockResolvedValue({ error: new Error("offline") });
+    expect((await ask()).id).toBe("quiz-2");
+  });
+});

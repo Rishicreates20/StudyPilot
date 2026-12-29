@@ -95,9 +95,13 @@ async def generate_assessment(db: AsyncSession, user_id: uuid.UUID, body: Assess
         ctx += format_learner_context(profile.preferences)
     ctx += [f"Requested difficulty: {body.difficulty}", f"Number of questions: {body.question_count}",
             f"Allowed question types: {', '.join(body.question_types)}"]
+    # Newest first, so practising again never brings back the questions whose answers were just shown.
+    same_source = (Assessment.topic_id == topic.id if topic
+                   else Assessment.source_document_ids == list(body.document_ids))
     previous = (await db.execute(select(Question.prompt).join(Assessment, Assessment.id == Question.assessment_id)
-                                 .where(Assessment.user_id == user_id, Assessment.topic_id == body.topic_id)
-                                 .limit(30))).scalars().all() if topic else []
+                                 .where(Assessment.user_id == user_id, same_source)
+                                 .order_by(Assessment.created_at.desc(), Question.position)
+                                 .limit(30))).scalars().all()
     if previous:
         ctx.append("Avoid repeating these earlier questions:\n- " + "\n- ".join(p[:200] for p in previous))
     if hits:

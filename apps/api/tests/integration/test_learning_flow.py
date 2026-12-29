@@ -2,7 +2,9 @@
 
 import pytest
 
+from app.ai.provider import FakeProvider
 from tests.conftest import drain_jobs
+from tests.integration.test_study_notes import _doc
 
 pytestmark = pytest.mark.db
 
@@ -222,3 +224,54 @@ async def test_roadmap_generation_dedupes_and_requires_owned_goal(make_user):
     other = make_user()
     r = await other.post("/api/v1/roadmaps/generate", json={"goal_id": g["id"]})
     assert r.status_code == 404
+
+
+async def test_practising_again_steers_away_from_the_questions_just_answered(make_user, monkeypatch):
+    prompts: list[str] = []
+    original = FakeProvider.complete_json
+
+    async def spy(self, req):
+        if req.schema_name.startswith("quiz"):
+            prompts.append(req.user)
+        return await original(self, req)
+
+    monkeypatch.setattr(FakeProvider, "complete_json", spy)
+    u = make_user()
+    _goal, roadmap = await _goal_with_active_roadmap(u)
+    topic = roadmap["modules"][0]["topics"][0]
+    doc_id, other_id = await _doc(u), await _doc(u)
+    for source in ({"topic_id": topic["id"]}, {"document_ids": [doc_id]}):
+        prompts.clear()
+        first = (await u.post("/api/v1/assessments/generate", json={**source, "question_count": 3})).json()
+        again = await u.post("/api/v1/assessments/generate", json={**source, "question_count": 3})
+        assert again.status_code == 201 and again.json()["id"] != first["id"]
+        asked = [q["prompt"] for q in first["questions"]]
+        assert not any(p in prompts[0] for p in asked)
+        assert all(p in prompts[1] for p in asked), source
+
+    # Another document's quiz isn't "the same questions".
+    prompts.clear()
+    await u.post("/api/v1/assessments/generate", json={"document_ids": [other_id], "question_count": 3})
+    assert "Avoid repeating" not in prompts[0]
+
+
+async def test_only_the_newest_questions_are_avoided(make_user, monkeypatch):
+    """The prompt has room for 30 earlier questions: they must be the ones the learner saw last."""
+    prompts: list[str] = []
+    original = FakeProvider.complete_json
+
+    async def spy(self, req):
+        result = await original(self, req)
+        if req.schema_name.startswith("quiz"):
+            prompts.append(req.user)
+            result.text = result.text.replace("Question ", f"Round {len(prompts)} question ")
+        return result
+
+    monkeypatch.setattr(FakeProvider, "complete_json", spy)
+    u = make_user()
+    _goal, roadmap = await _goal_with_active_roadmap(u)
+    body = {"topic_id": roadmap["modules"][0]["topics"][0]["id"], "question_count": 10}
+    for _ in range(5):
+        assert (await u.post("/api/v1/assessments/generate", json=body)).status_code == 201
+    assert "Round 4 question" in prompts[4] and "Round 2 question" in prompts[4]
+    assert "Round 1 question" not in prompts[4]
