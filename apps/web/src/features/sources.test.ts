@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DocumentItem } from "@/lib/api/types";
-import { matchesFilter, sourceCardProps, youtubeId } from "./sources";
+import { isLinkOnly, isReadable, matchesFilter, sourceCardProps, youtubeId } from "./sources";
 
 const base: DocumentItem = {
   id: "d1", kind: "note", source_type: "pdf", title: "Index laws", filename: "notes.pdf", mime_type: "application/pdf",
@@ -19,6 +19,14 @@ describe("sourceCardProps", () => {
   it("shows processing and failure states", () => {
     expect(sourceCardProps({ ...base, status: "queued" })).toMatchObject({ status: "processing", statusLabel: "Queued" });
     expect(sourceCardProps({ ...base, status: "failed", failure_message: "Scanned pages only" })).toMatchObject({ status: "failed", detail: "Scanned pages only" });
+  });
+  it("tells a video saved as a link from a partly read file", () => {
+    const partial = { ...base, status: "partial" };
+    expect(sourceCardProps(partial).statusLabel).toBe("Partly read");
+    expect([isLinkOnly(partial), isReadable(partial)]).toEqual([false, true]);
+    const link = { ...partial, kind: "video", source_type: "youtube", chunk_count: 0 };
+    expect(sourceCardProps(link).statusLabel).toBe("Link only");
+    expect([isLinkOnly(link), isReadable(link)]).toEqual([true, false]);
   });
   it("uses the host for links and videos", () => {
     expect(sourceCardProps({ ...base, kind: "video", source_type: "youtube", external_url: "https://www.youtube.com/watch?v=x" })).toMatchObject({ type: "video", meta: "youtube.com" });

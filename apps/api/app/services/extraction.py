@@ -5,12 +5,15 @@ from __future__ import annotations
 
 import asyncio
 import io
+import logging
 import re
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from urllib.parse import parse_qs, urlsplit
 
 from app.services.chunking import Page
+
+log = logging.getLogger("studypilot.extraction")
 
 ALLOWED_MIME: dict[str, str] = {
     "application/pdf": "pdf",
@@ -364,6 +367,9 @@ def _fmt_ts(seconds: float) -> str:
     return f"{s // 3600}:{s % 3600 // 60:02d}:{s % 60:02d}" if s >= 3600 else f"{s // 60}:{s % 60:02d}"
 
 
+TRANSCRIPT_REFUSED = "YouTube wouldn't give us this video's transcript, so we saved it as a link."
+
+
 async def extract_youtube(video_id: str, language: str | None) -> Extracted:
     langs = [language] if language else []
     langs += [x for x in ("en", "hi", "or") if x not in langs]
@@ -374,6 +380,11 @@ async def extract_youtube(video_id: str, language: str | None) -> Extracted:
         if name in ("TranscriptsDisabled", "NoTranscriptFound", "VideoUnavailable", "VideoUnplayable"):
             raise ExtractionError("TRANSCRIPT_UNAVAILABLE",
                                   "This video has no transcript we can read, so we saved it as a link.") from exc
+        # The message can hold the whole response, so log only the type: it tells a block from an outage.
+        log.warning("youtube transcript fetch failed: %s", name)
+        if name in ("RequestBlocked", "IpBlocked", "PoTokenRequired", "AgeRestricted"):
+            # YouTube often refuses servers. Trying again a few seconds later gets the same answer.
+            raise ExtractionError("TRANSCRIPT_BLOCKED", TRANSCRIPT_REFUSED) from exc
         raise ExtractionError("TRANSCRIPT_FETCH_FAILED", "We couldn't load this video's transcript.",
                               retryable=True) from exc
     # Group into ~2 minute windows; the "page" is the window start in seconds so citations can deep-link.

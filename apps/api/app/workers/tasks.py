@@ -26,6 +26,7 @@ from app.services.chunking import Page, chunk_pages
 from app.services.doc_files import batch_names, download_original, ocr_path
 from app.services.extraction import (
     NO_PDF_TEXT,
+    TRANSCRIPT_REFUSED,
     Extracted,
     ExtractionError,
     check_ocr_allowed,
@@ -129,10 +130,13 @@ async def document_ingest(job: Job) -> dict[str, Any]:
             if ocr_pages and not extracted.pages:
                 raise ExtractionError("NO_TEXT_FOUND", NO_PDF_TEXT)
     except ExtractionError as exc:
-        if exc.code == "TRANSCRIPT_UNAVAILABLE":
+        last_try = job.attempts >= job.max_attempts
+        if exc.code in ("TRANSCRIPT_UNAVAILABLE", "TRANSCRIPT_BLOCKED") or (
+                exc.code == "TRANSCRIPT_FETCH_FAILED" and last_try):
             # The video is still a useful saved link; it just can't be searched.
+            message = TRANSCRIPT_REFUSED if exc.code == "TRANSCRIPT_FETCH_FAILED" else exc.message
             await _mark_document(job.user_id, doc_id, status="partial", failure_code=exc.code,
-                                 failure_message=exc.message, metadata_=meta, chunk_count=0, **updates)
+                                 failure_message=message, metadata_=meta, chunk_count=0, **updates)
             return {"document_id": str(doc_id), "chunks": 0, "status": "partial"}
         raise JobFailure(exc.code, exc.message, retryable=exc.retryable) from exc
     except AppError as exc:  # e.g. UnsafeURL / URL fetch errors

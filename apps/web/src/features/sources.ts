@@ -12,6 +12,12 @@ export function isPasted(d: DocumentItem): boolean {
   return d.source_type === "text" && d.filename === "notes.txt";
 }
 
+/** Whether we have text from this source to study, quiz or answer from. */
+export const isReadable = (d: DocumentItem) => (d.status === "ready" || d.status === "partial") && !isLinkOnly(d);
+
+/** A video saved without its transcript: it can be opened, but there's nothing in it we can read. */
+export const isLinkOnly = (d: DocumentItem) => d.status === "partial" && !d.chunk_count;
+
 type CardType = "note" | "quiz" | "video" | "link" | "assignment";
 type CardStatus = "ready" | "processing" | "failed" | "due" | "overdue" | "done" | "new";
 
@@ -67,7 +73,7 @@ function cardProps(d: DocumentItem): { type: CardType; meta?: string; detail?: s
       return { type, meta, status: due.overdue ? "overdue" : "due", statusLabel: due.label };
     }
   }
-  return { type, meta, status: "ready", statusLabel: d.status === "partial" ? "Partly read" : undefined };
+  return { type, meta, status: "ready", statusLabel: isLinkOnly(d) ? "Link only" : d.status === "partial" ? "Partly read" : undefined };
 }
 
 export type Filter = "all" | "notes" | "quizzes" | "sources" | "assignments";
