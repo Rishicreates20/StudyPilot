@@ -10,6 +10,18 @@ import {
   putCachedInMemory,
 } from "@/features/learning-context/memory";
 
+/**
+ * A quiz this device already has for the same request, but only while the learner hasn't handed it in: once submitted,
+ * its answers have been shown, so practising again needs new questions. The server decides (the quiz may have been
+ * taken on another device, or belong to another account); if it can't say, a new quiz is written.
+ */
+async function openQuiz(sig: string): Promise<Assessment | null> {
+  const cached = getCachedFromMemory<Assessment>(sig);
+  if (!cached) return null;
+  const mine = await unwrap(api.GET("/api/v1/assessments", { params: { query: { limit: 100 } } })).catch(() => []);
+  return mine.some((a) => a.id === cached.id && a.attempts === 0) ? cached : null;
+}
+
 /** Thin wrappers around the write endpoints so screens read as intent. */
 export const mutations = {
   updateMe: (body: ProfileUpdate) => unwrap(api.PATCH("/api/v1/users/me", { body })),
@@ -56,8 +68,8 @@ export const mutations = {
     const mem = loadLearningMemory();
     const sig = buildContentSignature("quiz", topicId, mem.profile, "topic-5");
     if (!regenerate) {
-      const cached = getCachedFromMemory<Assessment>(sig);
-      if (cached) return cached;
+      const open = await openQuiz(sig);
+      if (open) return open;
     }
     const res = await unwrap(
       api.POST("/api/v1/assessments/generate", {
@@ -72,8 +84,8 @@ export const mutations = {
     const mem = loadLearningMemory();
     const sig = buildContentSignature("quiz", documentIds.join(","), mem.profile, `docs-${questionCount}`);
     if (!regenerate) {
-      const cached = getCachedFromMemory<Assessment>(sig);
-      if (cached) return cached;
+      const open = await openQuiz(sig);
+      if (open) return open;
     }
     const res = await unwrap(
       api.POST("/api/v1/assessments/generate", {
