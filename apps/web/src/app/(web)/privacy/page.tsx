@@ -54,7 +54,7 @@ export default function PrivacyPage() {
         <h2>Who helps us run StudyPilot</h2>
         <ul>
           <li><strong>Supabase</strong> stores the database, sign-in and uploaded files.</li>
-          <li><strong>Neon</strong> stores your AI questions and answers, in a separate database in Singapore.</li>
+          <li><strong>Neon</strong> stores your AI questions and answers, in a separate database outside India.</li>
           <li><strong>Google (Gemini API)</strong> generates roadmaps, lessons, quizzes and answers from what you type or upload.</li>
           <li><strong>Vercel</strong> hosts the website and app.</li>
           <li><strong>An email delivery service</strong> (such as Resend or an SMTP provider) will send automated emails once they&apos;re switched on. We&apos;ll name it here when we do.</li>
