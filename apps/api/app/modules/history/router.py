@@ -20,8 +20,9 @@ PREVIEW_CHARS = 200
 
 def _item(r: dict[str, Any]) -> QuestionHistoryItem:
     a = r["answer"]
-    # When the notes didn't cover the question, the explanation is the answer worth previewing.
-    text = (not a.get("grounded") and a.get("general_explanation")) or a.get("answer") or ""
+    # When the notes didn't cover the question, the explanation is the answer worth previewing (as AnswerCard shows it).
+    uncovered = not a.get("grounded") and not a.get("citations")
+    text = (uncovered and a.get("general_explanation")) or a.get("answer") or ""
     return QuestionHistoryItem(
         id=r["id"], question=r["question"], topic_id=r["topic_id"], topic_title=r["topic_title"],
         section=r["section"], created_at=r["created_at"], grounded=bool(a.get("grounded")),

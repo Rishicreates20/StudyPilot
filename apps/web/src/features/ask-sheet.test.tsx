@@ -28,6 +28,14 @@ describe("AnswerCard", () => {
     expect(text({ coverage_note: "Nothing about this in your notes." })).toContain("Nothing about this in your notes.");
   });
 
+  it("keeps an answer that cites the notes first, even when they cover only part of the question", () => {
+    const cite = { document_id: "d", document_title: "Graph notes", chunk_id: "c", page_number: 2, page_unit: "page" as const, section: null, snippet: "a queue", url: null };
+    const t = text({ answer: "Your notes cover the queue.", citations: [cite], general_explanation: "The rest is general.", coverage_note: "Speed isn't covered." });
+    expect(t.startsWith("Your notes cover the queue.")).toBe(true);
+    expect(t.indexOf("Graph notes")).toBeLessThan(t.indexOf("General explanation, not from your sources"));
+    expect(t).toContain("Speed isn't covered.");
+  });
+
   it("keeps the answer from the notes first when they cover it", () => {
     const t = text({ grounded: true, answer: "From the notes.", general_explanation: "Extra background.", coverage_note: "Page 2 is missing." });
     expect(t.startsWith("From the notes.")).toBe(true);

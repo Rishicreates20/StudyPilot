@@ -16,6 +16,7 @@ import { mutations } from "@/lib/mutations";
 import { MathText } from "@/components/math-text";
 import { askSection, useMoreQuestions, useSectionWriter, useStudyProgress } from "./api";
 import { LEVELS, QUICK_ASKS, pageRange, score } from "./logic";
+import { leadsWithExplanation } from "@/features/ask-sheet";
 import { detectSmartContext, hasConfiguredProfileContext } from "@/features/learning-context/memory";
 import { ProfileUpdateReminder } from "@/features/learning-context/profile-update-reminder";
 import { useLearningMemory } from "@/features/learning-context/use-learning-memory";
@@ -383,7 +384,7 @@ function AskSection({ docId, title }: { docId: string; title: string }) {
                 <PersonaTag tone="primary" pointer="right">{q}</PersonaTag>
               </div>
               <div className="study-answer">
-                {!a.grounded && a.general_explanation ? (
+                {leadsWithExplanation(a) ? (
                   <>
                     <span className="app-caption app-muted" style={{ fontWeight: 600 }}>General explanation, not from your note</span>
                     <p className="app-p" style={{ whiteSpace: "pre-line" }}><MathText text={a.general_explanation} /></p>
@@ -397,7 +398,7 @@ function AskSection({ docId, title }: { docId: string; title: string }) {
                     From your note: {a.citations.map((c) => (c.page_number != null && c.page_unit === "page" ? `p.${c.page_number}` : c.section ?? "")).filter(Boolean).join(", ") || "this section"}
                   </p>
                 ) : null}
-                {!a.grounded && !a.general_explanation ? <p className="app-caption app-muted app-p">{a.coverage_note ?? "Your note doesn't cover this."}</p> : null}
+                {!a.grounded && !leadsWithExplanation(a) ? <p className="app-caption app-muted app-p">{a.coverage_note ?? "Your note doesn't cover this."}{a.general_explanation ? <> In general: <MathText text={a.general_explanation} /></> : null}</p> : null}
               </div>
             </div>
           ))}
