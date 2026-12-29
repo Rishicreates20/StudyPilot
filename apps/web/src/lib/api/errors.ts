@@ -77,9 +77,19 @@ export function isNotFound(e: unknown): boolean {
   return e instanceof ApiError && e.status === 404;
 }
 
+/** The refused fields in words: `preferences.learning_context.target_company` is "target company". */
+function invalidFields(e: ApiError): string[] {
+  const names = e.details.map((d) => d.field.split(".").filter((part) => !/^\d+$/.test(part)).pop() ?? "");
+  return [...new Set(names.filter((n) => n && n !== "body").map((n) => n.replace(/_/g, " ")))];
+}
+
 /** A sentence to show the learner for any thrown value. */
 export function errorMessage(e: unknown): string {
-  if (e instanceof ApiError) return e.message;
+  if (e instanceof ApiError) {
+    // The API's catch-all message says nothing useful; its more specific ones are written for the learner.
+    const fields = e.message === "Some fields are invalid." ? invalidFields(e) : [];
+    return fields.length ? `Check this and try again: ${fields.join(", ")}.` : e.message;
+  }
   if (e instanceof Error && e.message) return e.message;
   return "Something went wrong. Try again.";
 }
