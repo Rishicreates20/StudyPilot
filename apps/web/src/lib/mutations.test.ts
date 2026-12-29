@@ -12,6 +12,7 @@ vi.mock("./api/client", () => ({
   },
 }));
 
+import { setMemoryOwner } from "@/features/learning-context/memory";
 import { mutations } from "./mutations";
 
 /** What the server says about this learner's quizzes. */
@@ -23,6 +24,7 @@ describe.each([
 ])("asking for a quiz on %s again", (_name, ask) => {
   beforeEach(() => {
     localStorage.clear();
+    setMemoryOwner("learner-1");
     let n = 0;
     GET.mockReset();
     POST.mockReset().mockImplementation(async () => ({ data: { id: `quiz-${++n}`, questions: [] } }));

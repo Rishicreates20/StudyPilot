@@ -17,6 +17,7 @@ import { ExportButton } from "@/features/export-button";
 import {
   LEARNER_STATUS_OPTIONS,
   defaultLearnerProfile,
+  forgetLearningMemory,
   hasConfiguredProfileContext,
   parseSubjectsList,
   type LearnerProfileContext,
@@ -228,6 +229,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
   const deleteAccount = useMutation({
     mutationFn: () => mutations.deleteMe(),
     onSuccess: async () => {
+      forgetLearningMemory();
       await signOut();
       router.replace("/sign-in");
     },
