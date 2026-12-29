@@ -43,9 +43,18 @@ class Hit:
         return self.external_url
 
 
+async def embed_query(query: str) -> list[float]:
+    try:
+        [vec] = await get_embedder().embed([query], "query")
+    except ProviderError as exc:
+        raise UpstreamUnavailable("Search is temporarily unavailable. Try again shortly.",
+                                  code="EMBEDDING_UNAVAILABLE", retryable=exc.retryable) from exc
+    return vec
+
+
 async def retrieve(db: AsyncSession, *, user_id: uuid.UUID, query: str,
                    document_ids: list[uuid.UUID] | None = None, top_k: int = 6,
-                   candidates: int = 30) -> list[Hit]:
+                   candidates: int = 30, query_vec: list[float] | None = None) -> list[Hit]:
     base = (
         select(DocumentChunk, Document.title, Document.source_type, Document.external_url)
         .join(Document, Document.id == DocumentChunk.document_id)
@@ -58,11 +67,7 @@ async def retrieve(db: AsyncSession, *, user_id: uuid.UUID, query: str,
     ranks: dict[uuid.UUID, float] = {}
     rows: dict[uuid.UUID, tuple] = {}
 
-    try:
-        [qvec] = await get_embedder().embed([query], "query")
-    except ProviderError as exc:
-        raise UpstreamUnavailable("Search is temporarily unavailable. Try again shortly.",
-                                  code="EMBEDDING_UNAVAILABLE", retryable=exc.retryable) from exc
+    qvec = query_vec if query_vec is not None else await embed_query(query)
     vec_stmt = (base.where(DocumentChunk.embedding.is_not(None))
                 .order_by(DocumentChunk.embedding.cosine_distance(qvec)).limit(candidates))
     for rank, row in enumerate((await db.execute(vec_stmt)).all(), start=1):

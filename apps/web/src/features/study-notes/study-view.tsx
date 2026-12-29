@@ -350,11 +350,13 @@ function PracticeQuestion({ n, q, chosen, onAnswer, pageUnit }: {
 }
 
 function AskSection({ docId, title }: { docId: string; title: string }) {
+  const qc = useQueryClient();
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState<{ q: string; a: AskAnswer }[]>([]);
   const ask = useMutation({
     mutationFn: (q: string) => askSection(docId, title, q),
     onSuccess: (a, q) => {
+      if (a.history_id) qc.invalidateQueries({ queryKey: qk.questions });
       setAsked((l) => [...l, { q, a }]);
       setQuestion("");
     },

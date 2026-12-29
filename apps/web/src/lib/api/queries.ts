@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "./client";
 import { isNotFound } from "./errors";
 import type { Job } from "./types";
@@ -35,6 +35,9 @@ export const qk = {
   job: (id: string) => ["job", id] as const,
   resources: (topicId: string, lang: string) => ["resources", topicId, lang] as const,
   shareLinks: (goalId: string) => ["share-links", goalId] as const,
+  questions: ["questions"] as const,
+  questionSearch: (q: string) => ["questions", "list", q] as const,
+  question: (id: string) => ["questions", "one", id] as const,
   usage: ["usage"] as const,
   library: ["resources", "library"] as const,
   playlists: ["playlists"] as const,
@@ -54,6 +57,21 @@ export const fetchMe = () => unwrap(api.GET("/api/v1/users/me"));
 /** Today's AI and live video-search allowances (used, limit, remaining) and when they reset. */
 export const useUsage = (enabled = true) =>
   useQuery({ queryKey: qk.usage, enabled, staleTime: 15_000, queryFn: () => unwrap(api.GET("/api/v1/users/me/usage")) });
+
+/** Past AI questions, newest first. With `q`, the first page also carries questions close to it in meaning. */
+export const useQuestions = (q: string) =>
+  useInfiniteQuery({
+    queryKey: qk.questionSearch(q),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => unwrap(api.GET("/api/v1/ai/history", { params: { query: { q: q || undefined, cursor: pageParam } } })),
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+  });
+
+export const useQuestion = (id: string) =>
+  useQuery({
+    queryKey: qk.question(id),
+    queryFn: () => unwrap(api.GET("/api/v1/ai/history/{question_id}", { params: { path: { question_id: id } } })),
+  });
 
 export const useGoals = (status?: "active" | "paused" | "archived" | "completed") =>
   useQuery({

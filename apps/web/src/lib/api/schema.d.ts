@@ -17,9 +17,9 @@ export interface paths {
         post?: never;
         /**
          * Delete Me
-         * @description Delete the learner's StudyPilot data: stored files first (so a storage outage leaves everything intact and
-         *     retryable), then the profile, which cascades to every user-owned row. The Supabase Auth identity itself is
-         *     removed through Supabase Auth.
+         * @description Delete the learner's StudyPilot data: saved AI questions and stored files first (so an outage there stops
+         *     the deletion with the account intact and retryable), then the profile, which cascades to every user-owned row.
+         *     The Supabase Auth identity itself is removed through Supabase Auth.
          */
         delete: operations["delete_me_api_v1_users_me_delete"];
         options?: never;
@@ -1917,6 +1917,46 @@ export interface paths {
         patch: operations["update_progress_api_v1_documents__document_id__study_progress_patch"];
         trace?: never;
     };
+    "/api/v1/ai/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List History
+         * @description The learner's past questions, newest first. With `q`, `items` contain every word of it (in the question, the
+         *     answer or the source titles) and `related` are questions close to it in meaning.
+         */
+        get: operations["list_history_api_v1_ai_history_get"];
+        put?: never;
+        post?: never;
+        /** Clear History */
+        delete: operations["clear_history_api_v1_ai_history_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/history/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get History Item */
+        get: operations["get_history_item_api_v1_ai_history__question_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete History Item */
+        delete: operations["delete_history_item_api_v1_ai_history__question_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -2027,6 +2067,11 @@ export interface components {
             document_ids?: string[];
             /** Topic Id */
             topic_id?: string | null;
+            /**
+             * Section
+             * @description Note section the question is about
+             */
+            section?: string | null;
             /** Language */
             language?: ("en" | "hi" | "or") | null;
             /**
@@ -2056,6 +2101,8 @@ export interface components {
              * @default true
              */
             ai_generated?: boolean;
+            /** History Id */
+            history_id?: string | null;
         };
         /** AssessmentGenerate */
         AssessmentGenerate: {
@@ -3931,6 +3978,72 @@ export interface components {
              * @default Watching a lecture doesn't change topic mastery. Take a quick check to update it.
              */
             mastery_note?: string;
+        };
+        /** QuestionHistoryDetail */
+        QuestionHistoryDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Question */
+            question: string;
+            /** Answer Preview */
+            answer_preview: string;
+            /** Grounded */
+            grounded: boolean;
+            /** Topic Id */
+            topic_id: string | null;
+            /** Topic Title */
+            topic_title: string | null;
+            /** Section */
+            section: string | null;
+            /** Sources */
+            sources: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            answer: components["schemas"]["AskOut"];
+        };
+        /** QuestionHistoryItem */
+        QuestionHistoryItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Question */
+            question: string;
+            /** Answer Preview */
+            answer_preview: string;
+            /** Grounded */
+            grounded: boolean;
+            /** Topic Id */
+            topic_id: string | null;
+            /** Topic Title */
+            topic_title: string | null;
+            /** Section */
+            section: string | null;
+            /** Sources */
+            sources: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** QuestionHistoryPage */
+        QuestionHistoryPage: {
+            /** Enabled */
+            enabled: boolean;
+            /** Items */
+            items: components["schemas"]["QuestionHistoryItem"][];
+            /** Related */
+            related: components["schemas"]["QuestionHistoryItem"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
         };
         /**
          * QuestionOut
@@ -11895,6 +12008,198 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StudyProgressOut"];
                 };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_history_api_v1_ai_history_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionHistoryPage"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    clear_history_api_v1_ai_history_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_history_item_api_v1_ai_history__question_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionHistoryDetail"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_history_item_api_v1_ai_history__question_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Missing or invalid session */
             401: {

@@ -98,6 +98,15 @@ export default function VaultPage() {
             action={<IconButton icon="chevron-right" label="Open playlists" onClick={() => router.push("/playlists")} />}
           />
         )}
+        {isDemo ? null : (
+          <TopicRow
+            title="Past questions"
+            meta="Everything you asked the AI, with its answers"
+            icon="clock"
+            tone="sun"
+            action={<IconButton icon="chevron-right" label="Open past questions" onClick={() => router.push("/vault/questions")} />}
+          />
+        )}
         {docs.error ? <ErrorNotice error={docs.error} title="Couldn't load your library" onRetry={() => docs.refetch()} /> : null}
         {loading ? (
           <SourceSkeletons count={3} type={filter === "quizzes" ? "quiz" : filter === "assignments" ? "assignment" : filter === "sources" ? "link" : "note"} />
@@ -249,7 +258,7 @@ function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => voi
         {confirm ? (
           <NoticeBanner tone="error" title="Delete this source?">
             <div className="app-stack app-stack--sm">
-              <span>It&apos;s removed from your Vault and won&apos;t be used in answers or lessons.</span>
+              <span>It&apos;s removed from your Vault and won&apos;t be used in answers or lessons. Past questions keep the passages they quoted until you delete them.</span>
               <div className="app-row" style={{ gap: 8 }}>
                 <Button size="sm" variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>Delete</Button>
                 <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>Keep it</Button>

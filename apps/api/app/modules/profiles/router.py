@@ -12,6 +12,7 @@ from app.core.database import service_session
 from app.core.security import CurrentUser, _provisioned, get_current_user, get_db
 from app.models import AuditLog, Document, Export, Profile
 from app.modules.common import screen_text
+from app.modules.history import store as history
 from app.schemas.profile import LearnerContextSettings, ProfileOut, ProfileUpdate, UsageAllowance, UsageOut
 from app.services.doc_files import stored_paths
 from app.services.storage import get_storage
@@ -77,10 +78,11 @@ async def update_me(body: ProfileUpdate, user: CurrentUser = Depends(get_current
 @router.delete("/me", status_code=status.HTTP_200_OK)
 async def delete_me(request: Request, user: CurrentUser = Depends(get_current_user),
                     db: AsyncSession = Depends(get_db)) -> dict:
-    """Delete the learner's StudyPilot data: stored files first (so a storage outage leaves everything intact and
-    retryable), then the profile, which cascades to every user-owned row. The Supabase Auth identity itself is
-    removed through Supabase Auth."""
+    """Delete the learner's StudyPilot data: saved AI questions and stored files first (so an outage there stops
+    the deletion with the account intact and retryable), then the profile, which cascades to every user-owned row.
+    The Supabase Auth identity itself is removed through Supabase Auth."""
     settings = get_settings()
+    questions_deleted = await history.delete_all(user.id)  # its own database: nothing cascades to it
     doc_paths = [p for (path, meta) in (await db.execute(
         select(Document.storage_path, Document.metadata_)
         .where(Document.user_id == user.id, Document.storage_path.is_not(None))
@@ -100,5 +102,6 @@ async def delete_me(request: Request, user: CurrentUser = Depends(get_current_us
     async with service_session() as s:
         s.add(AuditLog(user_id=None, action_type="account_data_deleted",
                        ip_address=request.client.host if request.client else None,
-                       payload={"subject": str(user.id), "files_deleted": len(doc_paths) + len(export_paths)}))
+                       payload={"subject": str(user.id), "files_deleted": len(doc_paths) + len(export_paths),
+                                "questions_deleted": questions_deleted}))
     return {"status": "deleted", "files_deleted": len(doc_paths) + len(export_paths)}

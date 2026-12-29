@@ -265,3 +265,9 @@ li, dd { text-wrap: pretty; }
 .app-tour__actions { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
 .app-tour__actions .sp-btn--ghost { margin-left: calc(-1 * var(--space-3)); }
 .app-tour__plane { position: absolute; left: 0; top: 0; pointer-events: none; }
+
+/* Past AI questions: one tappable card each */
+.app-question { display: grid; gap: 4px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.app-question:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; border-radius: 4px; }
+.app-question__q { font-weight: 600; overflow-wrap: anywhere; }
+.app-question__a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

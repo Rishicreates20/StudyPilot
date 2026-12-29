@@ -15,12 +15,14 @@ from pathlib import Path
 import pytest
 
 TEST_DB = os.environ.get("TEST_DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/studypilot_test")
+HISTORY_DB = TEST_DB + "_history"  # question history lives in a separate database
 SUPABASE_URL = "https://test-project.supabase.co"
 JWT_SECRET = "test-jwt-secret-with-at-least-32-characters!"
 
 os.environ.update({
     "ENVIRONMENT": "test",
     "DATABASE_URL": TEST_DB,
+    "HISTORY_DATABASE_URL": HISTORY_DB,
     "SUPABASE_URL": SUPABASE_URL,
     "SUPABASE_JWT_SECRET": JWT_SECRET,
     "SUPABASE_SERVICE_ROLE_KEY": "",
@@ -66,6 +68,8 @@ async def _prepare_database() -> bool:
     try:
         await admin.execute(f'drop database if exists "{dbname}" with (force)')
         await admin.execute(f'create database "{dbname}"')
+        await admin.execute(f'drop database if exists "{dbname}_history" with (force)')
+        await admin.execute(f'create database "{dbname}_history"')  # left empty: the app creates its table
     finally:
         await admin.close()
     conn = await asyncpg.connect(dsn)

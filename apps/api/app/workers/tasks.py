@@ -338,6 +338,8 @@ async def export_generate(job: Job) -> dict[str, Any]:
             data, filename, ctype = await build(s, export)
         except ExportInputError as exc:
             raise JobFailure("EXPORT_INPUT_INVALID", str(exc), retryable=False) from exc
+        except AppError as exc:
+            raise JobFailure(exc.code, exc.message, retryable=exc.retryable) from exc
     await set_progress(job.id, 70, "uploading")
     path = f"{job.user_id}/{export_id}/{filename}"
     await get_storage().upload(settings.storage_bucket_exports, path, data, ctype)

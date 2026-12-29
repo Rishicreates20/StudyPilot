@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <div className="min-h-dvh bg-canvas">
       <SiteNav />
-      <LegalPage title="Privacy notice" updated="7 December 2026">
+      <LegalPage title="Privacy notice" updated="29 December 2026">
         <LegalDraftNotice />
 
         <p>
@@ -35,6 +35,10 @@ export default function PrivacyPage() {
             <strong>Your studying:</strong> goals, roadmaps, lessons, quiz answers and scores, review cards, study
             time and streaks, and any notes, PDFs or links you add to your Vault.
           </li>
+          <li>
+            <strong>Your AI questions:</strong> what you ask the AI, its answers and the passages it quoted from your
+            notes, so you can reopen and search them.
+          </li>
           <li><strong>Technical records:</strong> error reports and request logs that help us fix problems.</li>
         </ul>
 
@@ -50,6 +54,7 @@ export default function PrivacyPage() {
         <h2>Who helps us run StudyPilot</h2>
         <ul>
           <li><strong>Supabase</strong> stores the database, sign-in and uploaded files.</li>
+          <li><strong>Neon</strong> stores your AI questions and answers, in a separate database in Singapore.</li>
           <li><strong>Google (Gemini API)</strong> generates roadmaps, lessons, quizzes and answers from what you type or upload.</li>
           <li><strong>Vercel</strong> hosts the website and app.</li>
           <li><strong>An email delivery service</strong> (such as Resend or an SMTP provider) will send automated emails once they&apos;re switched on. We&apos;ll name it here when we do.</li>
@@ -61,8 +66,9 @@ export default function PrivacyPage() {
         <h2>How long we keep it</h2>
         <p>
           Early-access details stay until StudyPilot launches publicly or you delete them, whichever comes first.
-          Account and study data stay until you delete your account. Deleting it removes your profile and study
-          data from the live database.
+          Account and study data stay until you delete your account. Deleting it removes your profile, study data and
+          AI questions from the live databases. You can also delete one question, or all of them, from Past questions
+          in your Vault.
         </p>
 
         <h2>Your choices and rights</h2>
