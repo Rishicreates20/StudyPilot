@@ -32,6 +32,9 @@ export default function PastQuestionsPage() {
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const related = list.data?.pages[0]?.related ?? [];
   const off = list.data?.pages[0]?.enabled === false;
+  const found = items.length + related.length;
+  // Read out by screen readers, since results change below the search box while it keeps the focus.
+  const status = !q || off || list.error ? "" : list.isPending ? "Searching" : found === 0 ? "No questions match" : `${found}${list.hasNextPage ? " or more" : ""} ${found === 1 && !list.hasNextPage ? "question" : "questions"} found`;
 
   return (
     <Frame>
@@ -41,6 +44,7 @@ export default function PastQuestionsPage() {
           <Input icon="search" placeholder="Search your questions and answers" aria-label="Search past questions" value={text} maxLength={200} onChange={(e) => setText(e.target.value)} />
         </div>
       )}
+      <p className="app-sr" role="status">{status}</p>
       <main className="app-main app-main--tight" style={{ paddingTop: 0 }}>
         {list.isPending ? (
           <ScreenSkeleton hero={false} />
@@ -48,7 +52,7 @@ export default function PastQuestionsPage() {
           <ErrorNotice error={list.error} title="Couldn't load your questions" onRetry={() => list.refetch()} />
         ) : off ? (
           <EmptyState icon="clock" title="Not switched on yet" description="Your AI questions will be saved here soon." animated={false} />
-        ) : items.length + related.length === 0 ? (
+        ) : found === 0 ? (
           q ? (
             <EmptyState icon="search" title="Nothing matches" description={`No past question matches “${q}”.`} animated={false} />
           ) : (
@@ -98,6 +102,7 @@ function QuestionSheet({ item, onClose }: { item: PastQuestion; onClose: () => v
   const qc = useQueryClient();
   const toast = useToast();
   const full = useQuestion(item.id);
+  const [confirming, setConfirming] = useState(false);
   const remove = useMutation({
     mutationFn: () => mutations.deleteQuestion(item.id),
     onSuccess: () => {
@@ -118,7 +123,19 @@ function QuestionSheet({ item, onClose }: { item: PastQuestion; onClose: () => v
       ) : (
         <AnswerCard answer={full.data.answer} />
       )}
-      <Button variant="ghost" fullWidth icon="trash-2" loading={remove.isPending} onClick={() => remove.mutate()}>Delete this question</Button>
+      {confirming ? (
+        <NoticeBanner tone="error" title="Delete this question?">
+          <div className="app-stack app-stack--sm">
+            <span>The question and its answer are removed for good.</span>
+            <div className="app-row" style={{ gap: 8 }}>
+              <Button size="sm" variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>Delete</Button>
+              <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Keep it</Button>
+            </div>
+          </div>
+        </NoticeBanner>
+      ) : (
+        <Button variant="ghost" fullWidth icon="trash-2" onClick={() => setConfirming(true)}>Delete this question</Button>
+      )}
     </AppSheet>
   );
 }

@@ -80,9 +80,13 @@ async def ask(body: AskIn, user: CurrentUser = Depends(get_current_user),
         follow_up_questions=gen.data.follow_up_questions,
         documents_searched=sorted({h.document_id for h in hits}, key=str),
     )
-    out.history_id = await store.save(
-        user.id, question=body.question, answer=out.model_dump(mode="json"), embedding=query_vec,
-        topic_id=body.topic_id, topic_title=topic_title, section=body.section)
+    # Account deletion locks the profile row before it clears the history, so holding a share of that lock while saving
+    # means a question answered during a deletion is either cleared with the rest or not saved at all.
+    if store.enabled() and await db.scalar(
+            select(Profile.id).where(Profile.id == user.id).with_for_update(read=True, key_share=True)):
+        out.history_id = await store.save(
+            user.id, question=body.question, answer=out.model_dump(mode="json", exclude={"history_id"}),
+            embedding=query_vec, topic_id=body.topic_id, topic_title=topic_title, section=body.section)
     return out
 
 

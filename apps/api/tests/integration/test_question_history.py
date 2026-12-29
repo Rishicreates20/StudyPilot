@@ -1,6 +1,7 @@
 """Saved AI questions live in a separate database without row-level security or cascades, so ownership, account
 deletion, export and outages are all checked here."""
 
+import asyncio
 import json
 
 import asyncpg
@@ -49,6 +50,7 @@ async def test_question_is_saved_and_reopens_with_its_sources(make_user):
 
     full = (await u.get(f"{URL}/{out['history_id']}")).json()
     assert full["answer"]["answer"] == out["answer"] and full["answer"]["citations"] == out["citations"]
+    assert full["answer"]["history_id"] == out["history_id"]
 
 
 async def test_search_by_words_and_by_meaning(make_user):
@@ -109,6 +111,26 @@ async def test_export_includes_questions_and_account_deletion_removes_them(make_
 
     assert (await u.delete("/api/v1/users/me")).status_code == 200
     assert await _stored(u.id) == 0 and await _stored(other.id) == 1
+
+
+async def test_answer_finishing_during_account_deletion_is_not_left_behind(make_user, monkeypatch):
+    from app.modules.history import store
+
+    u = make_user()
+    await _ask(u, "Asked earlier")
+    saving, real_save = asyncio.Event(), store.save
+
+    async def slow_save(*args, **kw):
+        saving.set()
+        await asyncio.sleep(0.5)  # long enough for the deletion to reach its own delete, if nothing made it wait
+        return await real_save(*args, **kw)
+
+    monkeypatch.setattr(store, "save", slow_save)
+    ask = asyncio.create_task(_ask(u, "Asked while deleting"))
+    await asyncio.wait_for(saving.wait(), 10)
+    assert (await u.delete("/api/v1/users/me")).status_code == 200
+    await ask
+    assert await _stored(u.id) == 0
 
 
 async def test_outage_keeps_answers_working_and_never_half_deletes(make_user, monkeypatch):

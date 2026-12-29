@@ -82,6 +82,8 @@ async def delete_me(request: Request, user: CurrentUser = Depends(get_current_us
     the deletion with the account intact and retryable), then the profile, which cascades to every user-owned row.
     The Supabase Auth identity itself is removed through Supabase Auth."""
     settings = get_settings()
+    # Locked first: an answer still being saved to the history finishes before it is cleared (see rag/router.py).
+    profile = (await db.execute(select(Profile).where(Profile.id == user.id).with_for_update())).scalar_one()
     questions_deleted = await history.delete_all(user.id)  # its own database: nothing cascades to it
     doc_paths = [p for (path, meta) in (await db.execute(
         select(Document.storage_path, Document.metadata_)
@@ -95,7 +97,6 @@ async def delete_me(request: Request, user: CurrentUser = Depends(get_current_us
         await storage.delete(settings.storage_bucket_documents, doc_paths)
     if export_paths:
         await storage.delete(settings.storage_bucket_exports, export_paths)
-    profile = (await db.execute(select(Profile).where(Profile.id == user.id))).scalar_one()
     await db.delete(profile)
     await db.flush()
     _provisioned.pop(user.id, None)

@@ -59,7 +59,7 @@ async def get_history_item(question_id: uuid.UUID,
     row = await store.get(user.id, question_id) if store.enabled() else None
     if row is None:
         raise NotFoundError("This question doesn't exist or access is denied.")
-    return QuestionHistoryDetail(**_item(row).model_dump(), answer=row["answer"])
+    return QuestionHistoryDetail(**_item(row).model_dump(), answer={**row["answer"], "history_id": row["id"]})
 
 
 @router.delete("/{question_id}", status_code=status.HTTP_204_NO_CONTENT)
