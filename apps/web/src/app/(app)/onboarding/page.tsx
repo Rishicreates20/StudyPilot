@@ -349,35 +349,35 @@ function Wizard() {
                   label="Exam or certification"
                   value={examOrCert}
                   onChange={(e) => setExamOrCert(e.target.value)}
-                  placeholder="e.g. Tata Steel Apprenticeship Exam"
+                  placeholder="e.g. IELTS, or semester exams"
                   maxLength={160}
                 />
                 <Input
                   label="Target company"
                   value={targetCompany}
                   onChange={(e) => setTargetCompany(e.target.value)}
-                  placeholder="e.g. Tata Steel"
+                  placeholder="e.g. a company you want to join"
                   maxLength={160}
                 />
                 <Input
                   label="Role or apprenticeship type"
                   value={roleOrApprenticeship}
                   onChange={(e) => setRoleOrApprenticeship(e.target.value)}
-                  placeholder="e.g. Trade Apprentice · Mechanical"
+                  placeholder="e.g. Data analyst, or trade apprentice"
                   maxLength={160}
                 />
                 <Input
                   label="Learning goals"
                   value={learningGoals}
                   onChange={(e) => setLearningGoals(e.target.value)}
-                  placeholder="e.g. Master workshop calculations & drives"
+                  placeholder="e.g. Write small programs on my own"
                   maxLength={400}
                 />
                 <Input
                   label="Preferred subjects / topics"
                   value={preferredSubjectsText}
                   onChange={(e) => setPreferredSubjectsText(e.target.value)}
-                  placeholder="e.g. Transmission of Motion and Power, Belt & Gear Drives, Industrial Safety"
+                  placeholder="e.g. Python, Statistics, English writing"
                   hint="Comma-separated topics prioritised in your recommendations"
                   maxLength={300}
                 />
