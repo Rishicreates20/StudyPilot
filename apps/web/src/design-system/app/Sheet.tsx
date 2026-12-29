@@ -21,7 +21,7 @@ export function Sheet({ open, title, onClose, footer, inline, children, classNam
         <h2 className="sp-sheet__title" id={id + "-t"}>{title}</h2>
         {onClose ? <IconButton icon="x" label="Close" onClick={onClose} /> : null}
       </div>
-      {children}
+      <div className="sp-sheet__body">{children}</div>
       {footer ? <div className="sp-sheet__foot">{footer}</div> : null}
     </div>
   );
