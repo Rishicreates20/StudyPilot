@@ -77,7 +77,6 @@ export interface PersistentLearningMemory {
 
 export interface SmartContextInput {
   profile: LearnerProfileContext;
-  activeGoalText?: string;
   fromDocumentTitle?: string | null;
   savedDocumentTitles?: string[];
   savedGoalTitles?: string[];
@@ -85,12 +84,7 @@ export interface SmartContextInput {
 }
 
 export interface SmartContextDetection {
-  isStudent: boolean;
-  isPreparingForExam: boolean;
-  isEmployedForTraining: boolean;
-  isPreparingForApprenticeship: boolean;
   hasSavedStudyData: boolean;
-  domain: "apprenticeship_technical" | "exam_prep" | "professional_training" | "academic_student";
   contextBadge: string;
   goalPlaceholder: string;
   goalHint: string;
@@ -116,7 +110,6 @@ export interface ProfileReminderEvaluation {
   reason: ProfileReminderReason;
   message: string;
   activitySignature: string;
-  suggestedFields: Partial<LearnerProfileContext>;
 }
 
 export const MEMORY_STORAGE_KEY = "studypilot-learning-memory-v1";
@@ -213,90 +206,19 @@ export function parseSubjectsList(raw: string | string[] | undefined | null): st
 }
 
 /**
- * Infers initial profile fields from a document or goal title when the learner hasn't explicitly filled them yet.
- * For example, "Transmission of Motion And Power" or "Tata Steel Apprenticeship" pre-detects mechanical/apprenticeship context.
- */
-export function inferContextFromTitle(title: string): Partial<LearnerProfileContext> {
-  const clean = title.trim();
-  if (!clean) return {};
-  const lower = clean.toLowerCase();
-
-  if (/tata\s*steel/i.test(clean)) {
-    return {
-      status: "employee",
-      exam_or_certification: "Tata Steel Apprenticeship Exam",
-      target_company: "Tata Steel",
-      role_or_apprenticeship: "Trade / Technical Apprentice",
-      preferred_subjects: ["Transmission of Motion and Power", "Workshop Technology", "Industrial Safety", "Applied Mechanics"],
-    };
-  }
-
-  if (/transmission\s+of\s+motion|motion\s+and\s+power|gear\s+drive|belt\s+drive|pulley|clutch|coupling|fitter|turner|machinist|trade\s+apprentice/i.test(lower)) {
-    return {
-      exam_or_certification: "Tata Steel Apprenticeship Exam",
-      target_company: "Tata Steel",
-      role_or_apprenticeship: "Trade Apprentice (Mechanical / Fitter)",
-      preferred_subjects: [
-        "Transmission of Motion and Power",
-        "Belt & Gear Drives",
-        "Workshop Calculation & Science",
-        "Industrial Safety & Metallurgy",
-      ],
-    };
-  }
-
-  return {};
-}
-
-/**
  * Smart Context Detection:
- * Before generating learning material or rendering suggestions, automatically checks:
- * - Is the user a student?
- * - Is the user preparing for an exam?
- * - Is the user employed and preparing for training?
- * - Is the user preparing for an apprenticeship?
- * - Does the user already have saved study data?
+ * Turns what the learner told us (their profile) and what they have used (notes, goals, topics) into suggestions and
+ * the context sent with every generation request. StudyPilot serves every stream and course, so a field, exam or
+ * company is only ever mentioned when the learner named it; it is never guessed from the words in a title.
  */
 export function detectSmartContext(input: SmartContextInput): SmartContextDetection {
   const {
     profile,
-    activeGoalText = "",
     fromDocumentTitle = null,
     savedDocumentTitles = [],
     savedGoalTitles = [],
     frequentTopics = [],
   } = input;
-
-  const combinedText = [
-    profile.exam_or_certification,
-    profile.target_company,
-    profile.role_or_apprenticeship,
-    profile.learning_goals,
-    ...profile.preferred_subjects,
-    activeGoalText,
-    fromDocumentTitle ?? "",
-    ...savedDocumentTitles,
-    ...savedGoalTitles,
-  ]
-    .join(" ")
-    .toLowerCase();
-
-  const isStudent = profile.status === "student";
-  const isEmployedForTraining =
-    profile.status === "employee" ||
-    profile.status === "professional" ||
-    Boolean(profile.target_company.trim());
-
-  const isPreparingForApprenticeship =
-    Boolean(profile.role_or_apprenticeship.trim() && /apprentice|trainee|trade|technician|fitter|operator/i.test(profile.role_or_apprenticeship)) ||
-    /apprentice|tata\s*steel|transmission\s+of\s+motion|motion\s+and\s+power|belt.*drive|gear.*drive|workshop\s+calculation|industrial\s+training|iti\b/i.test(
-      combinedText,
-    );
-
-  const isPreparingForExam =
-    Boolean(profile.exam_or_certification.trim()) ||
-    isPreparingForApprenticeship ||
-    /exam|test|certification|gate|jee|neet|board|ssc|railway|psu|assessment/i.test(combinedText);
 
   const hasSavedStudyData =
     Boolean(profile.exam_or_certification.trim()) ||
@@ -308,16 +230,11 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
     savedGoalTitles.length > 0 ||
     frequentTopics.length > 0;
 
-  let domain: SmartContextDetection["domain"] = "academic_student";
-  if (isPreparingForApprenticeship) {
-    domain = "apprenticeship_technical";
-  } else if (isEmployedForTraining) {
-    domain = "professional_training";
-  } else if (isPreparingForExam) {
-    domain = "exam_prep";
-  }
+  const exam = profile.exam_or_certification.trim();
+  const company = profile.target_company.trim();
+  const role = profile.role_or_apprenticeship.trim();
 
-  // Build context-aware topic chips instead of generic school topics.
+  // What they already study comes first, then the exam and role they named, then general topics to fill the row.
   const candidateTopics: string[] = [];
   const pushTopic = (t: string | null | undefined) => {
     const clean = (t ?? "").trim();
@@ -327,7 +244,6 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
     }
   };
 
-  // 1. If building from an uploaded note or active mechanical/apprenticeship topic, put related subtopics first
   if (fromDocumentTitle) {
     pushTopic(fromDocumentTitle);
   }
@@ -341,83 +257,32 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
     pushTopic(docTitle);
   }
 
-  if (domain === "apprenticeship_technical" || /transmission\s+of\s+motion|motion\s+and\s+power|tata\s*steel/i.test(combinedText)) {
-    const technicalTopics = [
-      "Transmission of Motion and Power",
-      "Belt & Gear Drives",
-      "Chain Drives & Clutches",
-      "Workshop Calculation & Science",
-      "Applied Mechanics & Strength of Materials",
-      "Industrial Safety & Steel Plant Operations",
-    ];
-    for (const t of technicalTopics) pushTopic(t);
-  } else if (domain === "professional_training") {
-    const role = profile.role_or_apprenticeship.trim();
-    const company = profile.target_company.trim();
-    // Industry topics need a role or company to go on. "Professional" alone could be any job.
-    const trainingTopics =
-      role || company
-        ? [
-            role ? `${role} Core Skills` : "Industrial Operations & Safety",
-            company ? `${company} Technical Standards` : "Workplace Systems & Quality",
-            "Preventive Maintenance & Troubleshooting",
-            "Technical Documentation & Reporting",
-            "Process Efficiency & Safety Compliance",
-            "Applied Problem Solving",
-          ]
-        : WORK_TOPICS;
-    for (const t of trainingTopics) pushTopic(t);
-  } else if (domain === "exam_prep") {
-    const examName = profile.exam_or_certification.trim() || "Target Exam";
-    const examTopics = [
-      `${examName} Core Syllabus`,
-      `${examName} High-Weightage Concepts`,
-      `${examName} Numerical & Applied Problems`,
-      `${examName} Previous Year Patterns`,
-      "Formula & Concept Revision",
-      "Timed Mock Practice",
-    ];
-    for (const t of examTopics) pushTopic(t);
-  } else {
-    for (const t of STARTER_TOPICS) pushTopic(t);
+  if (exam) {
+    for (const t of ["Core Syllabus", "Key Concepts", "Practice Questions", "Past Papers", "Revision Plan", "Timed Mock Test"]) pushTopic(`${exam} ${t}`);
   }
+  if (role) {
+    for (const t of ["Core Skills", "Interview Practice"]) pushTopic(`${role} ${t}`);
+  }
+  const works = profile.status === "employee" || profile.status === "professional" || Boolean(role || company);
+  for (const t of works ? WORK_TOPICS : STARTER_TOPICS) pushTopic(t);
 
   const recommendedTopics = candidateTopics.slice(0, 6);
 
   // Build context badge, hint, placeholder, and chips label
-  const targetParts = [
-    profile.exam_or_certification.trim(),
-    profile.target_company.trim(),
-    profile.role_or_apprenticeship.trim(),
-  ].filter(Boolean);
+  const targetParts = [exam, company, role].filter(Boolean);
 
-  const contextBadge =
-    targetParts.length > 0
-      ? targetParts.join(" · ")
-      : isPreparingForApprenticeship
-        ? "Apprenticeship & Technical Exam Prep"
-        : isEmployedForTraining
-          ? "Company & Role Training"
-          : isPreparingForExam
-            ? "Exam Preparation"
-            : ""; // nothing known yet, so there is nothing to say the plan is tailored to
+  const contextBadge = targetParts.join(" · "); // empty when nothing is known, so we never claim to have tailored anything
 
-  const goalPlaceholder = isPreparingForApprenticeship
-    ? "e.g. Transmission of Motion and Power for Tata Steel Apprenticeship Exam"
-    : profile.exam_or_certification
-      ? `e.g. Core topics for ${profile.exam_or_certification}`
-      : "e.g. Python for beginners";
+  const goalPlaceholder = exam ? `e.g. Core topics for ${exam}` : "e.g. Python for beginners";
 
   const goalHint =
     targetParts.length > 0
       ? `Personalised for ${targetParts.join(" · ")} — used automatically across notes, quizzes and plans`
       : fromDocumentTitle
         ? `Grounded in your uploaded note “${fromDocumentTitle}” and your preparation profile`
-        : isPreparingForApprenticeship
-          ? "Tailored to your apprenticeship exam, target company and technical subjects"
-          : hasSavedStudyData
-            ? "Matched to your preparation profile, exam target and saved study memory"
-            : "A topic, an exam or a skill. Use your own words.";
+        : hasSavedStudyData
+          ? "Matched to your preparation profile, exam target and saved study memory"
+          : "A topic, an exam or a skill. Use your own words.";
 
   const chipsLabel =
     targetParts.length > 0
@@ -438,8 +303,6 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
   ];
   if (profile.exam_or_certification.trim()) {
     promptLines.push(`Target Exam / Certification: ${profile.exam_or_certification.trim()}`);
-  } else if (isPreparingForApprenticeship) {
-    promptLines.push("Target Exam / Certification: Tata Steel Apprenticeship / Technical Trade Exam");
   }
   if (profile.target_company.trim()) {
     promptLines.push(`Target Company / Organization: ${profile.target_company.trim()}`);
@@ -455,12 +318,7 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
   }
 
   return {
-    isStudent,
-    isPreparingForExam,
-    isEmployedForTraining,
-    isPreparingForApprenticeship,
     hasSavedStudyData,
-    domain,
     contextBadge,
     goalPlaceholder,
     goalHint,
@@ -551,55 +409,23 @@ export function evaluateProfileReminder(input: ProfileReminderEvaluationInput): 
     .slice(0, 6)
     .join("|") || "none";
 
-  // Infer suggested fields from current activity without ever auto-overwriting the profile
-  let suggestedFields: Partial<LearnerProfileContext> = {};
-  for (const title of activityItems) {
-    const inferred = inferContextFromTitle(title);
-    if (Object.keys(inferred).length > 0) {
-      suggestedFields = { ...inferred, ...suggestedFields };
-      break;
-    }
-  }
-
   const hasActivity = activityItems.length > 0;
   let reason: ProfileReminderReason = null;
 
   // 1. Check if current activity is inconsistent with stored profile
   const profileConfigured = hasConfiguredProfileContext(profile);
-  if (hasActivity) {
-    const inferredExam = suggestedFields.exam_or_certification?.trim().toLowerCase();
-    const currentExam = profile.exam_or_certification.trim().toLowerCase();
-    const inferredCompany = suggestedFields.target_company?.trim().toLowerCase();
-    const currentCompany = profile.target_company.trim().toLowerCase();
-
-    const inferredMatchesProfile =
-      Boolean(inferredExam && currentExam && inferredExam === currentExam) ||
-      Boolean(inferredCompany && currentCompany && inferredCompany === currentCompany);
-
-    if (
-      (inferredExam && currentExam && inferredExam !== currentExam) ||
-      (inferredCompany && currentCompany && inferredCompany !== currentCompany)
-    ) {
-      reason = "inconsistent_activity";
-    } else if (profileConfigured && !inferredMatchesProfile) {
-      const profileCorpus = [
-        profile.exam_or_certification,
-        profile.target_company,
-        profile.role_or_apprenticeship,
-        profile.learning_goals,
-        ...profile.preferred_subjects,
-      ].join(" ");
-      const profileTokens = new Set(significantTokens(profileCorpus));
-      const primaryActivity = (currentActivityTitle || activeGoalTitles[0] || "").trim();
-      const activityTokens = significantTokens(primaryActivity);
-      if (profileTokens.size > 0 && activityTokens.length > 0) {
-        const hasOverlap = activityTokens.some((tok) => profileTokens.has(tok));
-        if (!hasOverlap) {
-          reason = "inconsistent_activity";
-        }
-      }
-    } else if (!profileConfigured && (inferredExam || inferredCompany)) {
-      // Activity clearly points to a specific exam/company, but the profile hasn't recorded it yet
+  if (hasActivity && profileConfigured) {
+    const profileCorpus = [
+      profile.exam_or_certification,
+      profile.target_company,
+      profile.role_or_apprenticeship,
+      profile.learning_goals,
+      ...profile.preferred_subjects,
+    ].join(" ");
+    const profileTokens = new Set(significantTokens(profileCorpus));
+    const primaryActivity = (currentActivityTitle || activeGoalTitles[0] || "").trim();
+    const activityTokens = significantTokens(primaryActivity);
+    if (profileTokens.size > 0 && activityTokens.length > 0 && !activityTokens.some((tok) => profileTokens.has(tok))) {
       reason = "inconsistent_activity";
     }
   }
@@ -635,7 +461,6 @@ export function evaluateProfileReminder(input: ProfileReminderEvaluationInput): 
       reason: null,
       message: PROFILE_REMINDER_MESSAGE,
       activitySignature,
-      suggestedFields,
     };
   }
 
@@ -650,7 +475,6 @@ export function evaluateProfileReminder(input: ProfileReminderEvaluationInput): 
         reason,
         message: PROFILE_REMINDER_MESSAGE,
         activitySignature,
-        suggestedFields,
       };
     }
   }
@@ -660,7 +484,6 @@ export function evaluateProfileReminder(input: ProfileReminderEvaluationInput): 
     reason,
     message: PROFILE_REMINDER_MESSAGE,
     activitySignature,
-    suggestedFields,
   };
 }
 

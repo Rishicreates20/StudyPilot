@@ -111,18 +111,3 @@
 .app-reminder__text { display: grid; gap: 2px; min-width: 0; }
 .app-reminder__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
 
-/* A suggestion under a field: one tap fills the field. */
-.app-suggest {
-  display: inline-flex; align-items: center; gap: 6px;
-  justify-self: start; max-width: 100%; min-width: 0;
-  min-height: 32px; padding: 4px 12px 4px 10px;
-  border: 1px dashed color-mix(in oklab, var(--primary) 45%, var(--border));
-  border-radius: var(--radius-full);
-  background: color-mix(in oklab, var(--lilac) 35%, var(--surface));
-  color: var(--ink); font: inherit; font-size: 13px; line-height: 18px; text-align: left; cursor: pointer;
-  transition: background-color .15s, border-color .15s;
-}
-.app-suggest:hover { background: color-mix(in oklab, var(--lilac) 60%, var(--surface)); border-style: solid; }
-.app-suggest > svg { flex: none; color: var(--primary-ink); }
-.app-suggest__label { flex: none; font-weight: 600; color: var(--ink-muted); }
-.app-suggest__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

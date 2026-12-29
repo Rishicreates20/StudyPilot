@@ -10,76 +10,48 @@ import {
   dismissProfileReminder,
   evaluateProfileReminder,
   explicitResetProfileFields,
-  inferContextFromTitle,
   parseSubjectsList,
   recordFrequentTopic,
 } from "./memory";
 
-test("inferContextFromTitle recognizes Transmission of Motion and Power and Tata Steel Apprenticeship", () => {
-  const fromDoc = inferContextFromTitle("Transmission of Motion And Power");
-  assert.equal(fromDoc.exam_or_certification, "Tata Steel Apprenticeship Exam");
-  assert.equal(fromDoc.target_company, "Tata Steel");
-  assert.ok(fromDoc.preferred_subjects?.includes("Transmission of Motion and Power"));
-
-  const fromTata = inferContextFromTitle("Tata Steel Trade Apprentice Prep");
-  assert.equal(fromTata.status, "employee");
-  assert.equal(fromTata.target_company, "Tata Steel");
-});
-
-test("detectSmartContext replaces generic school chips with apprenticeship & technical topics when note or target is present", () => {
-  const profile = {
-    ...defaultLearnerProfile(),
-    status: "employee" as const,
-    exam_or_certification: "Tata Steel Apprenticeship Exam",
-    target_company: "Tata Steel",
-    role_or_apprenticeship: "Trade Apprentice (Mechanical)",
-    preferred_subjects: ["Transmission of Motion and Power", "Belt & Gear Drives"],
-  };
-
+test("suggestions and AI context use the exam, company and role the learner named", () => {
   const ctx = detectSmartContext({
-    profile,
-    activeGoalText: "Transmission of Motion And Power",
-    fromDocumentTitle: "Transmission of Motion And Power",
+    profile: {
+      ...defaultLearnerProfile(),
+      status: "employee",
+      exam_or_certification: "NCLEX",
+      target_company: "City Hospital",
+      role_or_apprenticeship: "Nurse",
+      preferred_subjects: ["Pharmacology"],
+    },
+    fromDocumentTitle: "Ward notes",
   });
-
-  assert.equal(ctx.isStudent, false);
-  assert.equal(ctx.isPreparingForExam, true);
-  assert.equal(ctx.isEmployedForTraining, true);
-  assert.equal(ctx.isPreparingForApprenticeship, true);
   assert.equal(ctx.hasSavedStudyData, true);
-  assert.equal(ctx.domain, "apprenticeship_technical");
-
-  // Must NOT suggest generic irrelevant school topics like "English grammar" or "Algebra"
-  assert.ok(!ctx.recommendedTopics.includes("English grammar"));
-  assert.ok(!ctx.recommendedTopics.includes("Algebra"));
-  assert.ok(ctx.recommendedTopics.some((t) => t.toLowerCase() === "transmission of motion and power"));
-  assert.ok(ctx.recommendedTopics.includes("Belt & Gear Drives"));
-  assert.ok(ctx.goalHint.includes("Tata Steel Apprenticeship Exam"));
-  assert.ok(ctx.contextPrompt.includes("Tata Steel"));
+  assert.equal(ctx.contextBadge, "NCLEX · City Hospital · Nurse");
+  assert.deepEqual(ctx.recommendedTopics.slice(0, 3), ["Ward notes", "Pharmacology", "NCLEX Core Syllabus"]);
+  assert.ok(ctx.goalHint.includes("NCLEX"));
+  assert.ok(ctx.contextPrompt.includes("Target Exam / Certification: NCLEX"));
 });
 
-test("detectSmartContext detects student vs exam prep vs employee training states", () => {
-  const studentCtx = detectSmartContext({
-    profile: {
-      ...defaultLearnerProfile(),
-      status: "student",
-      exam_or_certification: "GATE Mechanical",
-    },
-  });
-  assert.equal(studentCtx.isStudent, true);
-  assert.equal(studentCtx.isPreparingForExam, true);
-  assert.equal(studentCtx.domain, "exam_prep");
+test("titles from any stream never make up an exam, company or role", () => {
+  for (const title of [
+    "Coupling in software design", "Transmission of Motion and Power", "Software testing", "Logic gates",
+    "Board games design", "Contract law", "Clinical anatomy", "Financial accounting", "Fashion design", "Agronomy",
+  ]) {
+    const ctx = detectSmartContext({
+      profile: defaultLearnerProfile(), fromDocumentTitle: title, savedDocumentTitles: [title], savedGoalTitles: [title],
+    });
+    assert.equal(ctx.contextBadge, "", title);
+    assert.doesNotMatch(ctx.contextPrompt, /target/i, title);
+    assert.doesNotMatch(ctx.recommendedTopics.slice(1).join(" "), /tata|apprentice|workshop|industrial|exam|motion/i, title);
+  }
+});
 
-  const employeeCtx = detectSmartContext({
-    profile: {
-      ...defaultLearnerProfile(),
-      status: "professional",
-      target_company: "Larsen & Toubro",
-      role_or_apprenticeship: "Graduate Engineer Trainee",
-    },
-  });
-  assert.equal(employeeCtx.isEmployedForTraining, true);
-  assert.equal(employeeCtx.hasSavedStudyData, true);
+test("someone who named an exam gets six suggestions for that exam, with no maths assumed", () => {
+  const { recommendedTopics } = detectSmartContext({ profile: { ...defaultLearnerProfile(), exam_or_certification: "CLAT" } });
+  assert.equal(recommendedTopics.length, 6);
+  for (const t of recommendedTopics) assert.match(t, /^CLAT /);
+  assert.doesNotMatch(recommendedTopics.join(" "), /numerical|formula/i);
 });
 
 test("a brand-new learner gets general suggestions, with no trade, company or exam assumed", () => {
@@ -96,6 +68,7 @@ test("someone who only says they work gets general work skills until they name a
   assert.doesNotMatch(detectSmartContext({ profile }).recommendedTopics.join(" "), /industrial|maintenance|safety/i);
   const withRole = detectSmartContext({ profile: { ...profile, role_or_apprenticeship: "Nurse" } });
   assert.ok(withRole.recommendedTopics.includes("Nurse Core Skills"));
+  assert.doesNotMatch(withRole.recommendedTopics.join(" "), /industrial|maintenance|safety/i);
 });
 
 test("buildContentSignature produces identical signatures for same profile+topic and distinct signatures when target changes", () => {
@@ -147,7 +120,6 @@ test("evaluateProfileReminder detects incomplete, inconsistent, and outdated pro
   assert.equal(inconsistent.shouldShow, true);
   assert.equal(inconsistent.reason, "inconsistent_activity");
   assert.equal(inconsistent.message, PROFILE_REMINDER_MESSAGE);
-  assert.equal(inconsistent.suggestedFields.exam_or_certification, "Tata Steel Apprenticeship Exam");
 
   // 2. Dismissing suppresses reminder during cooldown for the same activity
   const memAfterDismiss = dismissProfileReminder(
@@ -171,12 +143,11 @@ test("evaluateProfileReminder detects incomplete, inconsistent, and outdated pro
   const outdated = evaluateProfileReminder({
     profile: {
       ...defaultLearnerProfile(),
-      exam_or_certification: "Tata Steel Apprenticeship Exam",
-      target_company: "Tata Steel",
-      role_or_apprenticeship: "Trade Apprentice",
+      exam_or_certification: "NEET",
+      preferred_subjects: ["Human anatomy"],
       updated_at: "2026-11-10T10:00:00Z",
     },
-    activeGoalTitles: ["Transmission of Motion And Power"],
+    activeGoalTitles: ["Anatomy revision"],
     nowMs: Date.parse("2026-12-08T10:00:00Z"),
   });
   assert.equal(outdated.shouldShow, true);
