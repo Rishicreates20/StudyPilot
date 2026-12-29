@@ -68,7 +68,8 @@ export function AskSheet(props: { open: boolean; onClose: () => void; topicId?: 
  * Nothing in the learner's notes was used, so the general explanation is the answer: show it first. An answer that
  * cites their notes stays in front, even when it covers only part of the question.
  */
-export const leadsWithExplanation = (a: AskAnswer) => !a.grounded && !a.citations.length && !!a.general_explanation;
+export const leadsWithExplanation = (a: AskAnswer): a is AskAnswer & { general_explanation: string } =>
+  !a.grounded && !a.citations.length && !!a.general_explanation;
 
 /** One answer with the passages it came from. Shared by the Ask sheet and the saved question history. */
 export function AnswerCard({ answer: a, onFollowUp }: { answer: AskAnswer; onFollowUp?: (question: string) => void }) {
