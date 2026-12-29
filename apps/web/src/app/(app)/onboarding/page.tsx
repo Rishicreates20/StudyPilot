@@ -39,7 +39,7 @@ function Wizard() {
   const docs = useDocuments();
   const goals = useGoals();
   const { session } = useAuth();
-  const { memory, profileContext, updateProfileContext, recordTopic } = useLearningMemory(me.data);
+  const { memory, profileContext, profileReady, updateProfileContext, recordTopic } = useLearningMemory(me.data);
 
   const isNewGoal = params.get("new") === "1";
   // "Make a study plan" from a Vault source: the roadmap is built from those notes.
@@ -71,7 +71,7 @@ function Wizard() {
   // Hydrate learner profile context from Persistent Learning Memory.
   // Never automatically overwrite or reset saved profile fields; only pre-fill local draft inputs when no profile is saved yet.
   useEffect(() => {
-    if (hydratedContext) return;
+    if (hydratedContext || !profileReady) return;
     const hasSaved = hasConfiguredProfileContext(profileContext);
     if (hasSaved) {
       setStatus(profileContext.status);
@@ -97,7 +97,7 @@ function Wizard() {
     }
     setEditingContext(!(hasSaved || hasInferred));
     setHydratedContext(true);
-  }, [hydratedContext, profileContext, fromDocTitle, goalText]);
+  }, [hydratedContext, profileReady, profileContext, fromDocTitle, goalText]);
 
   // Load profile defaults (daily minutes, preferred language).
   useEffect(() => {
@@ -143,7 +143,8 @@ function Wizard() {
   const jobFailed = job.data && ["failed", "dead", "cancelled"].includes(job.data.status);
 
   function persistLearnerContext() {
-    updateProfileContext(draftProfile);
+    // Before the saved profile has loaded, the fields are blank because we haven't looked, not because the learner cleared them.
+    if (hydratedContext) updateProfileContext(draftProfile);
     if (goalText.trim()) {
       recordTopic(goalText.trim());
     }
@@ -180,10 +181,9 @@ function Wizard() {
         learning_level: level,
         ...(roleClassLabel ? { class_label: roleClassLabel } : {}),
         ...(fullName && !me.data?.display_name ? { display_name: fullName.slice(0, 80) } : {}),
-        preferences: {
-          ...(me.data?.preferences ?? {}),
-          learning_context: draftProfile,
-        },
+        ...(hydratedContext && me.data
+          ? { preferences: { ...(me.data.preferences ?? {}), learning_context: draftProfile } }
+          : {}),
       });
       qc.invalidateQueries({ queryKey: qk.me });
 
