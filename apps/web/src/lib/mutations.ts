@@ -6,7 +6,6 @@ import type {
 } from "./api/types";
 import {
   buildContentSignature,
-  detectSmartContext,
   getCachedFromMemory,
   loadLearningMemory,
   putCachedInMemory,
@@ -42,16 +41,13 @@ export const mutations = {
   updateGoal: (id: string, body: GoalUpdate) =>
     unwrap(api.PATCH("/api/v1/goals/{goal_id}", { params: { path: { goal_id: id } }, body })),
   deleteGoal: (id: string) => unwrap(api.DELETE("/api/v1/goals/{goal_id}", { params: { path: { goal_id: id } } })),
-  generateRoadmap: (goalId: string, instructions?: string, documentIds: string[] = []) => {
-    const mem = loadLearningMemory();
-    const autoContext = detectSmartContext({ profile: mem.profile, frequentTopics: mem.frequentTopics }).contextPrompt;
-    const mergedInstructions = [instructions?.trim(), autoContext].filter(Boolean).join(" | ").slice(0, 500);
-    return unwrap(
+  /** `instructions` is only what the learner asked for here: the server adds their saved study profile itself. */
+  generateRoadmap: (goalId: string, instructions?: string, documentIds: string[] = []) =>
+    unwrap(
       api.POST("/api/v1/roadmaps/generate", {
-        body: { goal_id: goalId, instructions: mergedInstructions || null, document_ids: documentIds },
+        body: { goal_id: goalId, instructions: instructions?.trim().slice(0, 1000) || null, document_ids: documentIds },
       }),
-    );
-  },
+    ),
   activateRoadmap: (id: string) => unwrap(api.POST("/api/v1/roadmaps/{roadmap_id}/activate", { params: { path: { roadmap_id: id } } })),
   setTopicStatus: (id: string, status: "active" | "completed") =>
     unwrap(api.PATCH("/api/v1/topics/{topic_id}/progress", { params: { path: { topic_id: id } }, body: { status } })),

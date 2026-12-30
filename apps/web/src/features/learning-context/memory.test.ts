@@ -30,7 +30,6 @@ test("suggestions and AI context use the exam, company and role the learner name
   assert.equal(ctx.contextBadge, "NCLEX · City Hospital · Nurse");
   assert.deepEqual(ctx.recommendedTopics.slice(0, 3), ["Ward notes", "Pharmacology", "NCLEX Core Syllabus"]);
   assert.ok(ctx.goalHint.includes("NCLEX"));
-  assert.ok(ctx.contextPrompt.includes("Target Exam / Certification: NCLEX"));
 });
 
 test("titles from any stream never make up an exam, company or role", () => {
@@ -42,7 +41,7 @@ test("titles from any stream never make up an exam, company or role", () => {
       profile: defaultLearnerProfile(), fromDocumentTitle: title, savedDocumentTitles: [title],
     });
     assert.equal(ctx.contextBadge, "", title);
-    assert.doesNotMatch(ctx.contextPrompt, /target/i, title);
+    assert.doesNotMatch(ctx.goalHint, /personalised/i, title);
     assert.doesNotMatch(ctx.recommendedTopics.slice(1).join(" "), /tata|apprentice|workshop|industrial|exam|motion/i, title);
   }
 });
