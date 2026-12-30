@@ -33,7 +33,7 @@ function LessonScreen() {
 
 /** The phone reader (below 1024px): TopBar with the timer, depth switch, the lesson, a sticky finish / quiz button. */
 function PhoneLesson({ c }: { c: LessonController }) {
-  const { topicId, topic, mode, setMode, lesson, content, loading, lessonError, timer, generate, finish, finished, quiz, finishAndQuiz, cards, leave } = c;
+  const { topicId, topic, mode, setMode, lesson, content, chatReady, loading, lessonError, timer, generate, finish, finished, quiz, finishAndQuiz, cards, leave } = c;
   // "Practise again" on the results screen comes back here and starts writing on its own.
   const writingQuiz = quiz.isPending || finishAndQuiz.isPending;
   const [videosOpen, setVideosOpen] = useState(false);
@@ -132,10 +132,10 @@ function PhoneLesson({ c }: { c: LessonController }) {
           </Panel>
         ) : null}
       </main>
-      {content ? (
+      {chatReady ? (
         <div className="app-thumb">
           <Tutor place={{ topicId, mode }} about={topic.data?.title} suggestions={LESSON_ASKS} placeholder="Stuck? Ask your tutor" />
-          <div data-tour="lesson-finish">
+          {content ? <div data-tour="lesson-finish">
           {finished || writingQuiz || topic.data?.status === "completed" ? (
             <Button size="lg" fullWidth iconEnd="chevron-right" loading={writingQuiz} onClick={() => quiz.mutate()}>
               {writingQuiz ? "Writing your quiz…" : "Take the quiz"}
@@ -145,7 +145,7 @@ function PhoneLesson({ c }: { c: LessonController }) {
               Finish lesson
             </Button>
           )}
-          </div>
+          </div> : null}
         </div>
       ) : null}
       <VideosSheet open={videosOpen} onClose={() => setVideosOpen(false)} topicId={topicId} language={(lesson.data?.language as Language) ?? "en"} />

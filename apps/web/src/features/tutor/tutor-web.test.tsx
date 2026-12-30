@@ -35,6 +35,16 @@ const send = (r: ReturnType<typeof show>) => {
   return vi.mocked(askTutor).mock.calls[0]![0];
 };
 
+it("keeps its draft but can't be reached while another chat covers it", () => {
+  const client = new QueryClient();
+  const chat = (covered: boolean) => <QueryClientProvider client={client}><Tutor place="vault" suggestions={[]} dock={false} covered={covered} /></QueryClientProvider>;
+  const r = render(chat(false));
+  const box = r.getByLabelText("Message your tutor") as HTMLTextAreaElement;
+  fireEvent.change(box, { target: { value: "half a thought" } });
+  r.rerender(chat(true));
+  expect([box.closest("aside")!.hasAttribute("inert"), box.isConnected, box.value]).toEqual([true, true, "half a thought"]);
+});
+
 describe("web search in the tutor chat", () => {
   it("is used only after the learner turns it on, and links its sources", async () => {
     vi.mocked(askTutor).mockImplementation(async (_b, onText) => {

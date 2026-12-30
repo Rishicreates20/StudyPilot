@@ -24,6 +24,10 @@ _WEEKDAY = re.compile(rf"\b(on|last|this|since)\s+({'|'.join(WEEKDAYS)})\b")
 _ABOUT_US = re.compile(
     r"\b(i|we|you|my|our|your)\b.*\b(ask(ed)?|said|say|told|tell|discuss(ed)?|talk(ed)?|explain(ed)?|question(s)?|"
     r"doubt(s)?|chat|conversation|stud(y|ied)|learn(ed|t)?|cover(ed)?|stuck)\b", re.S)
+# The same without a pronoun: "show yesterday's questions", "doubts from last week".
+_WHEN = r"(?:yesterday|today|last night|(?:last|this) (?:week|month)|this morning)"
+_OURS = r"(?:questions?|doubts?|chats?|conversations?)"
+_DATED = re.compile(rf"\b{_WHEN}(?:['’]?s)?\s+{_OURS}\b|\b{_OURS}\s+(?:from\s+|of\s+)?{_WHEN}\b")
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,14 +43,17 @@ def stamp(at: datetime, tz: ZoneInfo) -> str:
 
 def parse_range(text: str, now: datetime, tz: ZoneInfo) -> DateRange | None:
     q = text.lower()
-    if not _ABOUT_US.search(q):
+    if not (_ABOUT_US.search(q) or _DATED.search(q)):
         return None
     local = now.astimezone(tz)
     today = local.date()
 
-    def days(first: date, last: date, label: str) -> DateRange:
-        end = datetime.combine(last + timedelta(days=1), time.min, tzinfo=tz).astimezone(UTC)
-        return DateRange(datetime.combine(first, time.min, tzinfo=tz).astimezone(UTC), end, label)
+    def days(first: date, last: date, label: str) -> DateRange | None:
+        try:
+            end = datetime.combine(last + timedelta(days=1), time.min, tzinfo=tz).astimezone(UTC)
+            return DateRange(datetime.combine(first, time.min, tzinfo=tz).astimezone(UTC), end, label)
+        except OverflowError:  # 31 December 9999, or 1 January 0001 in India: outside what a datetime can hold
+            return None
 
     if m := _AGO.search(q):
         n = int(m[1]) if m[1].isdigit() else _NUMBERS[m[1]]

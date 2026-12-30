@@ -66,7 +66,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
   const { session } = useAuth();
   const userId = session?.user?.id ?? null;
   const me = useMe();
-  const { topicId, topic, mode, setMode, lesson, content, loading, lessonError, timer, generate, cards, finishAndQuiz, quiz } = c;
+  const { topicId, topic, mode, setMode, lesson, content, chatReady, loading, lessonError, timer, generate, cards, finishAndQuiz, quiz } = c;
 
   const [focus, setFocus] = useState(false);
   const [size, setSize] = useReaderSize();
@@ -387,7 +387,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
             </div>
           ) : null}
         </article>
-        {content ? <Tutor place={{ topicId, mode }} about={topic.data?.title} suggestions={LESSON_ASKS} placeholder="Stuck on something? Ask your tutor" /> : null}
+        {chatReady ? <Tutor place={{ topicId, mode }} about={topic.data?.title} suggestions={LESSON_ASKS} placeholder="Stuck on something? Ask your tutor" /> : null}
       </div>
       <VideosSheet open={videosOpen} onClose={() => setVideosOpen(false)} topicId={topicId} language={(lesson.data?.language as Language) ?? "en"} />
     </DesktopShell>

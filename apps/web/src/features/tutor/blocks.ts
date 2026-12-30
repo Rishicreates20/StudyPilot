@@ -4,8 +4,14 @@ export type Block =
   | { kind: "ul" | "ol"; items: string[]; start?: number }
   | { kind: "code"; text: string; language?: string };
 
-const BULLET = /^\s*[-*•]\s+(.*)$/;
-const STEP = /^\s*(\d+)[.)]\s+(.*)$/;
+const BULLET = /^\s*[-*•]\s+([\s\S]*)$/;
+const STEP = /^\s*(\d+)[.)]\s+([\s\S]*)$/;
+
+/** Whether a $$…$$ or \[…\] formula starts in this text and hasn't ended yet. */
+function inFormula(text: string): boolean {
+  const t = text.replace(/`[^`\n]*`|\\\\/g, ""); // "\\[4pt]" is a row break, not a start
+  return t.split("$$").length % 2 === 0 || t.lastIndexOf("\\[") > t.lastIndexOf("\\]");
+}
 
 export function toBlocks(text: string): Block[] {
   const out: Block[] = [];
@@ -16,7 +22,7 @@ export function toBlocks(text: string): Block[] {
   };
   const lines = text.split("\n");
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
+    let line = lines[i];
     const fence = /^\s*```\s*([\w+#-]*)\s*$/.exec(line);
     if (fence) {
       endPara();
@@ -26,6 +32,8 @@ export function toBlocks(text: string): Block[] {
       out.push({ kind: "code", text: code.join("\n"), language: fence[1] || undefined });
       continue;
     }
+    // A formula over several lines stays whole, so its "- x" isn't read as a bullet. LaTeX has no blank lines in one.
+    while (inFormula(line) && lines[i + 1]?.trim() && !/^\s*```/.test(lines[i + 1])) line += `\n${lines[++i]}`;
     const bullet = BULLET.exec(line);
     const step = bullet ? null : STEP.exec(line);
     if (bullet || step) {

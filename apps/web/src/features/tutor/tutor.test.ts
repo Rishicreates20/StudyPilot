@@ -33,6 +33,15 @@ describe("toBlocks", () => {
   it("leaves a minus sign or a decimal at the start of a line alone", () => {
     expect(toBlocks("-5 is less than\n3.14")).toEqual([{ kind: "p", text: "-5 is less than\n3.14" }]);
   });
+  it("keeps a formula over several lines whole, finished or not", () => {
+    for (const f of ["$$\n- x^2 + 4\n$$", "\\[\n- x^2\n\\]", "$$\n- x^2"]) expect(toBlocks(f)).toEqual([{ kind: "p", text: f }]);
+    expect(toBlocks("1. So $$\n- x\n$$\n- one")).toEqual([
+      { kind: "ol", items: ["So $$\n- x\n$$"], start: 1 },
+      { kind: "ul", items: ["one"], start: undefined },
+    ]);
+    expect(toBlocks("$$a \\\\[4pt] b$$\n- one")).toHaveLength(2);
+    expect(toBlocks("`$$` is the shell's id\n- one")).toHaveLength(2);
+  });
 });
 
 describe("toInline", () => {

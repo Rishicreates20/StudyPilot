@@ -274,11 +274,12 @@ li, dd { text-wrap: pretty; }
 
 /* ===== Live tutor: the message box that stays beside the text, and the chat it opens ===== */
 .tutor-composer { display: grid; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--border-strong); border-radius: var(--radius-xl); background: var(--surface); }
-.tutor-composer:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.tutor-composer:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .tutor-composer__row { display: flex; align-items: flex-end; gap: var(--space-1); }
 .tutor-composer .sp-iconbtn { flex: none; }
 .tutor-web { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0 var(--space-1) var(--space-1); }
 .tutor-web .app-caption { flex: 1 1 180px; }
+.tutor-web .sp-chip:not([aria-pressed="true"]) { border-color: var(--border-strong); }
 .tutor-composer .lucide-square { fill: currentColor; }
 .tutor-composer textarea { flex: 1; min-width: 0; max-height: 144px; padding: 10px var(--space-2); border: 0; outline: 0; resize: none; background: transparent; color: var(--ink); font: inherit; font-size: 16px; line-height: 24px; }
 .tutor-composer__row > textarea:first-child { padding-left: var(--space-3); }

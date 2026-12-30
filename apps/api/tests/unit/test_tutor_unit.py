@@ -21,6 +21,9 @@ NOW = datetime(2026, 12, 30, 20, 0, tzinfo=UTC)  # Thursday 31 December, 01:30 i
     ("What did I ask on December 31st 2025", "2025-12-31", "2025-12-31"),
     ("what did you explain two days ago", "2026-12-29", "2026-12-29"),
     ("my questions from last month", "2026-11-01", "2026-11-30"),
+    ("Show yesterday's questions", "2026-12-30", "2026-12-30"),
+    ("List doubts from last week", "2026-12-21", "2026-12-27"),
+    ("What did I ask on 9999-12-30?", "9999-12-30", "9999-12-30"),
 ])
 def test_dates_resolve_in_the_learners_time_zone(text, first, last):
     r = parse_range(text, NOW, IST)
@@ -36,7 +39,8 @@ def test_minutes_ago_is_a_window():
 
 
 @pytest.mark.parametrize("text", ["What happened on 3 November 1918?", "Explain photosynthesis", "why?",
-                                  "what did I ask on 31 February"])
+                                  "what did I ask on 31 February", "Practice questions on the French Revolution",
+                                  "What did I ask on 9999-12-31?", "What did I ask on 0001-01-01?"])
 def test_other_questions_are_not_recall(text):
     assert parse_range(text, NOW, IST) is None
 

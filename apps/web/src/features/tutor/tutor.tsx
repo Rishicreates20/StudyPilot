@@ -59,12 +59,14 @@ export function Tutor(props: {
   /** false shows the chat alone, already open; closing it calls `onClose`. */
   dock?: boolean;
   onClose?: () => void;
+  /** Another chat is open on top: this one keeps its draft and reply, but can't be reached until that one closes. */
+  covered?: boolean;
   ref?: Ref<TutorHandle>;
 }) {
   return <TutorChat key={placeId(props.place)} {...props} />;
 }
 
-function TutorChat({ place, about, suggestions, placeholder = "Ask your tutor anything", dock = true, onClose, ref }: Parameters<typeof Tutor>[0]) {
+function TutorChat({ place, about, suggestions, placeholder = "Ask your tutor anything", dock = true, onClose, covered = false, ref }: Parameters<typeof Tutor>[0]) {
   const qc = useQueryClient();
   const desktop = useDesktopShell();
   const [open, setOpen] = useState(!dock);
@@ -187,9 +189,9 @@ function TutorChat({ place, about, suggestions, placeholder = "Ask your tutor an
 
   return (
     <>
-      {dock && !(open && desktop) ? <div className="tutor-dock" data-tour="tutor" inert={open}>{composer(true)}</div> : null}
+      {dock && !(open && desktop) ? <div className="tutor-dock" data-tour="tutor" inert={open || covered}>{composer(true)}</div> : null}
       {open ? (
-        <ChatFrame desktop={desktop} about={about} onClose={close} footer={composer(false)}>
+        <ChatFrame desktop={desktop} covered={covered} about={about} onClose={close} footer={composer(false)}>
           <Messages
             turns={[...earlier, ...turns]}
             loading={past.isLoading}
@@ -206,7 +208,7 @@ function TutorChat({ place, about, suggestions, placeholder = "Ask your tutor an
   );
 }
 
-function ChatFrame({ desktop, about, onClose, footer, children }: { desktop: boolean; about?: string; onClose: () => void; footer: ReactNode; children: ReactNode }) {
+function ChatFrame({ desktop, covered, about, onClose, footer, children }: { desktop: boolean; covered: boolean; about?: string; onClose: () => void; footer: ReactNode; children: ReactNode }) {
   if (!desktop) {
     // On the page itself: inside the dock's layer, the bottom navigation would cover the message box.
     return createPortal(
@@ -218,7 +220,7 @@ function ChatFrame({ desktop, about, onClose, footer, children }: { desktop: boo
     );
   }
   return (
-    <aside className="tutor-panel" aria-label="Your tutor" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onClose())}>
+    <aside className="tutor-panel" aria-label="Your tutor" inert={covered} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onClose())}>
       <header className="tutor-panel__head">
         <div>
           <h2 className="tutor-panel__title">Your tutor</h2>

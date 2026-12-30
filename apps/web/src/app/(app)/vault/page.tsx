@@ -48,6 +48,7 @@ export default function VaultPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [addKind, setAddKind] = useState<"notes" | "link" | "assignment">("notes");
   const [openDoc, setOpenDoc] = useState<DocumentItem | null>(null);
+  const [askDoc, setAskDoc] = useState(false);
 
   const needle = q.trim().toLowerCase();
   const docList = useMemo(
@@ -148,24 +149,23 @@ export default function VaultPage() {
         )}
       </main>
       <div className="app-thumb">
-        {hasReady ? <Tutor place="vault" about="Everything in your Vault" suggestions={VAULT_ASKS} placeholder="Ask about your notes" /> : null}
+        {hasReady ? <Tutor place="vault" covered={askDoc} about="Everything in your Vault" suggestions={VAULT_ASKS} placeholder="Ask about your notes" /> : null}
         <Button size="lg" fullWidth icon="plus" onClick={() => openAdd(filter === "sources" ? "link" : filter === "assignments" ? "assignment" : "notes")}>
           Add source
         </Button>
       </div>
       <Nav />
       <AddSourceSheet key={addKind + String(addOpen)} open={addOpen} initialKind={addKind} onClose={() => setAddOpen(false)} />
-      {openDoc ? <DocumentSheet doc={docs.data?.find((d) => d.id === openDoc.id) ?? openDoc} onClose={() => setOpenDoc(null)} /> : null}
+      {openDoc ? <DocumentSheet doc={docs.data?.find((d) => d.id === openDoc.id) ?? openDoc} ask={askDoc} setAsk={setAskDoc} onClose={() => setOpenDoc(null)} /> : null}
     </Frame>
   );
 }
 
-function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => void }) {
+function DocumentSheet({ doc, ask, setAsk, onClose }: { doc: DocumentItem; ask: boolean; setAsk: (on: boolean) => void; onClose: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
-  const [ask, setAsk] = useState(false);
   const lowData = useLowData();
   const props = sourceCardProps(doc, { thumbnails: !lowData.on });
   const ready = isReadable(doc);
