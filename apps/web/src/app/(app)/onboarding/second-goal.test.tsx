@@ -104,4 +104,35 @@ describe("adding a second goal", () => {
     expect(inBrowser().exam_or_certification).toBe("IELTS");
     expect(body.preferences?.learning_context.exam_or_certification).toBe("IELTS");
   });
+
+  it("saves an edit to the account on Continue, before any plan is made", async () => {
+    server.me = account(saved);
+    render(page());
+    click(/^edit$/i);
+    fireEvent.change(screen.getByLabelText("Exam or certification (optional)"), { target: { value: "NEET" } });
+    fireEvent.change(screen.getByLabelText("Your goal"), { target: { value: "Biology" } });
+    click(/continue/i);
+    await waitFor(() => expect(updateMe).toHaveBeenCalledTimes(1));
+    expect(updateMe.mock.calls[0][0]).toMatchObject({
+      preferences: { use_my_documents_in_lessons: false, learning_context: { exam_or_certification: "NEET", target_company: "Civil Services" } },
+    });
+  });
+
+  it("keeps the level the learner picked when the account is read again", async () => {
+    server.me = account(saved);
+    const view = render(page());
+    fireEvent.click(screen.getByText("Confident"));
+    server.me = account(saved);
+    view.rerender(page());
+    await addGoal();
+    await waitFor(() => expect(updateMe).toHaveBeenLastCalledWith(expect.objectContaining({ learning_level: "advanced" })));
+  });
+
+  it("still makes the plan if the early save fails", async () => {
+    server.me = account(saved);
+    render(page());
+    updateMe.mockRejectedValueOnce(new Error("offline"));
+    await addGoal();
+    await waitFor(() => expect(updateMe).toHaveBeenLastCalledWith(expect.objectContaining({ learning_level: "beginner" })));
+  });
 });

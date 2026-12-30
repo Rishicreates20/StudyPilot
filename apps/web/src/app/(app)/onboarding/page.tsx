@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -89,9 +89,11 @@ function Wizard() {
     setHydratedContext(true);
   }, [hydratedContext, profileReady, profileContext]);
 
-  // Load profile defaults (daily minutes, preferred language).
+  // Load profile defaults (daily minutes, preferred language) once: a later refresh must not undo the learner's picks.
+  const defaultsLoaded = useRef(false);
   useEffect(() => {
-    if (!me.data) return;
+    if (!me.data || defaultsLoaded.current) return;
+    defaultsLoaded.current = true;
     setMinutes(me.data.daily_minutes || 30);
     setLanguage((me.data.preferred_language as Language) || "en");
     if (me.data.learning_level) {
@@ -138,6 +140,22 @@ function Wizard() {
     }
   }
 
+  /** The study profile as the account stores it. Nothing until the saved one has loaded, so blanks can't replace it. */
+  function profileUpdate() {
+    return hydratedContext && me.data
+      ? { preferences: { ...(me.data.preferences ?? {}), learning_context: draftProfile } }
+      : {};
+  }
+
+  /** Continue saves the profile to the account too, so an edit counts even if the learner leaves before making a plan. */
+  function continueToMinutes() {
+    persistLearnerContext();
+    setStep(2);
+    const update = profileUpdate();
+    // Nothing to show if this fails: making the plan saves it again, and reports the problem.
+    if (update.preferences) mutations.updateMe(update).catch(() => undefined);
+  }
+
   async function buildPlan() {
     setBusy(true);
     setError(null);
@@ -169,9 +187,7 @@ function Wizard() {
         learning_level: level,
         ...(roleClassLabel ? { class_label: roleClassLabel } : {}),
         ...(fullName && !me.data?.display_name ? { display_name: fullName.slice(0, 80) } : {}),
-        ...(hydratedContext && me.data
-          ? { preferences: { ...(me.data.preferences ?? {}), learning_context: draftProfile } }
-          : {}),
+        ...profileUpdate(),
       });
       qc.invalidateQueries({ queryKey: qk.me });
 
@@ -430,10 +446,7 @@ function Wizard() {
             fullWidth
             iconEnd="chevron-right"
             disabled={!canContinue}
-            onClick={() => {
-              persistLearnerContext();
-              setStep(2);
-            }}
+            onClick={continueToMinutes}
           >
             Continue
           </Button>
