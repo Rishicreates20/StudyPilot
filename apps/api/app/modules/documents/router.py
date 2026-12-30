@@ -267,7 +267,9 @@ async def document_status(document_id: uuid.UUID, user: CurrentUser = Depends(ge
         Job.user_id == user.id, Job.job_type == "document_ingest",
         Job.payload["document_id"].astext == str(doc.id)
     ).order_by(Job.created_at.desc()).limit(1))).scalar_one_or_none()
-    if job is not None and job.status == "queued" and await inline.tick(user.id, job.id):  # serverless mode only
+    # Serverless mode only: runs the job when it's due, and notices one that was stopped partway.
+    if job is not None and job.status in ("queued", "running") and (
+            await inline.tick(user.id, job.id) or job.status == "running"):
         await db.refresh(doc)
         await db.refresh(job)
     return DocumentStatusOut(

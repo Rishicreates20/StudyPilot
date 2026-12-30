@@ -48,13 +48,14 @@ CLAIM_SQL = text("""
 RECOVER_SQL = text("""
     update jobs set
         status = case when attempts >= max_attempts then 'dead' else 'queued' end,
-        error_code = case when attempts >= max_attempts then 'WORKER_TIMEOUT' else error_code end,
-        error_message = case when attempts >= max_attempts
-                             then 'The job took too long and was stopped.' else error_message end,
-        retryable = true, locked_at = null, locked_by = null, run_after = now()
+        error_code = case when attempts >= max_attempts then :code else error_code end,
+        error_message = case when attempts >= max_attempts then :message else error_message end,
+        retryable = true, locked_at = null, locked_by = null, run_after = now(),
+        finished_at = case when attempts >= max_attempts then now() else finished_at end
     where status = 'running' and locked_at < now() - make_interval(secs => :timeout)
-    returning id
+    returning id, status
 """)
+TIMED_OUT = JobFailure("WORKER_TIMEOUT", "This took too long and was stopped. Try again.", retryable=True)
 
 
 def backoff_seconds(attempt: int) -> float:
@@ -72,16 +73,33 @@ async def claim(worker_id: str) -> Job | None:
 
 async def recover_stale() -> int:
     async with service_session() as s:
-        rows = (await s.execute(RECOVER_SQL, {"timeout": get_settings().worker_visibility_timeout_seconds})).all()
+        rows = (await s.execute(RECOVER_SQL, {
+            "timeout": get_settings().worker_visibility_timeout_seconds,
+            "code": TIMED_OUT.code, "message": TIMED_OUT.message})).all()
+        dead = [await s.get(Job, r.id) for r in rows if r.status == "dead"]
     if rows:
         log.warning("recovered %d stale jobs", len(rows))
+    for job in dead:  # out of tries: tell the learner, or their source looks like it's still being read
+        if job is not None:
+            await _failed(job, TIMED_OUT, final=True)
     return len(rows)
+
+
+async def _failed(job: Job, failure: JobFailure, *, final: bool) -> None:
+    """Let the job's own records (the source, the export) show the failure."""
+    _, on_failure = HANDLERS.get(job.job_type, (None, None))
+    if on_failure is None:
+        return
+    try:
+        await on_failure(job, failure, final)
+    except Exception:  # noqa: BLE001
+        log.exception("failure hook for job %s failed", job.id)
 
 
 async def run_job(job: Job) -> str:
     """Execute one claimed job and record its outcome. Returns the final status."""
     set_request_id(f"job_{job.id.hex[:12]}")
-    handler, on_failure = HANDLERS.get(job.job_type, (None, None))
+    handler, _ = HANDLERS.get(job.job_type, (None, None))
     now = datetime.now(UTC)
     if handler is None:
         failure = JobFailure("UNKNOWN_JOB_TYPE", "This job type isn't supported.", retryable=False)
@@ -112,11 +130,7 @@ async def run_job(job: Job) -> str:
             retryable=failure.retryable, locked_at=None, locked_by=None,
             run_after=now + timedelta(seconds=backoff_seconds(job.attempts)) if will_retry else now,
             finished_at=None if will_retry else now))
-    if on_failure is not None:
-        try:
-            await on_failure(job, failure, not will_retry)
-        except Exception:  # noqa: BLE001
-            log.exception("failure hook for job %s failed", job.id)
+    await _failed(job, failure, final=not will_retry)
     log.warning("job %s (%s) %s: %s", job.id, job.job_type, final_status, failure.code)
     return final_status
 

@@ -295,8 +295,8 @@ async def on_document_failure(job: Job, failure: JobFailure, final: bool) -> Non
     doc_id = uuid.UUID(job.payload["document_id"])
     async with user_session(job.user_id) as s:
         doc = (await s.execute(select(Document).where(Document.id == doc_id))).scalar_one_or_none()
-        if doc is None:
-            return
+        if doc is None or (failure.code == "WORKER_TIMEOUT" and doc.status in ("ready", "partial")):
+            return  # deleted, or it was read and the job was stopped just before it could say so
         doc.status = "failed" if final else "queued"
         doc.failure_code, doc.failure_message = failure.code, failure.message
         if final:
@@ -359,7 +359,8 @@ async def on_export_failure(job: Job, failure: JobFailure, final: bool) -> None:
     if not final:
         return
     async with user_session(job.user_id) as s:
-        await s.execute(update(Export).where(Export.id == uuid.UUID(job.payload["export_id"]))
+        await s.execute(update(Export).where(Export.id == uuid.UUID(job.payload["export_id"]),
+                                             Export.status != "completed")
                         .values(status="failed", error_code=failure.code))
 
 
