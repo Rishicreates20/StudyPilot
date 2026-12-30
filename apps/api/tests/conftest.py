@@ -39,6 +39,7 @@ os.environ.update({
     "AI_DAILY_LIMIT_PER_USER": "1000",
     "SENTRY_DSN": "",
     "LOG_LEVEL": "WARNING",
+    "PRACTICE_ENABLED": "true",
 })
 
 MIGRATIONS = Path(__file__).resolve().parent.parent / "migrations" / "sql"

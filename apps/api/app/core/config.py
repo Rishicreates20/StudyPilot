@@ -126,6 +126,9 @@ class Settings(BaseSettings):
     resource_report_suppress_threshold: int = 3  # distinct learners reporting a problem -> hidden pending review
 
     # --- coding practice: the Code+ judge (Runbox_22026/judge) that runs code inside runbox ---
+    # Off = the whole section is hidden: no Today card, no menu item, and every /practice route answers 404.
+    # Turn it on (PRACTICE_ENABLED=true) once the judge server is live.
+    practice_enabled: bool = False
     # Empty = running code is off; learners can still read problems and write solutions.
     judge_url: str = ""
     judge_api_key: SecretStr = SecretStr("")  # the judge's JUDGE_API_KEY, sent as X-Judge-Key. Server only.

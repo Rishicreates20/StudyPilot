@@ -38,6 +38,7 @@ that creates the profile, and the private `documents` and `exports` buckets.
 | `GEMINI_API_KEY` or `OPENAI_API_KEY` | roadmaps, lessons, quizzes, RAG, embeddings, image OCR | `AI_PROVIDER=fake` (local/test only) |
 | `YOUTUBE_API_KEY` | live video discovery and the hourly catalogue health check | recommendations use the curated catalogue only |
 | `HISTORY_DATABASE_URL` | separate Postgres with pgvector (e.g. Neon) for learners' AI questions and answers. The table is created on first use. Deleting a user directly in Supabase doesn't reach it; `DELETE /users/me` does | questions aren't saved |
+| `PRACTICE_ENABLED` | coding practice is launched: CS learners get the Today card and menu item, and /practice opens. Set `true` once the judge is live, then redeploy the API | the whole section is hidden for everyone and /practice links go back to Today |
 | `JUDGE_URL`, `JUDGE_API_KEY` | coding practice: the [Code+ judge](https://github.com/Rishicreates20/Runbox_22026/tree/main/judge) runs submissions inside runbox. The key is the judge's `JUDGE_API_KEY`, sent as `X-Judge-Key`, and stays on the server | practice problems open, but Run and Submit say running code is off |
 | `REDIS_URL` | shared rate limits and caches | in-process fallback (fine for one instance) |
 

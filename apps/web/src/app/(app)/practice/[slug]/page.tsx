@@ -14,17 +14,19 @@ import { mutations } from "@/lib/mutations";
 import { CodeEditor } from "@/features/practice/editor";
 import { initialSource, preferredLanguage, saveDraft, setPreferredLanguage } from "@/features/practice/drafts";
 import { JudgeOfflineNotice } from "@/features/practice/offline-notice";
+import { useLeaveIfPracticeOff } from "@/features/practice/switched-off";
 import { DIFFICULTY, LANGUAGE_LABELS, verdictInfo } from "@/features/practice/verdict";
 
 export default function PracticeProblemPage() {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
   const problem = usePracticeProblem(slug);
+  const off = useLeaveIfPracticeOff(problem.error);
   return (
     <Frame>
       <TopBar title={problem.data?.title ?? "Practice"} onBack={() => router.push("/practice")} backLabel="All problems" />
       <main className="app-main">
-        {problem.isPending ? (
+        {problem.isPending || off ? (
           <ScreenSkeleton rows={4} />
         ) : problem.error ? (
           <ErrorNotice error={problem.error} title="Couldn't open this problem" onRetry={() => problem.refetch()} />
