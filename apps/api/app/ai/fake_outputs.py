@@ -177,12 +177,12 @@ def tutor_reply(req: LLMRequest) -> Iterator[str]:
 
 
 _RENDERERS = {
-    "roadmap.1": _roadmap,
-    "lesson.2": _lesson,
-    "quiz.2": _quiz,
-    "short_answer_grade.1": _grade,
-    "rag_answer.4": _rag,
-    "flashcards.3": _flashcards,
-    "study_section.2": _study_section,
-    "study_questions.2": _study_questions,
+    "roadmap.2": _roadmap,
+    "lesson.3": _lesson,
+    "quiz.3": _quiz,
+    "short_answer_grade.2": _grade,
+    "rag_answer.5": _rag,
+    "flashcards.4": _flashcards,
+    "study_section.3": _study_section,
+    "study_questions.3": _study_questions,
 }

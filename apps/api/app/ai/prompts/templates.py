@@ -24,7 +24,7 @@ FORMULAS = (
 
 ROADMAP_V1 = Prompt(
     name="roadmap",
-    version="1",
+    version="2",
     role="roadmap generator",
     task=(
         "Design a personalised study roadmap for the learner's goal. Group the work into ordered modules, each "
@@ -39,7 +39,7 @@ ROADMAP_V1 = Prompt(
 
 LESSON_V1 = Prompt(
     name="lesson",
-    version="2",
+    version="3",
     role="lesson generator",
     task=(
         "Teach one topic as a structured lesson: learning objectives, explanatory sections, key terms, worked "
@@ -56,7 +56,7 @@ LESSON_V1 = Prompt(
 
 QUIZ_V1 = Prompt(
     name="quiz",
-    version="2",
+    version="3",
     role="assessment generator",
     task=(
         "Write assessment questions that test the topic's learning objectives at the requested difficulty. "
@@ -73,7 +73,7 @@ QUIZ_V1 = Prompt(
 
 SHORT_ANSWER_GRADE_V1 = Prompt(
     name="short_answer_grade",
-    version="1",
+    version="2",
     role="answer evaluator",
     task=(
         "Grade the learner's short answer against the accepted answers and rubric. Award partial credit as a "
@@ -86,7 +86,7 @@ SHORT_ANSWER_GRADE_V1 = Prompt(
 
 RAG_V1 = Prompt(
     name="rag_answer",
-    version="4",
+    version="5",
     role="source-grounded tutor",
     task=(
         "Answer the learner's question using the supplied source excerpts. Every claim supported by an excerpt "
@@ -142,7 +142,7 @@ ASK_PAST_QUESTIONS = """PAST QUESTIONS
 
 FLASHCARDS_V1 = Prompt(
     name="flashcards",
-    version="3",
+    version="4",
     role="flashcard writer",
     task=(
         "Write concise recall flashcards from the supplied material. One fact or idea per card; the front is a "
@@ -157,7 +157,7 @@ FLASHCARDS_V1 = Prompt(
 
 STUDY_SECTION_V1 = Prompt(
     name="study_section",
-    version="2",
+    version="3",
     role="exam-revision notes writer",
     task=(
         "Turn one section of the learner's own study material into interactive revision notes for a student who "
@@ -185,7 +185,7 @@ STUDY_SECTION_V1 = Prompt(
 
 STUDY_QUESTIONS_V1 = Prompt(
     name="study_questions",
-    version="2",
+    version="3",
     role="practice question writer",
     task=(
         "Write new multiple-choice practice questions on one section of the learner's study material. Use only "

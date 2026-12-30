@@ -21,7 +21,7 @@ async def test_no_cards_left_to_write_is_not_an_error(make_user, monkeypatch):
         if has_cards:
             assert (await u.post("/api/v1/flashcards/generate", json=ask)).status_code == 201
         with monkeypatch.context() as m:
-            m.setitem(fake_outputs._RENDERERS, "flashcards.3", lambda ctx: {"cards": []})
+            m.setitem(fake_outputs._RENDERERS, "flashcards.4", lambda ctx: {"cards": []})
             r = await u.post("/api/v1/flashcards/generate", json=ask)
         assert r.status_code == 409 and r.json()["error"]["code"] == "NO_NEW_CARDS", r.text
         assert message in r.json()["error"]["message"]

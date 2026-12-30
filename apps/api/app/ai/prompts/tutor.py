@@ -5,7 +5,7 @@ from __future__ import annotations
 from app.ai.prompts.base import LANGUAGE_NAMES, PERSONALISATION, TRUST_BOUNDARIES
 from app.ai.prompts.templates import FORMULAS
 
-NAME, VERSION = "tutor_chat", "2"
+NAME, VERSION = "tutor_chat", "3"
 
 _TASK = """TASK
 You are talking live with one learner who is reading a lesson or their own notes and has a doubt. Clear up that doubt.
