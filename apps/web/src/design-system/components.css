@@ -360,7 +360,7 @@ li[data-status="completed"] .sp-road__title { color: var(--ink-muted); }
 .sp-strength[data-level="3"] span { background: var(--mastered); box-shadow: none; }
 
 /* Save */
-.sp-savebar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-radius: 28px; background: var(--ink); color: var(--canvas); box-shadow: var(--shadow-float); animation: sp-up .22s cubic-bezier(.22,1,.36,1); }
+.sp-savebar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-radius: var(--radius-2xl); background: var(--ink); color: var(--canvas); box-shadow: var(--shadow-float); animation: sp-up .22s cubic-bezier(.22,1,.36,1); }
 .sp-savebar__msg { flex: 1; font-weight: 600; font-size: 14px; }
 .sp-savebar__actions { display: flex; margin-left: auto; gap: var(--space-1); }
 .sp-savebar--error .sp-savebar__msg { flex-basis: 160px; }
