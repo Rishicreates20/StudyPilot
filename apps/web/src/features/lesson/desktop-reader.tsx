@@ -11,7 +11,8 @@ import { MathText, selectedText } from "@/components/math-text";
 import { useAuth } from "@/components/providers/auth";
 import { AppSideNav } from "@/components/shell/desktop";
 import { ErrorNotice } from "@/components/shell/states";
-import { AskSheet } from "@/features/ask-sheet";
+import { LESSON_ASKS } from "@/features/tutor/asks";
+import { Tutor } from "@/features/tutor/tutor";
 import { qk, fetchCurrentRoadmap, useAssessments, useDocuments, useDueCards, useGoals, useMe, useSavedResources } from "@/lib/api/queries";
 import type { Language, LessonContent, LessonMode, Roadmap } from "@/lib/api/types";
 import { clock, minutesLabel, relativeTime } from "@/lib/format";
@@ -72,7 +73,6 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
   const { bookmark, toggle: toggleBookmark } = useBookmark(userId, topicId);
   const { notes, add: addNote, remove: removeNote } = useLessonNotes(userId, topicId);
   const [pendingQuote, setPendingQuote] = useState<string | null>(null);
-  const [askOpen, setAskOpen] = useState(false);
   const [videosOpen, setVideosOpen] = useState(false);
 
   const place = useTopicPlace(topicId);
@@ -288,7 +288,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
           focus={focus}
           onFocus={() => setFocus(!focus)}
         />
-        <article ref={articleRef} className="sp-reader" data-size={size} lang={lesson.data?.language}>
+        <article ref={articleRef} className="sp-reader" data-tutor-text data-size={size} lang={lesson.data?.language}>
           {topic.error ? <ErrorNotice error={topic.error} title="Couldn't open this topic" onRetry={() => topic.refetch()} /> : null}
           {loading ? (
             <div className="app-stack" aria-busy="true">
@@ -364,7 +364,6 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
               </section>
 
               <div className="app-reader-tools" data-tour="lesson-tools" role="group" aria-label="More with this lesson">
-                <Button size="sm" variant="secondary" icon="sparkles" onClick={() => setAskOpen(true)}>Ask your notes</Button>
                 <Button size="sm" variant="secondary" icon="layers" loading={cards.isPending} onClick={() => cards.mutate()}>Make flashcards</Button>
                 <Button size="sm" variant="secondary" icon="play" onClick={() => setVideosOpen(true)}>Videos</Button>
                 <Button size="sm" variant="ghost" icon="refresh-cw" loading={generate.isPending} onClick={() => generate.mutate(true)}>Rewrite</Button>
@@ -388,8 +387,8 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
             </div>
           ) : null}
         </article>
+        {content ? <Tutor place={{ topicId, mode }} about={topic.data?.title} suggestions={LESSON_ASKS} placeholder="Stuck on something? Ask your tutor" /> : null}
       </div>
-      <AskSheet open={askOpen} onClose={() => setAskOpen(false)} topicId={topicId} title="Ask about this topic" />
       <VideosSheet open={videosOpen} onClose={() => setVideosOpen(false)} topicId={topicId} language={(lesson.data?.language as Language) ?? "en"} />
     </DesktopShell>
   );

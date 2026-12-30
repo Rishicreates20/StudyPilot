@@ -1957,6 +1957,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/tutor/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Thread
+         * @description The chat so far, oldest first: a topic's, a document's, or the Vault's when neither is given.
+         */
+        get: operations["get_thread_api_v1_ai_tutor_messages_get"];
+        put?: never;
+        /**
+         * Send Message
+         * @description Ask the tutor. It knows the lesson or notes on screen, the learner's documents, this chat so far and what they
+         *     asked before, and it answers as a stream. Close the connection to stop it.
+         */
+        post: operations["send_message_api_v1_ai_tutor_messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -5393,6 +5418,66 @@ export interface components {
              */
             status: "active" | "completed";
         };
+        /**
+         * TutorMessageIn
+         * @description One message to the tutor. The chat belongs to a topic's lesson, to one document, or to neither (the Vault).
+         */
+        TutorMessageIn: {
+            /** Message */
+            message: string;
+            /** Topic Id */
+            topic_id?: string | null;
+            /**
+             * Lesson Mode
+             * @description The depth of the lesson on screen
+             * @default standard
+             * @enum {string}
+             */
+            lesson_mode?: "simpler" | "standard" | "deep_dive";
+            /** Document Id */
+            document_id?: string | null;
+            /**
+             * Section Id
+             * @description The study-notes section on screen
+             */
+            section_id?: string | null;
+            /**
+             * Quote
+             * @description Text the learner selected on screen
+             */
+            quote?: string | null;
+        };
+        /** TutorThread */
+        TutorThread: {
+            /**
+             * Enabled
+             * @description false when chats aren't being saved on this server
+             */
+            enabled: boolean;
+            /** Turns */
+            turns: components["schemas"]["TutorTurn"][];
+        };
+        /** TutorTurn */
+        TutorTurn: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Question */
+            question: string;
+            /** Quote */
+            quote: string | null;
+            /** Answer */
+            answer: string;
+            /** Citations */
+            citations: components["schemas"]["CitationOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** UnitCoverage */
         UnitCoverage: {
             unit: components["schemas"]["SyllabusUnitOut"];
@@ -5520,8 +5605,10 @@ export interface components {
         };
         /** UsageOut */
         UsageOut: {
-            /** @description Roadmaps, lessons, quizzes, flashcards and tutor answers */
+            /** @description Roadmaps, lessons, quizzes and flashcards */
             ai_generations: components["schemas"]["UsageAllowance"];
+            /** @description Messages to the live tutor */
+            tutor_messages: components["schemas"]["UsageAllowance"];
             /** @description Live video searches (cached results are free) */
             video_searches: components["schemas"]["UsageAllowance"];
             /**
@@ -12200,6 +12287,107 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_thread_api_v1_ai_tutor_messages_get: {
+        parameters: {
+            query?: {
+                topic_id?: string | null;
+                document_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TutorThread"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    send_message_api_v1_ai_tutor_messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TutorMessageIn"];
+            };
+        };
+        responses: {
+            /** @description Server-sent events: `token` {text} while the tutor writes, then `done` {history_id, citations}, or `error` {code, message, retryable}. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
             };
             /** @description Missing or invalid session */
             401: {

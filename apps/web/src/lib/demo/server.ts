@@ -552,6 +552,7 @@ on("GET", "/users/me/usage", () => {
   midnight.setHours(24, 0, 0, 0);
   return {
     ai_generations: { used: 3, limit: 30, remaining: 27 },
+    tutor_messages: { used: 0, limit: 60, remaining: 60 },
     video_searches: { used: 1, limit: 10, remaining: 9 },
     ai_per_minute: 3,
     resets_at: midnight.toISOString(),

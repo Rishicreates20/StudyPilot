@@ -1,22 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Badge, Button, Callout, Card, Chip, Icon, Illustration, Input, NoticeBanner, OptionCard, PersonaTag, ProgressBar, Skeleton,
+  Badge, Button, Callout, Card, Chip, Icon, Illustration, OptionCard, ProgressBar, Skeleton,
 } from "@/components/ds";
 import { useToast } from "@/components/providers/toast";
 import { ErrorNotice } from "@/components/shell/states";
 import { errorMessage } from "@/lib/api/errors";
 import { qk } from "@/lib/api/queries";
-import type { AskAnswer, StudyGuide, StudyNotes, StudyQuestion, StudySection } from "@/lib/api/types";
+import type { StudyGuide, StudyNotes, StudyQuestion, StudySection } from "@/lib/api/types";
 import { plural } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
 import { MathText } from "@/components/math-text";
-import { askSection, useMoreQuestions, useSectionWriter, useStudyProgress } from "./api";
+import { useMoreQuestions, useSectionWriter, useStudyProgress } from "./api";
 import { LEVELS, QUICK_ASKS, pageRange, score } from "./logic";
-import { leadsWithExplanation } from "@/features/ask-sheet";
 import { detectSmartContext, hasConfiguredProfileContext } from "@/features/learning-context/memory";
 import { ProfileUpdateReminder } from "@/features/learning-context/profile-update-reminder";
 import { useLearningMemory } from "@/features/learning-context/use-learning-memory";
@@ -24,7 +23,7 @@ import { useLearningMemory } from "@/features/learning-context/use-learning-memo
 const LETTERS = "ABCD";
 
 /** Interactive notes for one document: a section switcher, the open section, and prev / next. */
-export function StudyView({ guide, sectionId, onSection }: { guide: StudyGuide; sectionId: string; onSection: (id: string) => void }) {
+export function StudyView({ guide, sectionId, onSection, onAsk }: { guide: StudyGuide; sectionId: string; onSection: (id: string) => void; onAsk: (question: string) => void }) {
   const docId = guide.document_id;
   const writer = useSectionWriter(docId, guide, sectionId);
   const progress = useStudyProgress(docId);
@@ -88,6 +87,7 @@ export function StudyView({ guide, sectionId, onSection }: { guide: StudyGuide; 
         onRewrite={() => writer.rewrite(section.id)}
         rewriting={writer.rewriting}
         revised={guide.progress.revised.includes(section.id)}
+        onAsk={onAsk}
         onRevised={(done) => progress.mutate({ revised: { section_id: section.id, done } })}
         onAnswer={(question_id, choice) => progress.mutate({ answer: { question_id, choice } })}
       />
@@ -106,7 +106,7 @@ export function StudyView({ guide, sectionId, onSection }: { guide: StudyGuide; 
 
 function SectionBody(props: {
   guide: StudyGuide; section: StudySection; index: number; writing: boolean; error: unknown; onRetry: () => void;
-  onRewrite: () => void; rewriting: boolean; revised: boolean; onRevised: (done: boolean) => void; onAnswer: (q: string, choice: number) => void;
+  onRewrite: () => void; rewriting: boolean; revised: boolean; onRevised: (done: boolean) => void; onAnswer: (q: string, choice: number) => void; onAsk: (question: string) => void;
 }) {
   const { guide, section, index } = props;
   const pages = pageRange(section.first_page, section.last_page);
@@ -144,7 +144,7 @@ function SectionBody(props: {
 
 function ReadySection(props: {
   guide: StudyGuide; section: StudySection; notes: StudyNotes; head: React.ReactNode; revised: boolean; rewriting: boolean;
-  onRevised: (done: boolean) => void; onAnswer: (q: string, choice: number) => void; onRewrite: () => void;
+  onRevised: (done: boolean) => void; onAnswer: (q: string, choice: number) => void; onRewrite: () => void; onAsk: (question: string) => void;
 }) {
   const { guide, section, notes } = props;
   const [recall, setRecall] = useState(false);
@@ -155,7 +155,7 @@ function ReadySection(props: {
   const hasRecall = notes.terms.length > 0 || notes.values.length > 0;
 
   return (
-    <article className="app-stack study-section sp-enter">
+    <article className="app-stack study-section sp-enter" data-tutor-text>
       {props.head}
       <p className="study-summary"><MathText text={notes.summary} /></p>
       <div className="app-row" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -237,7 +237,7 @@ function ReadySection(props: {
       ) : null}
 
       <CheckYourself guide={guide} section={section} questions={notes.questions} onAnswer={props.onAnswer} />
-      <AskSection docId={guide.document_id} title={section.title} />
+      <AskSection onAsk={props.onAsk} />
 
       <p className="app-caption app-muted app-p">
         Notes look wrong?{" "}
@@ -350,66 +350,14 @@ function PracticeQuestion({ n, q, chosen, onAnswer, pageUnit }: {
   );
 }
 
-function AskSection({ docId, title }: { docId: string; title: string }) {
-  const qc = useQueryClient();
-  const [question, setQuestion] = useState("");
-  const [asked, setAsked] = useState<{ q: string; a: AskAnswer }[]>([]);
-  const ask = useMutation({
-    mutationFn: (q: string) => askSection(docId, title, q),
-    onSuccess: (a, q) => {
-      if (a.history_id) qc.invalidateQueries({ queryKey: qk.questions });
-      setAsked((l) => [...l, { q, a }]);
-      setQuestion("");
-    },
-  });
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    const q = question.trim();
-    if (q.length >= 2 && !ask.isPending) ask.mutate(q);
-  }
+function AskSection({ onAsk }: { onAsk: (question: string) => void }) {
   return (
     <section className="app-stack app-stack--sm">
-      <h3 className="study-h3">Ask about this section</h3>
-      <Card surface="outlined" padding="sm">
-        <div className="app-stack app-stack--sm">
-          {!asked.length ? <p className="app-caption app-muted app-p">Answers come from your note, with the page they came from.</p> : null}
-          <div className="study-chips">
-            {QUICK_ASKS.map((q) => (
-              <Chip key={q} disabled={ask.isPending} onClick={() => ask.mutate(q)}>{q}</Chip>
-            ))}
-          </div>
-          {asked.map(({ q, a }, i) => (
-            <div key={i} className="app-stack app-stack--sm">
-              <div style={{ justifySelf: "end" }}>
-                <PersonaTag tone="primary" pointer="right">{q}</PersonaTag>
-              </div>
-              <div className="study-answer">
-                {leadsWithExplanation(a) ? (
-                  <>
-                    <span className="app-caption app-muted" style={{ fontWeight: 600 }}>General explanation, not from your note</span>
-                    <p className="app-p" style={{ whiteSpace: "pre-line" }}><MathText text={a.general_explanation} /></p>
-                    <p className="app-caption app-muted app-p"><MathText text={a.answer} /></p>
-                  </>
-                ) : (
-                  <p className="app-p" style={{ whiteSpace: "pre-line" }}><MathText text={a.answer} /></p>
-                )}
-                {a.citations.length ? (
-                  <p className="app-caption app-muted app-p">
-                    From your note: {a.citations.map((c) => (c.page_number != null && c.page_unit === "page" ? `p.${c.page_number}` : c.section ?? "")).filter(Boolean).join(", ") || "this section"}
-                  </p>
-                ) : null}
-                {!a.grounded && !leadsWithExplanation(a) ? <p className="app-caption app-muted app-p">{a.coverage_note ?? "Your note doesn't cover this."}{a.general_explanation ? <> In general: <MathText text={a.general_explanation} /></> : null}</p> : null}
-              </div>
-            </div>
-          ))}
-          {ask.isPending ? <p className="app-caption app-muted app-p">Thinking…</p> : null}
-          {ask.error ? <NoticeBanner tone="error">{errorMessage(ask.error)}</NoticeBanner> : null}
-          <form className="study-ask" onSubmit={submit}>
-            <Input placeholder="Ask a question about this section" aria-label="Your question" value={question} onChange={(e) => setQuestion(e.target.value)} />
-            <Button type="submit" icon="send" loading={ask.isPending} disabled={question.trim().length < 2}>Ask</Button>
-          </form>
-        </div>
-      </Card>
+      <h3 className="study-h3">Stuck on this section?</h3>
+      <p className="app-caption app-muted app-p">Ask your tutor in your own words, or start with one of these.</p>
+      <div className="study-chips">
+        {QUICK_ASKS.map((q) => <Chip key={q} onClick={() => onAsk(q)}>{q}</Chip>)}
+      </div>
     </section>
   );
 }

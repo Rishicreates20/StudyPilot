@@ -38,6 +38,7 @@ export const qk = {
   questions: ["questions"] as const,
   questionSearch: (q: string) => ["questions", "list", q] as const,
   question: (id: string) => ["questions", "one", id] as const,
+  tutor: (placeId: string) => ["tutor", placeId] as const,
   usage: ["usage"] as const,
   library: ["resources", "library"] as const,
   playlists: ["playlists"] as const,

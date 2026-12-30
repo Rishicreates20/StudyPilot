@@ -208,6 +208,15 @@ async def ai_rate_limit(user: CurrentUser = Depends(get_current_user)) -> None:
     from app.core import quotas
 
     await quotas.check_ai(user.id)
+
+
+async def tutor_rate_limit(user: CurrentUser = Depends(get_current_user)) -> None:
+    """The live tutor chat: its own per-minute and per-day limits, plus the app-wide cap."""
+    from app.core import quotas
+
+    await quotas.check_tutor(user.id)
+
+
 upload_rate_limit = rate_limit("upload", lambda s: s.rate_limit_upload_per_minute)
 
 

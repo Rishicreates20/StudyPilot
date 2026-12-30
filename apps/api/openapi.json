@@ -9940,6 +9940,164 @@
         }
       }
     },
+    "/api/v1/ai/tutor/messages": {
+      "post": {
+        "tags": [
+          "ai tutor"
+        ],
+        "summary": "Send Message",
+        "description": "Ask the tutor. It knows the lesson or notes on screen, the learner's documents, this chat so far and what they\nasked before, and it answers as a stream. Close the connection to stop it.",
+        "operationId": "send_message_api_v1_ai_tutor_messages_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TutorMessageIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Server-sent events: `token` {text} while the tutor writes, then `done` {history_id, citations}, or `error` {code, message, retryable}.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "ai tutor"
+        ],
+        "summary": "Get Thread",
+        "description": "The chat so far, oldest first: a topic's, a document's, or the Vault's when neither is given.",
+        "operationId": "get_thread_api_v1_ai_tutor_messages_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "topic_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Topic Id"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TutorThread"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "tags": [
@@ -19813,6 +19971,156 @@
         ],
         "title": "TopicProgressUpdate"
       },
+      "TutorMessageIn": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          },
+          "lesson_mode": {
+            "type": "string",
+            "enum": [
+              "simpler",
+              "standard",
+              "deep_dive"
+            ],
+            "title": "Lesson Mode",
+            "description": "The depth of the lesson on screen",
+            "default": "standard"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "section_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id",
+            "description": "The study-notes section on screen"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote",
+            "description": "Text the learner selected on screen"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "TutorMessageIn",
+        "description": "One message to the tutor. The chat belongs to a topic's lesson, to one document, or to neither (the Vault)."
+      },
+      "TutorThread": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "false when chats aren't being saved on this server"
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/TutorTurn"
+            },
+            "type": "array",
+            "title": "Turns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "turns"
+        ],
+        "title": "TutorThread"
+      },
+      "TutorTurn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/CitationOut"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "question",
+          "quote",
+          "answer",
+          "citations",
+          "created_at"
+        ],
+        "title": "TutorTurn"
+      },
       "UnitCoverage": {
         "properties": {
           "unit": {
@@ -20179,7 +20487,11 @@
         "properties": {
           "ai_generations": {
             "$ref": "#/components/schemas/UsageAllowance",
-            "description": "Roadmaps, lessons, quizzes, flashcards and tutor answers"
+            "description": "Roadmaps, lessons, quizzes and flashcards"
+          },
+          "tutor_messages": {
+            "$ref": "#/components/schemas/UsageAllowance",
+            "description": "Messages to the live tutor"
           },
           "video_searches": {
             "$ref": "#/components/schemas/UsageAllowance",
@@ -20207,6 +20519,7 @@
         "type": "object",
         "required": [
           "ai_generations",
+          "tutor_messages",
           "video_searches",
           "ai_per_minute",
           "resets_at"

@@ -37,7 +37,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Your AI questions:</strong> what you ask the AI, its answers and the passages it quoted from your
-            notes, so you can reopen and search them.
+            notes, so you can reopen and search them and your
+            tutor remembers what you&apos;ve already asked.
           </li>
           <li><strong>Technical records:</strong> error reports and request logs that help us fix problems.</li>
         </ul>

@@ -148,7 +148,8 @@ class UsageAllowance(Output):
 
 
 class UsageOut(Output):
-    ai_generations: UsageAllowance = Field(description="Roadmaps, lessons, quizzes, flashcards and tutor answers")
+    ai_generations: UsageAllowance = Field(description="Roadmaps, lessons, quizzes and flashcards")
+    tutor_messages: UsageAllowance = Field(description="Messages to the live tutor")
     video_searches: UsageAllowance = Field(description="Live video searches (cached results are free)")
     ai_per_minute: int | None = Field(description="Per-minute AI limit; null when unlimited")
     resets_at: datetime = Field(description="When today's allowances reset (midnight in the app's time zone)")

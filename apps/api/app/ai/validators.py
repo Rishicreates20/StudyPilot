@@ -96,7 +96,7 @@ async def generate_structured(
                 res = await _call_with_retry(provider, req, deadline=deadline)
             except ProviderError as exc:
                 last_error = exc
-                await _record(user_id, prompt, provider.name, model, None, None, latency, False, repairs, exc.code)
+                await record_call(user_id, prompt, provider.name, model, None, None, latency, False, repairs, exc.code)
                 log.warning("provider %s (model %s) failed for %s: %s", provider.name, model, prompt.version_tag, exc)
                 break  # try fallback provider
             tokens_in += res.input_tokens or 0
@@ -109,7 +109,7 @@ async def generate_structured(
             except (ValidationError, ValueError, json.JSONDecodeError) as exc:
                 last_error = exc
                 if repairs >= settings.ai_max_repair_attempts:
-                    await _record(user_id, prompt, provider.name, model, tokens_in, tokens_out, latency, False,
+                    await record_call(user_id, prompt, provider.name, model, tokens_in, tokens_out, latency, False,
                                   repairs, "SCHEMA_INVALID")
                     break
                 repairs += 1
@@ -118,7 +118,7 @@ async def generate_structured(
                     "Return a corrected JSON object that satisfies the output contract."
                 )
                 continue
-            await _record(user_id, prompt, provider.name, model, tokens_in, tokens_out, latency, True, repairs,
+            await record_call(user_id, prompt, provider.name, model, tokens_in, tokens_out, latency, True, repairs,
                           None)
             return Generated(
                 data=data,
@@ -145,7 +145,7 @@ def _summarize_error(exc: Exception) -> str:
     return f"- {str(exc)[:500]}"
 
 
-async def _record(
+async def record_call(
     user_id: uuid.UUID | None, prompt: RenderedPrompt, provider: str, model: str, tin: int | None,
     tout: int | None, latency: int, ok: bool, repairs: int, error_code: str | None,
 ) -> None:

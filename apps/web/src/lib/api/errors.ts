@@ -54,7 +54,7 @@ export function isApiError(e: unknown, code?: string): e is ApiError {
 }
 
 /** Codes the API uses when a learner (or the whole app) has used up today's allowance. */
-const DAILY_LIMIT_CODES = new Set(["AI_DAILY_LIMIT", "AI_CAPACITY_REACHED", "DAILY_LIMIT_REACHED"]);
+const DAILY_LIMIT_CODES = new Set(["AI_DAILY_LIMIT", "TUTOR_DAILY_LIMIT", "AI_CAPACITY_REACHED", "DAILY_LIMIT_REACHED"]);
 
 /** Today's allowance is used up: trying again before it resets won't help. */
 export function isDailyLimit(e: unknown): e is ApiError {

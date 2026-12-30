@@ -28,14 +28,15 @@ async def get_me(user: CurrentUser = Depends(get_current_user), db: AsyncSession
 @router.get("/me/usage", response_model=UsageOut)
 async def get_my_usage(user: CurrentUser = Depends(get_current_user)) -> UsageOut:
     """Today's AI and video-search allowances, so the app can show what's left before a limit is hit."""
-    ai, video, resets_at = await quotas.usage_today(user.id)
+    ai, tutor, video, resets_at = await quotas.usage_today(user.id)
 
     def out(u: quotas.Usage) -> UsageAllowance:
         return UsageAllowance(used=u.used, limit=u.limit or None,
                               remaining=max(0, u.limit - u.used) if u.limit else None)
 
     per_min = get_settings().rate_limit_ai_per_minute
-    return UsageOut(ai_generations=out(ai), video_searches=out(video), ai_per_minute=per_min or None,
+    return UsageOut(ai_generations=out(ai), tutor_messages=out(tutor), video_searches=out(video),
+                    ai_per_minute=per_min or None,
                     resets_at=resets_at)
 
 

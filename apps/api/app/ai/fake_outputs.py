@@ -7,7 +7,11 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any
+from collections.abc import Iterator
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from app.ai.provider import LLMRequest
 
 _WORD = re.compile(r"\w+", re.UNICODE)
 
@@ -142,6 +146,16 @@ def _study_questions(ctx: dict[str, Any]) -> dict[str, Any]:
     topic = ctx.get("section_title") or "This section"
     start = int(ctx.get("start") or 0)
     return {"questions": [_study_q(topic, start + i, (i % 3) + 1) for i in range(int(ctx.get("count") or 3))]}
+
+
+def tutor_reply(req: LLMRequest) -> Iterator[str]:
+    """A chat reply in small pieces, citing the first excerpt with a marker split across two of them."""
+    yield f"Offline sample reply to: {req.context.get('question', '')} "
+    yield f"(earlier turns: {len(req.history) // 2})"
+    if req.context.get("excerpts"):
+        yield " [S"
+        yield "1]"
+    yield "."
 
 
 _RENDERERS = {

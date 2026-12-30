@@ -5,7 +5,7 @@ import type { AskAnswer } from "@/lib/api/types";
 
 vi.mock("@/lib/api/client", () => ({ api: {}, unwrap: vi.fn() }));
 
-import { AnswerCard } from "./ask-sheet";
+import { AnswerCard } from "./answer-card";
 
 const base: AskAnswer = {
   answer: "Your notes don't cover this.", grounded: false, citations: [], general_explanation: null, coverage_note: null,

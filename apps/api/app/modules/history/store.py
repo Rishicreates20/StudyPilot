@@ -6,7 +6,8 @@ A second database gets none of the main one's protection for free, so this modul
   * account deletion and data export call `delete_all` and `export_all` (nothing cascades between databases);
   * `save` never raises, so an outage here can't cost a learner their answer.
 
-The table is created the first time it's needed, so a new empty database works as soon as its URL is set.
+The table is created (or given its newer columns) the first time that's needed, so a new empty database works as soon
+as its URL is set. Rows with a `thread_key` are turns of a live tutor chat; the rest are one-off questions.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import ssl
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
@@ -51,7 +53,9 @@ create table if not exists ai_questions (
   embedding   vector({dims}),
   created_at  timestamptz not null default now()
 );
+alter table ai_questions add column if not exists thread_key text;
 create index if not exists ai_questions_user_idx on ai_questions (user_id, created_at desc, id desc);
+create index if not exists ai_questions_thread_idx on ai_questions (user_id, thread_key, created_at desc, id desc);
 commit;
 """
 
@@ -94,7 +98,7 @@ async def _run[T](work: Callable[[asyncpg.Connection], Awaitable[T]]) -> T:
         async with _connect() as conn:
             try:
                 return await work(conn)
-            except asyncpg.UndefinedTableError:
+            except (asyncpg.UndefinedTableError, asyncpg.UndefinedColumnError):
                 await conn.execute(SCHEMA.format(dims=int(get_settings().embedding_dimensions)))
                 return await work(conn)
     except (asyncpg.PostgresError, asyncpg.InterfaceError, OSError, TimeoutError) as exc:
@@ -114,7 +118,7 @@ def _vector(v: list[float] | None) -> str | None:
 
 async def save(user_id: uuid.UUID, *, question: str, answer: dict[str, Any], embedding: list[float] | None,
                topic_id: uuid.UUID | None = None, topic_title: str | None = None,
-               section: str | None = None) -> uuid.UUID | None:
+               section: str | None = None, thread_key: str | None = None) -> uuid.UUID | None:
     """Keep one question and its answer. Returns its id, or None when history is off or the save failed."""
     if not enabled():
         return None
@@ -125,10 +129,10 @@ async def save(user_id: uuid.UUID, *, question: str, answer: dict[str, Any], emb
     async def work(c: asyncpg.Connection) -> uuid.UUID:
         return await c.fetchval(
             "insert into ai_questions "
-            "(user_id, question, topic_id, topic_title, section, answer, search_text, embedding) "
-            "values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8::text::vector) returning id",
+            "(user_id, question, topic_id, topic_title, section, answer, search_text, embedding, thread_key) "
+            "values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8::text::vector, $9) returning id",
             user_id, question, topic_id, topic_title, section, json.dumps(answer, ensure_ascii=False), search,
-            _vector(embedding))
+            _vector(embedding), thread_key)
 
     try:
         return await asyncio.wait_for(_run(work), SAVE_TIMEOUT)
@@ -162,6 +166,54 @@ async def page(user_id: uuid.UUID, *, words: list[str], before: tuple[datetime, 
                 "where distance <= $4 order by distance limit $5",
                 user_id, patterns, _vector(embedding), RELATED_MAX_DISTANCE, RELATED_LIMIT)
         return [_row(r) for r in rows], [_row(r) for r in related]
+
+    return await _run(work)
+
+
+async def thread(user_id: uuid.UUID, thread_key: str, limit: int) -> list[dict]:
+    """One tutor chat, oldest turn first (the latest `limit` turns)."""
+
+    async def work(c: asyncpg.Connection) -> list[dict]:
+        rows = await c.fetch(
+            f"select {COLUMNS} from ai_questions where user_id = $1 and thread_key = $2 "  # noqa: S608
+            "order by created_at desc, id desc limit $3", user_id, thread_key, limit)
+        return [_row(r) for r in reversed(rows)]
+
+    return await _run(work)
+
+
+@dataclass(slots=True)
+class Memory:
+    """What the tutor remembers for one turn. Every list is oldest first."""
+
+    recent: list[dict]  # this chat's latest turns, whole
+    log: list[dict]  # the learner's latest questions anywhere
+    in_range: list[dict]  # questions from the dates the learner named
+    related: list[dict]  # questions close in meaning from outside `recent`
+
+
+async def recall(user_id: uuid.UUID, thread_key: str, *, embedding: list[float] | None,
+                 between: tuple[datetime, datetime] | None, recent: int = 8, log_size: int = 12,
+                 range_size: int = 20, related: int = 3) -> Memory:
+    async def work(c: asyncpg.Connection) -> Memory:
+        chat = await c.fetch(
+            f"select {COLUMNS} from ai_questions where user_id = $1 and thread_key = $2 "  # noqa: S608
+            "order by created_at desc, id desc limit $3", user_id, thread_key, recent)
+        latest = await c.fetch(
+            f"select {COLUMNS} from ai_questions where user_id = $1 "  # noqa: S608
+            "order by created_at desc, id desc limit $2", user_id, log_size)
+        dated = await c.fetch(
+            f"select {COLUMNS} from ai_questions where user_id = $1 "  # noqa: S608
+            "and created_at >= $2 and created_at < $3 order by created_at, id limit $4",
+            user_id, *between, range_size) if between else []
+        near = await c.fetch(
+            f"select {COLUMNS} from (select *, embedding <=> $2::text::vector as distance "  # noqa: S608
+            "from ai_questions where user_id = $1 and embedding is not null and id <> all($3::uuid[])) q "
+            "where distance <= $4 order by distance limit $5",
+            user_id, _vector(embedding), [r["id"] for r in chat], RELATED_MAX_DISTANCE, related) if embedding else []
+        return Memory(recent=[_row(r) for r in reversed(chat)], log=[_row(r) for r in reversed(latest)],
+                      in_range=[_row(r) for r in dated],
+                      related=sorted((_row(r) for r in near), key=lambda r: r["created_at"]))
 
     return await _run(work)
 

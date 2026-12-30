@@ -15,7 +15,7 @@
   .sp-card, .sp-panel, .sp-row, .sp-option, .sp-source, .sp-notif, .sp-profile, .sp-stat, .sp-empty, .sp-callout,
   .sp-notice, .sp-install, .sp-header, .sp-seg, .sp-switch, .sp-flash__face, .sp-feature, .sp-terms, .sp-reader__box,
   .sp-reader__next, .sp-comments__compose, .sp-desk__side, .sp-desk__rail, .sp-wfoot,
-  .study-term, .study-values, .study-answer
+  .study-term, .study-values, .study-answer, .tutor-panel
 ) > * {
   --surface: var(--surface-nested);
   --surface-sunken: var(--surface-nested);

@@ -9,7 +9,7 @@ import { useToast } from "@/components/providers/toast";
 import { Frame, Nav } from "@/components/shell/frame";
 import { AppSheet } from "@/components/shell/sheet";
 import { ErrorNotice, ScreenSkeleton } from "@/components/shell/states";
-import { AnswerCard } from "@/features/ask-sheet";
+import { AnswerCard } from "@/features/answer-card";
 import { errorMessage } from "@/lib/api/errors";
 import { qk, useQuestion, useQuestions } from "@/lib/api/queries";
 import type { PastQuestion } from "@/lib/api/types";
