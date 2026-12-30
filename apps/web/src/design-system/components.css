@@ -685,23 +685,25 @@ html.sp-smooth #sp-smooth-content { padding-top: var(--sp-nav-h, var(--web-nav-h
 .sp-rtool__left, .sp-rtool__reading, .sp-rtool__actions { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .sp-rtool__reading > .sp-seg:last-child { margin-left: auto; }
 .sp-rtool .sp-iconbtn { flex: none; }
-@container rtool (min-width: 1200px) {
-  .sp-rtool__bar { grid-template: "left reading actions" auto / minmax(0, 1fr) auto auto; padding-block: var(--space-3); }
+@container rtool (min-width: 1300px) {
+  .sp-rtool__bar { grid-template: "left actions reading" auto / minmax(0, 1fr) auto auto; padding-block: var(--space-3); }
 }
-/* With the chat open on a laptop, Focus mode becomes an icon so the breadcrumb keeps its words. */
+/* With the chat open on a laptop, Focus mode becomes an icon so the breadcrumb keeps its words, and a paused timer
+   shows only its dot and Resume button. */
 @container rtool (max-width: 719px) {
   .sp-rtool__bar { padding-inline: var(--space-4); }
-  .sp-rtool__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sp-rtool__reading { gap: var(--space-2); }
+  .sp-rtool :is(.sp-rtool__label, .sp-focus-pill__state) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 /* Smallest laptops with the chat open: the timer joins the first row, and Back stands in for the Roadmap link. */
-@container rtool (max-width: 559px) {
+@container rtool (max-width: 619px) {
   .sp-rtool__bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1); }
   .sp-rtool__left { flex: 1 1 110px; gap: var(--space-1); }
   .sp-rtool__reading { display: contents; }
   .sp-rtool__actions { gap: 0; }
   .sp-rtool .sp-crumbs > :not([aria-current]) { display: none; }
   .sp-rtool__reading > .sp-focus-pill { padding: 0 var(--space-2); }
-  .sp-rtool__reading > .sp-seg { order: 1; gap: 0; }
+  .sp-rtool__reading > .sp-seg { gap: 0; }
   .sp-rtool__reading > .sp-seg button { padding: 0 var(--space-3); }
 }
 .sp-crumbs { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; }

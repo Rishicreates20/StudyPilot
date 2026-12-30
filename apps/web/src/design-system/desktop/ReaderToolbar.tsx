@@ -12,9 +12,10 @@ const SIZE_LABEL = { sm: "Smaller text", md: "Normal text", lg: "Larger text" } 
 const SIZE_PX = { sm: 12, md: 14, lg: 17 } as const;
 
 /**
- * Desktop app. Sticky bar above a lesson: breadcrumb on the left; depth, timer, text size, bookmark and Focus mode.
- * One row when the bar is wide; otherwise the reading controls (depth, timer, text size) drop to a second row, so
- * nothing has to be hidden when the tutor chat takes part of the width.
+ * Desktop app. Sticky bar above a lesson: breadcrumb on the left; bookmark, Focus mode, timer, depth and text size.
+ * One row when the bar is wide; otherwise the reading controls (timer, depth, text size) drop to a second row, so
+ * nothing has to be hidden when the tutor chat takes part of the width. The markup order is the order on screen at
+ * every width, so Tab follows what the eye sees.
  */
 export function ReaderToolbar({
   onBack, backLabel, crumbs, onToggleSidebar, depth, depthOptions = ["Simpler", "Standard", "Deep dive"], onDepthChange, time, paused, onTogglePause,
@@ -56,9 +57,9 @@ export function ReaderToolbar({
           ) : null}
         </div>
         <div className="sp-rtool__reading">
-          {depth ? <SegmentedControl label="Lesson depth" options={depthOptions} value={depth} onChange={onDepthChange} /> : null}
           {time ? <FocusPill time={time} paused={paused} /> : null}
           {onTogglePause ? <IconButton icon={paused ? "play" : "pause"} label={paused ? "Resume timer" : "Pause timer"} size="sm" onClick={onTogglePause} /> : null}
+          {depth ? <SegmentedControl label="Lesson depth" options={depthOptions} value={depth} onChange={onDepthChange} /> : null}
           {onFontSize ? (
             <div className="sp-seg" role="group" aria-label="Text size">
               {SIZES.map((z) => (
