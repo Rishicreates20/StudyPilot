@@ -12,7 +12,7 @@ import { AppSheet } from "@/components/shell/sheet";
 import { ErrorNotice, SourceSkeletons } from "@/components/shell/states";
 import { AddSourceSheet } from "@/features/add-source-sheet";
 import { AskSheet } from "@/features/ask-sheet";
-import { matchesFilter, readingNote, sourceCardProps, type Filter } from "@/features/sources";
+import { isLinkOnly, isReadable, matchesFilter, readingNote, sourceCardProps, type Filter } from "@/features/sources";
 import { PlacePicker, placeLabel, useGoalTopics } from "@/features/place-picker";
 import { downloadParts } from "@/features/upload";
 import { api, unwrap } from "@/lib/api/client";
@@ -58,7 +58,7 @@ export default function VaultPage() {
     [quizzes.data, filter, needle],
   );
   const loading = docs.isPending || (filter === "quizzes" && quizzes.isPending);
-  const hasReady = docs.data?.some((d) => d.status === "ready" || d.status === "partial");
+  const hasReady = docs.data?.some(isReadable);
 
   function openAdd(kind: "notes" | "link" | "assignment") {
     setAddKind(kind);
@@ -168,7 +168,8 @@ function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => voi
   const [ask, setAsk] = useState(false);
   const lowData = useLowData();
   const props = sourceCardProps(doc, { thumbnails: !lowData.on });
-  const ready = doc.status === "ready" || doc.status === "partial";
+  const ready = isReadable(doc);
+  const linkOnly = isLinkOnly(doc);
   const refresh = () => qc.invalidateQueries({ queryKey: qk.documents });
 
   const retry = useMutation({
@@ -244,6 +245,8 @@ function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => voi
           <NoticeBanner tone="error" title="We couldn't read this">
             {doc.failure_message ?? "The file may be scanned, locked or empty."}
           </NoticeBanner>
+        ) : linkOnly ? (
+          <NoticeBanner tone="info">{doc.failure_message ?? "We saved this as a link."} You can still open it, but we can&apos;t make quizzes or answers from it.</NoticeBanner>
         ) : doc.status === "partial" ? (
           <NoticeBanner tone="info">We could only read part of this file. Answers may miss some pages.</NoticeBanner>
         ) : !ready ? (
@@ -272,7 +275,7 @@ function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => voi
             {ready ? <Button fullWidth variant="secondary" icon="circle-check" loading={quiz.isPending} onClick={() => quiz.mutate()}>Quiz me on this</Button> : null}
             {ready ? <Button fullWidth variant="secondary" icon="sparkles" onClick={() => setAsk(true)}>Ask about this</Button> : null}
             {ready ? <Button fullWidth variant="secondary" icon="layers" loading={cards.isPending} onClick={() => cards.mutate()}>Make flashcards</Button> : null}
-            {doc.status === "failed" ? <Button fullWidth variant="secondary" icon="refresh-cw" loading={retry.isPending} onClick={() => retry.mutate()}>Try again</Button> : null}
+            {doc.status === "failed" || linkOnly ? <Button fullWidth variant="secondary" icon="refresh-cw" loading={retry.isPending} onClick={() => retry.mutate()}>Try again</Button> : null}
             {doc.external_url ? (
               <Button fullWidth variant="secondary" icon="globe" onClick={() => window.open(doc.external_url!, "_blank", "noopener")}>Open link</Button>
             ) : doc.filename ? (

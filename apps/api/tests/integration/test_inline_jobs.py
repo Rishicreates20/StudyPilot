@@ -92,3 +92,40 @@ async def test_cron_finishes_jobs_nobody_is_polling(make_user, client, monkeypat
     for u, doc_id in ids:
         assert (await u.get(f"/api/v1/documents/{doc_id}")).json()["status"] == "ready"
     assert (await client.post("/api/v1/cron/jobs", headers=auth)).json()["ran"] == 0
+
+
+@pytest.mark.parametrize(("error", "tries"), [("IpBlocked", 1), ("YouTubeRequestFailed", 3)])
+async def test_video_is_kept_as_a_link_when_youtube_refuses_its_transcript(make_user, inline_mode, monkeypatch,
+                                                                         error, tries):
+    from sqlalchemy import func, update
+
+    from app.core.database import service_session
+    from app.models import Job
+    from app.modules.documents import router
+    from app.services import extraction
+
+    calls = []
+
+    async def title(url):
+        return "Index laws"
+
+    def refuse(video_id, languages):
+        calls.append(video_id)
+        raise type(error, (Exception,), {})("refused")
+
+    monkeypatch.setattr(router, "oembed_title", title)
+    monkeypatch.setattr(extraction, "_fetch_transcript", refuse)
+    u = make_user()
+    doc_id = (await u.post("/api/v1/documents/link", json={"url": "https://youtu.be/dQw4w9WgXcQ"})
+              ).json()["document"]["id"]
+    for _ in range(tries):
+        assert (await u.get(f"/api/v1/documents/{doc_id}")).json()["status"] == "queued"
+        async with service_session() as s:  # skip the retry backoff
+            await s.execute(update(Job).where(Job.status == "queued").values(run_after=func.now()))
+        status = (await u.get(f"/api/v1/documents/{doc_id}/status")).json()
+    assert len(calls) == tries
+    assert status["status"] == "partial" and status["job_status"] == "completed" and status["chunk_count"] == 0
+    assert "saved it as a link" in status["failure_message"]
+    again = await u.post(f"/api/v1/documents/{doc_id}/retry")  # the learner can try again
+    assert again.status_code == 202
+    await u.post(f"/api/v1/jobs/{again.json()['job_id']}/cancel")
