@@ -72,7 +72,7 @@ function PhoneLesson({ c }: { c: LessonController }) {
           <article className="app-stack sp-enter" data-tutor-text>
             <div className="app-row" style={{ gap: 8, flexWrap: "wrap" }}>
               {topic.data ? <Badge tone="neutral" icon="clock">{minutesLabel(topic.data.estimated_minutes)}</Badge> : null}
-              {lesson.data?.ai_generated !== false ? <Badge tone="neutral" icon="sparkles">AI-generated</Badge> : null}
+              {lesson.data?.ai_generated !== false ? <Badge tone="neutral">Written by AI</Badge> : null}
               {lesson.data?.source_document_ids.length ? <Badge tone="primary" icon="file-text">From your notes</Badge> : null}
             </div>
             <h1 className="sp-display app-h1" style={{ fontSize: 32, lineHeight: "36px" }}><MathText text={content.title} /></h1>

@@ -273,7 +273,7 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
 
   const goalHint =
     targetParts.length > 0
-      ? `Personalised for ${targetParts.join(" · ")} — used automatically across notes, quizzes and plans`
+      ? `Your plan, notes and quizzes will be written for ${targetParts.join(", ")}`
       : fromDocumentTitle
         ? `Based on your uploaded note “${fromDocumentTitle}”`
         : hasSavedStudyData
@@ -285,11 +285,9 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
       ? `Recommended for ${profile.exam_or_certification || profile.target_company || "your target"}`
       : fromDocumentTitle
         ? "Topics related to your uploaded notes"
-        : frequentTopics.length > 0
-          ? "From your learning memory & preferred topics"
-          : hasSavedStudyData
-            ? "Recommended topics for your profile"
-            : "Or start from one of these";
+        : hasSavedStudyData
+          ? "Suggestions"
+          : "Or start from one of these";
 
   return {
     hasSavedStudyData,

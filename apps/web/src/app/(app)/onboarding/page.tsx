@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Badge, Button, Card, Chip, CountUp, Illustration, Input, LanguageSwitcher, MinutesPicker, NoticeBanner,
+  Button, Card, Chip, Icon, Illustration, Input, LanguageSwitcher, MinutesPicker, NoticeBanner,
   ProgressBar, SegmentedControl, StepProgress, TopBar, planDays,
 } from "@/components/ds";
 import { useAuth } from "@/components/providers/auth";
@@ -20,11 +20,11 @@ import {
   type LearnerStatus,
   type SkillLevel,
 } from "@/features/learning-context/memory";
-import { ProfileUpdateReminder } from "@/features/learning-context/profile-update-reminder";
 import { useLearningMemory } from "@/features/learning-context/use-learning-memory";
 import { errorMessage } from "@/lib/api/errors";
 import { qk, useDocuments, useJob, useMe, useRoadmap } from "@/lib/api/queries";
 import type { Goal, Language } from "@/lib/api/types";
+import { plural } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
 
 const TITLES = ["What are you learning?", "Daily commitment", "Your plan is ready"];
@@ -64,6 +64,7 @@ function Wizard() {
   const [learningGoals, setLearningGoals] = useState("");
   const [preferredSubjectsText, setPreferredSubjectsText] = useState("");
   const [editingContext, setEditingContext] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [hydratedContext, setHydratedContext] = useState(false);
 
   // Hydrate learner profile context from Persistent Learning Memory.
@@ -217,18 +218,6 @@ function Wizard() {
   const body =
     step === 1 ? (
       <>
-        <ProfileUpdateReminder
-          currentActivityTitle={fromDocTitle || goalText || null}
-          onProfileUpdated={(updated) => {
-            setStatus(updated.status);
-            setExamOrCert(updated.exam_or_certification);
-            setTargetCompany(updated.target_company);
-            setRoleOrApprenticeship(updated.role_or_apprenticeship);
-            setLearningGoals(updated.learning_goals);
-            setPreferredSubjectsText(updated.preferred_subjects.join(", "));
-            setLevel(updated.skill_level || level);
-          }}
-        />
         <Input
           label="Your goal"
           value={goalText}
@@ -244,12 +233,7 @@ function Wizard() {
         ) : null}
 
         <div className="app-stack app-stack--sm">
-          <div className="app-row app-row--between" style={{ flexWrap: "wrap", gap: 6 }}>
-            <span className="sp-field__label">{smartContext.chipsLabel}</span>
-            {smartContext.hasSavedStudyData ? (
-              <Badge tone="competent" icon="sparkles">Context-aware</Badge>
-            ) : null}
-          </div>
+          <span className="sp-field__label">{smartContext.chipsLabel}</span>
           <div className="sp-chips" role="group" aria-label="Recommended topics">
             {smartContext.recommendedTopics.map((t) => (
               <Chip
@@ -266,76 +250,67 @@ function Wizard() {
           </div>
         </div>
 
-        <Card surface="outlined" padding="sm">
-          <div className="app-stack app-stack--sm" style={{ minWidth: 0 }}>
-            <div className="app-row app-row--between" style={{ flexWrap: "wrap", gap: 8 }}>
-              <div className="app-row" style={{ gap: 8, flexWrap: "wrap" }}>
-                <strong className="sp-field__label" style={{ margin: 0 }}>Personalised study context</strong>
-                <Badge tone={hasSavedContext ? "mastered" : "neutral"} icon="bookmark">
-                  {hasSavedContext ? "Saved in learning memory" : "Set once, reused everywhere"}
-                </Badge>
-              </div>
-              {hasSavedContext ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    if (editingContext) persistLearnerContext();
-                    setEditingContext(!editingContext);
-                  }}
-                >
-                  {editingContext ? "Done" : "Edit context"}
-                </Button>
-              ) : null}
-            </div>
-
-            {!hydratedContext ? (
-              <p className="app-caption app-muted app-p" role="status" style={{ margin: 0 }}>
-                {me.isError
-                  ? "We couldn't load your study profile, so we'll leave it as it is. You can still make a plan."
-                  : "Loading your study profile…"}
-              </p>
-            ) : !editingContext && hasSavedContext ? (
-              <div className="app-stack app-stack--sm">
-                <p className="app-p" style={{ margin: 0, fontWeight: 600 }}>
-                  {LEARNER_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? "Learner"}
-                  {smartContext.contextBadge ? ` · ${smartContext.contextBadge}` : ""}
+        <div className="app-stack app-stack--sm">
+          <span className="sp-field__label">Where are you starting?</span>
+          <SegmentedControl
+            label="Current level"
+            fullWidth
+            value={level}
+            onChange={(v) => setLevel(v as SkillLevel)}
+            options={[
+              { value: "beginner", label: "New to it" },
+              { value: "intermediate", label: "Some basics" },
+              { value: "advanced", label: "Confident" },
+            ]}
+          />
+        </div>
+        {!hydratedContext ? (
+          <p className="app-caption app-muted app-p" role="status">
+            {me.isError
+              ? "We couldn't load your study profile, so we'll leave it as it is. You can still make a plan."
+              : "Loading your study profile…"}
+          </p>
+        ) : !editingContext && hasSavedContext ? (
+          <Card surface="outlined" padding="sm">
+            <div className="app-row app-row--between" style={{ alignItems: "flex-start" }}>
+              <div className="app-stack" style={{ gap: 4, minWidth: 0 }}>
+                <span className="sp-field__label">Your study profile</span>
+                <p className="app-p">
+                  {[LEARNER_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? "Learner", smartContext.contextBadge].filter(Boolean).join(" · ")}
                 </p>
                 {draftProfile.preferred_subjects.length > 0 ? (
-                  <p className="app-caption app-muted app-p" style={{ margin: 0 }}>
-                    Preferred subjects: {draftProfile.preferred_subjects.join(", ")}
-                  </p>
+                  <p className="app-caption app-muted app-p">{draftProfile.preferred_subjects.join(", ")}</p>
                 ) : null}
-                <p className="app-caption app-muted app-p" style={{ margin: 0 }}>
-                  Used automatically when generating notes, quizzes, flashcards, practice questions and study plans.
-                </p>
               </div>
-            ) : (
-              <div className="app-stack app-stack--sm" style={{ minWidth: 0 }}>
-                <p className="app-caption app-muted app-p" style={{ margin: 0 }}>
-                  Tell us once what you&apos;re preparing for. StudyPilot stores this in your learning memory and uses it automatically on every study request.
-                </p>
+              <Button size="sm" variant="ghost" onClick={() => { setEditingContext(true); setMoreOpen(true); }}>Edit</Button>
+            </div>
+          </Card>
+        ) : (
+          <>
+            <Input
+              label="Exam or certification (optional)"
+              value={examOrCert}
+              onChange={(e) => setExamOrCert(e.target.value)}
+              placeholder="e.g. IELTS, or semester exams"
+              hint="Lessons and quizzes are written for it"
+              maxLength={160}
+            />
+            <details className="app-more" open={moreOpen} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
+              <summary>
+                <Icon name="chevron-right" size={18} />
+                More about you (optional)
+              </summary>
+              <div className="app-stack">
                 <div className="app-stack app-stack--sm">
                   <span className="sp-field__label">Current status</span>
                   <div className="sp-chips" role="group" aria-label="Current status">
                     {LEARNER_STATUS_OPTIONS.map((opt) => (
-                      <Chip
-                        key={opt.value}
-                        selected={status === opt.value}
-                        onClick={() => setStatus(opt.value)}
-                      >
+                      <Chip key={opt.value} selected={status === opt.value} onClick={() => setStatus(opt.value)}>
                         {opt.label}
                       </Chip>
                     ))}
                   </div>
                 </div>
-                <Input
-                  label="Exam or certification"
-                  value={examOrCert}
-                  onChange={(e) => setExamOrCert(e.target.value)}
-                  placeholder="e.g. IELTS, or semester exams"
-                  maxLength={160}
-                />
                 <Input
                   label="Target company"
                   value={targetCompany}
@@ -358,32 +333,18 @@ function Wizard() {
                   maxLength={400}
                 />
                 <Input
-                  label="Preferred subjects / topics"
+                  label="Preferred subjects or topics"
                   value={preferredSubjectsText}
                   onChange={(e) => setPreferredSubjectsText(e.target.value)}
                   placeholder="e.g. Python, Statistics, English writing"
-                  hint="Comma-separated topics prioritised in your recommendations"
+                  hint="Separate topics with commas. These come first in your suggestions"
                   maxLength={300}
                 />
               </div>
-            )}
-          </div>
-        </Card>
+            </details>
+          </>
+        )}
 
-        <div className="app-stack app-stack--sm">
-          <span className="sp-field__label">Where are you starting?</span>
-          <SegmentedControl
-            label="Current level"
-            fullWidth
-            value={level}
-            onChange={(v) => setLevel(v as SkillLevel)}
-            options={[
-              { value: "beginner", label: "New to it" },
-              { value: "intermediate", label: "Some basics" },
-              { value: "advanced", label: "Confident" },
-            ]}
-          />
-        </div>
         <div className="app-stack app-stack--sm">
           <span className="sp-field__label">Language</span>
           <LanguageSwitcher fullWidth value={language} onChange={(c) => setLanguage(c as Language)} />
@@ -395,8 +356,8 @@ function Wizard() {
         <MinutesPicker value={minutes} onChange={setMinutes} />
         <Input label="Exam or target date (optional)" type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} hint="We'll pace the plan to finish before it" />
         {smartContext.contextBadge ? (
-          <NoticeBanner tone="info" title="Personalised study context ready">
-            Your plan, notes and quizzes will be tailored for <strong>{smartContext.contextBadge}</strong>.
+          <NoticeBanner tone="info" title="Written for you">
+            Your plan, notes and quizzes will be written for <strong>{smartContext.contextBadge}</strong>.
           </NoticeBanner>
         ) : null}
       </>
@@ -410,15 +371,15 @@ function Wizard() {
           <p className="app-p" style={{ margin: "2px 0 6px", fontWeight: 600 }}>{goal?.title ?? goalText}</p>
           {smartContext.contextBadge ? (
             <p className="app-caption app-muted app-p" style={{ margin: "0 0 12px" }}>
-              Tailored for {smartContext.contextBadge}
+              Written for {smartContext.contextBadge}
             </p>
           ) : null}
           <div className="app-grid-2">
             <div>
               <p className="sp-display app-hero-number">
-                <CountUp value={goal?.plan_days ?? days} /> days
+                {plural(goal?.plan_days ?? days, "day")}
               </p>
-              <span className="app-caption app-muted">Stated plan length</span>
+              <span className="app-caption app-muted">Plan length</span>
             </div>
             <div>
               <p className="sp-display app-hero-number">{minutes} min</p>
@@ -446,12 +407,9 @@ function Wizard() {
 
   return (
     <Frame>
-      <TopBar
-        title={isNewGoal ? "New goal" : "Get started"}
-        onBack={step === 2 ? () => setStep(1) : step === 1 && isNewGoal ? () => router.back() : undefined}
-        actions={<span className="metric app-muted">{step} / 3</span>}
-      />
-      <div style={{ padding: "0 16px" }}>
+      {/* The question below is the title; the bar only holds the way back. */}
+      {isNewGoal && step === 1 ? <TopBar onBack={() => router.back()} /> : null}
+      <div className="app-steps">
         <StepProgress steps={3} current={step} label={`Step ${step} of 3`} />
       </div>
       <main key={step} className="app-main sp-enter" style={{ paddingTop: 20 }}>

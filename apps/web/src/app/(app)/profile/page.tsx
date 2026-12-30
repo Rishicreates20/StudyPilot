@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Badge, Button, Card, Chip, Footer, Illustration, Input, LanguageSwitcher, NoticeBanner, ProfileCard, ProgressBar, SaveBar, SegmentedControl,
+  Button, Card, Chip, Footer, Illustration, Input, LanguageSwitcher, NoticeBanner, ProfileCard, ProgressBar, SaveBar, SegmentedControl,
   Switch, ThemeSwitcher, TopBar, TopicRow,
 } from "@/components/ds";
 import type { IllustrationName, ThemeMode } from "@/components/ds";
@@ -23,7 +23,6 @@ import {
   type LearnerProfileContext,
   type LearnerStatus,
 } from "@/features/learning-context/memory";
-import { ProfileUpdateReminder } from "@/features/learning-context/profile-update-reminder";
 import { useLearningMemory } from "@/features/learning-context/use-learning-memory";
 import { askReplay } from "@/features/tour/seen";
 import { errorMessage } from "@/lib/api/errors";
@@ -267,20 +266,6 @@ function ProfileBody({ profile }: { profile: Profile }) {
           </div>
         </NoticeBanner>
       ) : null}
-      <ProfileUpdateReminder
-        onProfileUpdated={(updated) => {
-          setForm((f) => ({
-            ...f,
-            status: updated.status,
-            exam_or_certification: updated.exam_or_certification,
-            target_company: updated.target_company,
-            role_or_apprenticeship: updated.role_or_apprenticeship,
-            learning_goals: updated.learning_goals,
-            preferred_subjects: updated.preferred_subjects.join(", "),
-            learning_level: (updated.skill_level as Level) || f.learning_level,
-          }));
-        }}
-      />
       <div className="sp-enter">
         <ProfileCard
           onEditPhoto={() => setAvatarOpen(true)}
@@ -334,7 +319,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
       )}
 
       {group(
-        "Personalised study context",
+        "Study profile",
         <div className="app-stack">
           <p className="app-caption app-muted app-p" style={{ margin: 0 }}>
             We use this when we write your notes, quizzes, flashcards and plans. Changing it keeps everything you&apos;ve already made.
@@ -378,11 +363,11 @@ function ProfileBody({ profile }: { profile: Profile }) {
             maxLength={400}
           />
           <Input
-            label="Interests & preferred subjects"
+            label="Interests and preferred subjects"
             value={form.preferred_subjects}
             onChange={(e) => edit({ preferred_subjects: e.target.value })}
             placeholder="e.g. Python, Statistics, English writing"
-            hint="Comma-separated topics prioritised across recommendations"
+            hint="Separate topics with commas. These come first in your suggestions"
             maxLength={300}
           />
           {hasProfileFields ? (
@@ -391,7 +376,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
                 <NoticeBanner tone="error" title="Reset study profile fields?">
                   <div className="app-stack app-stack--sm">
                     <span>
-                      This clears only your current exam, company and apprenticeship target fields and archives them in your profile history. Your notes, quizzes, flashcards, streaks and learning progress will not be deleted.
+                      This clears your exam, company and apprenticeship. They stay listed under Earlier study profiles, and your notes, quizzes, flashcards, streak and progress aren&apos;t touched.
                     </span>
                     <div className="app-row" style={{ gap: 8, flexWrap: "wrap" }}>
                       <Button size="sm" variant="danger" onClick={handleConfirmedProfileReset}>
@@ -415,34 +400,28 @@ function ProfileBody({ profile }: { profile: Profile }) {
       )}
 
       {group(
-        "Persistent learning memory",
+        "What StudyPilot remembers",
         <div className="app-stack app-stack--sm">
-          <div className="app-row app-row--between" style={{ flexWrap: "wrap", gap: 8 }}>
-            <span className="app-p" style={{ margin: 0, fontWeight: 600 }}>Context reuse &amp; API efficiency</span>
-            <Badge tone="mastered" icon="sparkles">
-              {`${memory.stats.apiCallsSaved} API ${memory.stats.apiCallsSaved === 1 ? "call" : "calls"} saved`}
-            </Badge>
-          </div>
           <p className="app-caption app-muted app-p" style={{ margin: 0 }}>
-            StudyPilot stores your preparation target, saved note summaries, study progress and frequently selected topics in persistent memory. Existing generated content is reused automatically unless you explicitly request new material.
+            Your study profile, your saved notes and the topics you pick most, kept in this browser. Material you&apos;ve already made opens again instead of being written a second time.
           </p>
           <div className="app-grid-2">
             <div>
               <p className="sp-display app-hero-number">{cachedItemsCount}</p>
-              <span className="app-caption app-muted">Cached study items</span>
+              <span className="app-caption app-muted">Lessons, quizzes and cards</span>
             </div>
             <div>
               <p className="sp-display app-hero-number">{memory.savedNotes.length}</p>
-              <span className="app-caption app-muted">Saved note contexts</span>
+              <span className="app-caption app-muted">Notes</span>
             </div>
           </div>
           {memory.profileHistory.length > 0 ? (
             <div className="app-stack app-stack--sm">
-              <span className="sp-field__label">Previous preparation targets (preserved)</span>
-              <div className="sp-chips" role="group" aria-label="Previous preparation targets">
+              <span className="sp-field__label">Earlier study profiles</span>
+              <div className="sp-chips" role="group" aria-label="Earlier study profiles">
                 {memory.profileHistory.slice(0, 4).map((h, i) => (
                   <Chip key={`${h.archivedAt}-${i}`}>
-                    {[h.exam_or_certification, h.target_company, h.role_or_apprenticeship].filter(Boolean).join(" · ") || "Previous target"}
+                    {[h.exam_or_certification, h.target_company, h.role_or_apprenticeship].filter(Boolean).join(" · ") || "Earlier profile"}
                   </Chip>
                 ))}
               </div>
@@ -450,12 +429,10 @@ function ProfileBody({ profile }: { profile: Profile }) {
           ) : null}
           {memory.frequentTopics.length > 0 ? (
             <div className="app-stack app-stack--sm">
-              <span className="sp-field__label">Frequently selected topics</span>
-              <div className="sp-chips" role="group" aria-label="Frequently selected topics">
+              <span className="sp-field__label">Topics you pick most</span>
+              <div className="sp-chips" role="group" aria-label="Topics you pick most">
                 {memory.frequentTopics.slice(0, 6).map((ft) => (
-                  <Chip key={ft.title} selected>
-                    {ft.title} ({ft.count})
-                  </Chip>
+                  <Chip key={ft.title}>{ft.title}</Chip>
                 ))}
               </div>
             </div>
@@ -468,10 +445,10 @@ function ProfileBody({ profile }: { profile: Profile }) {
                 icon="refresh-cw"
                 onClick={() => {
                   clearCache();
-                  toast("Cached generations cleared — next study request will regenerate fresh material");
+                  toast("Saved copies cleared. The next time you ask, we write new material");
                 }}
               >
-                Force regenerate on next request ({plural(cachedItemsCount, "item")})
+                Clear {plural(cachedItemsCount, "saved copy", "saved copies")}
               </Button>
             </div>
           ) : null}

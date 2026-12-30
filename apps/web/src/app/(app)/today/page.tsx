@@ -5,19 +5,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Badge, Button, Card, CountUp, EmptyState, Icon, IconButton, Illustration, Panel, StatCard, TopBar, TopicRow,
+  Badge, Button, Card, EmptyState, Icon, IconButton, Illustration, Panel, TopBar, TopicRow,
 } from "@/components/ds";
 import type { IllustrationName } from "@/components/ds";
-import { useAuth } from "@/components/providers/auth";
 import { useToast } from "@/components/providers/toast";
+import { useDesktopShell } from "@/components/shell/desktop";
 import { Frame, Nav } from "@/components/shell/frame";
 import { PreviewBanner } from "@/components/shell/preview-banner";
 import { ErrorNotice, ScreenSkeleton } from "@/components/shell/states";
 import { errorMessage } from "@/lib/api/errors";
-import { useGoals, useMe, useOverview, useRecommendations, useToday, useUnreadCount } from "@/lib/api/queries";
-import type { Recommendation } from "@/lib/api/types";
-import { greeting, minutesLabel, plural } from "@/lib/format";
+import { useCurrentRoadmap, useGoals, useMe, useOverview, useRecommendations, useToday, useUnreadCount } from "@/lib/api/queries";
+import type { Overview, Recommendation } from "@/lib/api/types";
+import { minutesLabel, plural } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
+import { PlanPath } from "@/features/plan/plan-path";
 import { TodayLessons } from "@/features/today/today-lessons";
 import { Tour } from "@/features/tour/tour";
 import { evaluateStreak } from "@/features/today/streak";
@@ -25,7 +26,6 @@ import { ProfileUpdateReminder } from "@/features/learning-context/profile-updat
 import { PracticeSuggestionCard } from "@/features/practice/suggestion-card";
 
 const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
-const enter = (i: number) => ({ className: "sp-enter", style: { ["--i" as string]: i } });
 
 function StreakFireIcon() {
   return (
@@ -60,31 +60,29 @@ export default function TodayPage() {
   }, [me.data, goals.data, router]);
 
   const o = overview.data;
-  const { session } = useAuth();
-  const fullName: string | undefined = me.data?.display_name || session?.user?.user_metadata?.full_name;
-  const name = fullName?.split(" ")[0];
+  const roadmap = useCurrentRoadmap(o?.up_next?.goal_id);
+  // The desktop sidebar already holds the profile and notifications.
+  const desktop = useDesktopShell();
   const avatar = (me.data?.avatar as IllustrationName | null) ?? "student";
 
   return (
     <Frame>
       <TopBar
-        leading={
+        leading={desktop ? undefined : (
           <Link href="/profile" aria-label="Your profile">
             <Illustration name={avatar} size={40} />
           </Link>
-        }
+        )}
         title="Today"
         actions={
           <div className="app-row" style={{ gap: 8 }}>
-            {o ? <Badge tone="neutral" icon="clock">{`${o.study_minutes_today}m today`}</Badge> : null}
-            <IconButton icon="bell" label={unread.data ? `Notifications, ${unread.data} unread` : "Notifications"} onClick={() => router.push("/notifications")} />
+            {o ? <span className="app-caption app-muted">{`${o.study_minutes_today} of ${o.daily_goal_minutes} min today`}</span> : null}
+            {desktop ? null : <IconButton icon="bell" label={unread.data ? `Notifications, ${unread.data} unread` : "Notifications"} onClick={() => router.push("/notifications")} />}
           </div>
         }
       />
       <main className="app-main">
-        <p className="app-p app-muted">{name ? `Hi, ${name}` : greeting()}</p>
         <PreviewBanner />
-        <ProfileUpdateReminder currentActivityTitle={o?.up_next?.goal_title ?? goals.data?.[0]?.title ?? null} />
         {overview.isPending || goals.isPending ? (
           <ScreenSkeleton rows={3} />
         ) : overview.error ? (
@@ -100,127 +98,108 @@ export default function TodayPage() {
         ) : (
           <>
             <TodayTour />
-            {o?.up_next ? (
-              <div {...enter(0)} data-tour="up-next">
-                <Panel
-                  eyebrow={`Up next · ${o.up_next.module_title} · Day ${o.up_next.day_number} of ${o.up_next.plan_days}`}
-                  title={<span style={{ display: "block", maxWidth: "62%" }}>{o.up_next.topic_title}</span>}
-                  style={{ position: "relative", overflow: "visible" }}
-                >
-                  <div style={{ position: "absolute", top: -14, right: 8 }}>
-                    <Illustration name="plane" size={120} animated float />
+            <div className="app-split">
+              <div className="app-split__main">
+                {o?.up_next ? (
+                  <Panel
+                    className="app-upnext"
+                    data-tour="up-next"
+                    eyebrow={`Up next in ${o.up_next.goal_title}`}
+                    title={o.up_next.topic_title}
+                    description={`Day ${o.up_next.day_number} of ${o.up_next.plan_days}, about ${minutesLabel(o.up_next.estimated_minutes)}`}
+                  >
+                    {roadmap.data || roadmap.isPending ? <PlanPath modules={roadmap.data?.modules} /> : null}
+                    <Button size="lg" fullWidth iconEnd="chevron-right" variant="sun" onClick={() => router.push(`/learn/${o.up_next!.topic_id}`)}>
+                      Continue lesson
+                    </Button>
+                  </Panel>
+                ) : (
+                  <Panel title="Your roadmap is waiting">
+                    <p className="app-p">Review and start a roadmap to see today&apos;s lesson here.</p>
+                    <Button size="lg" fullWidth iconEnd="chevron-right" onClick={() => router.push("/roadmap")}>
+                      Open roadmap
+                    </Button>
+                  </Panel>
+                )}
+
+                {o?.up_next ? (
+                  <div data-tour="today-lessons">
+                    <TodayLessons />
                   </div>
-                  <Card padding="sm">
-                    <div className="app-row" style={{ gap: 16 }}>
-                      <Illustration name="book" size={48} />
-                      <div style={{ flex: 1 }}>
-                        <strong>{o.up_next.goal_title}</strong>
-                        <p className="app-p app-muted" style={{ marginTop: 2 }}>About {minutesLabel(o.up_next.estimated_minutes)}</p>
-                      </div>
-                    </div>
-                  </Card>
-                  <Button size="lg" fullWidth iconEnd="chevron-right" variant="sun" onClick={() => router.push(`/learn/${o.up_next!.topic_id}`)}>
-                    Continue lesson
-                  </Button>
-                </Panel>
-              </div>
-            ) : (
-              <div {...enter(0)}>
-                <Panel eyebrow="Up next" title="Your roadmap is waiting">
-                  <p className="app-p">Review and start a roadmap to see today&apos;s lesson here.</p>
-                  <Button size="lg" fullWidth iconEnd="chevron-right" onClick={() => router.push("/roadmap")}>
-                    Open roadmap
-                  </Button>
-                </Panel>
-              </div>
-            )}
+                ) : null}
 
-            {o?.up_next ? (
-              <div {...enter(1)} data-tour="today-lessons">
-                <TodayLessons />
-              </div>
-            ) : null}
-
-            {o && o.has_data && me.data?.preferences?.show_streak !== false ? (() => {
-              const streakInfo = evaluateStreak(o.streak_days, o.best_streak_days ?? 0, !!o.studied_today);
-              return (
-                <div {...enter(1)}>
-                  <Card surface="outlined" className={streakInfo.isNewRecord ? "app-streak-record-card" : undefined}>
-                    <div className="app-row app-row--between" style={{ marginBottom: 14, flexWrap: "wrap", rowGap: 6 }}>
-                      <div className="app-row" style={{ gap: 8 }}>
-                        {streakInfo.isNewRecord ? <StreakFireIcon /> : null}
-                        <h2 className="sp-display app-h2" style={{ margin: 0, whiteSpace: "nowrap" }}>
-                          <CountUp value={o.streak_days} />-day streak
-                        </h2>
-                        {streakInfo.isNewRecord ? (
-                          <Badge tone="developing" icon="flame">New record</Badge>
-                        ) : null}
-                      </div>
-                      <span className="app-caption app-muted" style={{ whiteSpace: "nowrap" }}>{minutesLabel(o.study_minutes_7d)} this week</span>
-                    </div>
-                    <StreakNote streak={o.streak_days} best={o.best_streak_days ?? 0} studiedToday={!!o.studied_today} />
-                    <div className="sp-week">
-                      {o.week.map((d, i) => {
-                        const today = i === o.week.length - 1;
-                        return (
-                          <div key={d.date} className="sp-week__day">
-                            <span className="sp-week__dot" data-done={d.active ? "true" : undefined} data-today={today ? "true" : undefined} style={{ ["--i" as string]: i }}>
-                              {d.active ? <Icon name="check" size={16} strokeWidth={2.5} label="Studied" /> : null}
-                            </span>
-                            {DAY_LETTERS[new Date(d.date + "T00:00:00").getDay()]}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </Card>
-                </div>
-              );
-            })() : null}
-
-            {o && o.has_data ? (
-              <div {...enter(2)} >
-                <div className="app-grid-2">
-                  <StatCard illustration="clock" animated size={56} value={<CountUp value={o.lessons_completed} />} label={`of ${plural(o.topics_total, "topic")} done`} />
-                  <StatCard
-                    illustration="target"
-                    size={56}
-                    value={o.average_quiz_score != null ? <CountUp value={Math.round(o.average_quiz_score)} suffix="%" /> : "—"}
-                    label={o.quizzes_taken ? `Average of ${plural(o.quizzes_taken, "quiz", "quizzes")}` : "No quizzes yet"}
+                {o && o.cards_due > 0 ? (
+                  <TopicRow
+                    title={plural(o.cards_due, "card") + " due"}
+                    meta={`About ${Math.max(1, Math.round(o.cards_due / 4))} min of recall`}
+                    illustration="cards"
+                    action={<Button variant="secondary" size="sm" onClick={() => router.push("/review")}>Review</Button>}
                   />
-                </div>
-              </div>
-            ) : (
-              <div {...enter(2)}>
-                <Card surface="outlined" padding="sm">
-                  <div className="app-row" style={{ gap: 14 }}>
-                    <Illustration name="clock" size={48} />
-                    <p className="app-p">Finish your first lesson to start your streak. Your progress shows up here.</p>
-                  </div>
-                </Card>
-              </div>
-            )}
+                ) : null}
 
-            {o && o.cards_due > 0 ? (
-              <div {...enter(3)}>
-                <TopicRow
-                  title={plural(o.cards_due, "card") + " due"}
-                  meta={`About ${Math.max(1, Math.round(o.cards_due / 4))} min of recall`}
-                  illustration="cards"
-                  action={<Button variant="sun" size="sm" onClick={() => router.push("/review")}>Review</Button>}
-                />
+                {recs.data?.slice(0, 2).map((r) => <RecommendationRow key={r.id} rec={r} />)}
+
+                <PracticeSuggestionCard />
               </div>
-            ) : null}
 
-            {recs.data?.slice(0, 2).map((r, i) => <RecommendationRow key={r.id} rec={r} index={4 + i} />)}
-
-            <div {...enter(6)}>
-              <PracticeSuggestionCard />
+              <div className="app-split__side">
+                {o?.has_data ? <Progress o={o} showStreak={me.data?.preferences?.show_streak !== false} /> : (
+                  <Card surface="outlined" padding="sm">
+                    <p className="app-p app-muted">Your streak and quiz scores show here after your first lesson.</p>
+                  </Card>
+                )}
+                <ProfileUpdateReminder currentActivityTitle={o?.up_next?.goal_title ?? goals.data?.[0]?.title ?? null} />
+              </div>
             </div>
           </>
         )}
       </main>
       <Nav />
     </Frame>
+  );
+}
+
+/** This week's study days, then lessons finished and the quiz average, as plain figures on one card. */
+function Progress({ o, showStreak }: { o: Overview; showStreak: boolean }) {
+  const streakInfo = evaluateStreak(o.streak_days, o.best_streak_days ?? 0, !!o.studied_today);
+  return (
+    <Card surface="outlined" className={showStreak && streakInfo.isNewRecord ? "app-streak-record-card" : undefined}>
+      {showStreak ? (
+        <div className="app-progress__streak">
+          <div className="app-row app-row--between" style={{ marginBottom: 12, flexWrap: "wrap", rowGap: 4 }}>
+            <div className="app-row" style={{ gap: 8 }}>
+              {streakInfo.isNewRecord ? <StreakFireIcon /> : null}
+              <h2 className="sp-display app-h2" style={{ margin: 0, whiteSpace: "nowrap" }}>{o.streak_days}-day streak</h2>
+            </div>
+            <span className="app-caption app-muted" style={{ whiteSpace: "nowrap" }}>{minutesLabel(o.study_minutes_7d)} this week</span>
+          </div>
+          <StreakNote streak={o.streak_days} best={o.best_streak_days ?? 0} studiedToday={!!o.studied_today} />
+          <div className="sp-week">
+            {o.week.map((d, i) => {
+              const today = i === o.week.length - 1;
+              return (
+                <div key={d.date} className="sp-week__day">
+                  <span className="sp-week__dot" data-done={d.active ? "true" : undefined} data-today={today ? "true" : undefined} style={{ ["--i" as string]: i }}>
+                    {d.active ? <Icon name="check" size={16} strokeWidth={2.5} label="Studied" /> : null}
+                  </span>
+                  {DAY_LETTERS[new Date(d.date + "T00:00:00").getDay()]}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+      <dl className="app-figures">
+        <div>
+          <dt>{`of ${plural(o.topics_total, "topic")} done`}</dt>
+          <dd className="sp-display">{o.lessons_completed}</dd>
+        </div>
+        <div>
+          <dt>{o.quizzes_taken ? `average of ${plural(o.quizzes_taken, "quiz", "quizzes")}` : "quizzes taken"}</dt>
+          <dd className="sp-display">{o.average_quiz_score != null ? `${Math.round(o.average_quiz_score)}%` : o.quizzes_taken}</dd>
+        </div>
+      </dl>
+    </Card>
   );
 }
 
@@ -246,7 +225,7 @@ function recHref(rec: Recommendation): string | null {
   return rec.topic_id ? `/learn/${rec.topic_id}${rec.action === "take_quiz" ? "?quiz=1" : ""}` : null;
 }
 
-function RecommendationRow({ rec, index }: { rec: Recommendation; index: number }) {
+function RecommendationRow({ rec }: { rec: Recommendation }) {
   const router = useRouter();
   const qc = useQueryClient();
   const toast = useToast();
@@ -258,17 +237,17 @@ function RecommendationRow({ rec, index }: { rec: Recommendation; index: number 
     onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
   });
   return (
-    <div {...enter(index)}>
       <Card surface="outlined" padding="sm">
         <div className="app-row" style={{ gap: 14, alignItems: "flex-start" }}>
           <Illustration name={copy.art} size={48} />
-          <div className="app-stack app-stack--sm" style={{ flex: 1 }}>
+          <div className="app-stack app-stack--sm" style={{ flex: 1, minWidth: 0 }}>
             <strong>{copy.label}</strong>
             <p className="app-p app-muted">{rec.reason}</p>
             <div className="app-row" style={{ gap: 8 }}>
               {href ? (
                 <Button
                   size="sm"
+                  variant="secondary"
                   onClick={() => {
                     update.mutate("accepted");
                     router.push(href);
@@ -284,7 +263,6 @@ function RecommendationRow({ rec, index }: { rec: Recommendation; index: number 
           </div>
         </div>
       </Card>
-    </div>
   );
 }
 
@@ -293,7 +271,7 @@ function StreakNote({ streak, best, studiedToday }: { streak: number; best: numb
   const { noteText, showBestBadge, isNewRecord } = evaluateStreak(streak, best, studiedToday);
   return (
     <div className="app-row" style={{ gap: 8, marginBottom: 14, alignItems: "center" }}>
-      <Icon name={isNewRecord ? "flame" : studiedToday ? "circle-check" : "flame"} size={18} className={studiedToday ? "app-ok" : undefined} />
+      {isNewRecord ? null : <Icon name={studiedToday ? "circle-check" : "flame"} size={18} className={studiedToday ? "app-ok" : undefined} />}
       <span className="app-caption" style={{ flex: 1 }}>{noteText}</span>
       {showBestBadge ? <Badge tone="neutral" icon="trophy">{`Best ${plural(best, "day")}`}</Badge> : null}
     </div>

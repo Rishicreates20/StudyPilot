@@ -99,7 +99,7 @@ describe("adding a second goal", () => {
     const view = render(page());
     server.me = account();
     view.rerender(page());
-    fireEvent.change(screen.getByLabelText("Exam or certification"), { target: { value: "IELTS" } });
+    fireEvent.change(screen.getByLabelText("Exam or certification (optional)"), { target: { value: "IELTS" } });
     const body = await addGoal();
     expect(inBrowser().exam_or_certification).toBe("IELTS");
     expect(body.preferences?.learning_context.exam_or_certification).toBe("IELTS");

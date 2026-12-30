@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Badge, Button, Card, Chip, EmptyState, IconButton, Input, MasteryBadge, NoticeBanner, Panel, ProgressBar, ProgressRing,
+  Badge, Button, Card, Chip, EmptyState, IconButton, Input, MasteryBadge, NoticeBanner, Panel, ProgressBar,
   Roadmap, SegmentedControl, Skeleton, TopBar, TopicRow,
 } from "@/components/ds";
 import { useToast } from "@/components/providers/toast";
@@ -18,6 +18,7 @@ import { errorMessage } from "@/lib/api/errors";
 import { qk, useCoverage, useCurrentRoadmap, useGoalProgress, useGoals, useJob, useRoadmapVersions } from "@/lib/api/queries";
 import type { Goal, Roadmap as RoadmapT, Topic } from "@/lib/api/types";
 import { isDemo } from "@/lib/env";
+import { PlanPath } from "@/features/plan/plan-path";
 import { minutesLabel, plural } from "@/lib/format";
 import { mutations } from "@/lib/mutations";
 
@@ -179,28 +180,25 @@ function GoalRoadmap({ goal }: { goal: Goal }) {
   const topics = rm.modules.flatMap((m) => m.topics);
   const firstOpen = topics.find((t) => t.status === "active") ?? topics.find((t) => t.status !== "completed");
   const isDraft = rm.status !== "active";
-  const done = topics.filter((t) => t.status === "completed").length;
 
   return (
     <>
       {statusBlock}
+      <div className="app-split app-split--lead">
+      <div className="app-split__lead">
       <Panel
-        eyebrow={`${goal.status === "paused" ? "Paused · " : ""}${plural(topics.length, "topic")} · ${minutesLabel(rm.total_minutes)} · ${rm.plan_days} days`}
+        eyebrow={`${goal.status === "paused" ? "Paused. " : ""}${minutesLabel(rm.total_minutes)} over ${plural(rm.plan_days, "day")}`}
         title={rm.title}
         description={rm.summary ?? undefined}
-        className="sp-enter"
       >
-        <Card padding="sm">
-          <div className="app-row" style={{ gap: 16 }}>
-            <ProgressRing value={rm.progress_percent} size={64} label="Roadmap progress" />
-            <div style={{ flex: 1 }}>
-              <strong>{done} of {plural(topics.length, "topic")} done</strong>
-              <p className="app-p app-muted" style={{ marginTop: 2 }}>
-                {progress.data?.average_mastery != null ? `Average mastery ${Math.round(progress.data.average_mastery)}%` : "Take a quiz to measure mastery"}
-              </p>
-            </div>
-          </div>
-        </Card>
+        {isDraft ? null : (
+          <>
+            <PlanPath modules={rm.modules} />
+            <p className="app-p app-caption">
+              {progress.data?.average_mastery != null ? `Average mastery ${Math.round(progress.data.average_mastery)}%` : "Take a quiz to measure mastery"}
+            </p>
+          </>
+        )}
         {isDraft ? (
           <Button size="lg" fullWidth icon="play" loading={activate.isPending} onClick={() => activate.mutate(rm.id)}>
             Start this roadmap
@@ -210,7 +208,7 @@ function GoalRoadmap({ goal }: { goal: Goal }) {
             {firstOpen.status === "active" ? "Continue lesson" : "Start next topic"}
           </Button>
         ) : (
-          <Button size="lg" fullWidth icon="sparkles" loading={nextStep.isPending} onClick={() => nextStep.mutate()}>
+          <Button size="lg" fullWidth loading={nextStep.isPending} onClick={() => nextStep.mutate()}>
             What should I study next?
           </Button>
         )}
@@ -224,8 +222,11 @@ function GoalRoadmap({ goal }: { goal: Goal }) {
         </NoticeBanner>
       ) : null}
       {rm.generation.origin === "ai" || rm.generation.provider ? (
-        <p className="app-caption app-muted app-p">AI-generated plan. You can regenerate it at any time; earlier versions are kept.</p>
+        <p className="app-caption app-muted app-p">Written by AI. You can regenerate it at any time; earlier versions are kept.</p>
       ) : null}
+      </div>
+
+      <div className="app-split__main">
 
       <div className="app-row app-row--between">
         <SegmentedControl
@@ -281,6 +282,8 @@ function GoalRoadmap({ goal }: { goal: Goal }) {
       ) : null}
 
       <ExportButton type="roadmap" roadmapId={rm.id} goalId={goal.id} label="Download roadmap (PDF)" variant="ghost" fullWidth />
+      </div>
+      </div>
 
       <VersionsSheet goalId={goal.id} current={rm} open={versionsOpen} onClose={() => setVersionsOpen(false)} onActivate={(id) => activate.mutate(id)} activating={activate.isPending} />
       <RegenerateSheet open={regenOpen} onClose={() => setRegenOpen(false)} busy={generate.isPending} onGenerate={(i) => generate.mutate(i)} />
@@ -392,7 +395,7 @@ function RegenerateSheet(props: { open: boolean; onClose: () => void; busy: bool
       onClose={props.onClose}
       footer={[
         <Button key="c" variant="secondary" onClick={props.onClose}>Cancel</Button>,
-        <Button key="g" icon="sparkles" loading={props.busy} onClick={() => props.onGenerate(text.trim() || undefined)}>
+        <Button key="g" loading={props.busy} onClick={() => props.onGenerate(text.trim() || undefined)}>
           {props.busy ? "Generating…" : "Generate"}
         </Button>,
       ]}

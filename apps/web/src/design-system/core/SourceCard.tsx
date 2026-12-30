@@ -40,7 +40,8 @@ export function SourceCard({ type, title, meta, detail, status, statusLabel, dur
       </div>
     );
   }
-  const st = status ? STATUS[status] : null;
+  // Ready is the normal state, so it says nothing; "Link only" and "Partly read" still do, without a tick.
+  const st = !status || (status === "ready" && !statusLabel) ? null : status === "ready" ? (["neutral", null, ""] as const) : STATUS[status];
   const stLabel = statusLabel || (st ? st[2] : null);
   const cls = cx("sp-source", (href || onClick) && "sp-source--action", className);
   const body = (

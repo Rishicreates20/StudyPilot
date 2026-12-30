@@ -7,6 +7,7 @@ import {
   Button, Chip, EmptyState, IconButton, Input, MasteryBadge, NoticeBanner, SourceCard, Switch, TopBar, TopicRow,
 } from "@/components/ds";
 import { useToast } from "@/components/providers/toast";
+import { useDesktopShell } from "@/components/shell/desktop";
 import { Frame, Nav } from "@/components/shell/frame";
 import { AppSheet } from "@/components/shell/sheet";
 import { ErrorNotice, SourceSkeletons } from "@/components/shell/states";
@@ -43,6 +44,7 @@ export default function VaultPage() {
   const quizzes = useAssessments();
   const places = useGoalTopics();
   const lowData = useLowData();
+  const desktop = useDesktopShell(); // Its sidebar has the profile, so Add source moves up to the title bar.
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const [addOpen, setAddOpen] = useState(false);
@@ -67,6 +69,8 @@ export default function VaultPage() {
     setAddOpen(true);
   }
 
+  const addSource = () => openAdd(filter === "sources" ? "link" : filter === "assignments" ? "assignment" : "notes");
+
   return (
     <Frame>
       <TopBar
@@ -75,11 +79,15 @@ export default function VaultPage() {
         backLabel="Back to Today"
         actions={
           <div className="app-row" style={{ gap: 8 }}>
-            <IconButton icon="user" label="Profile and settings" variant="secondary" onClick={() => router.push("/profile")} />
+            {desktop ? (
+              <Button icon="plus" onClick={addSource}>Add source</Button>
+            ) : (
+              <IconButton icon="user" label="Profile and settings" variant="secondary" onClick={() => router.push("/profile")} />
+            )}
           </div>
         }
       />
-      <div style={{ padding: "0 16px 12px", display: "grid", gap: 12 }}>
+      <div className="app-tools">
         <Input icon="search" placeholder="Search notes, quizzes and links" aria-label="Search library" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="sp-scroll-x" role="group" aria-label="Filter">
           {FILTERS.map(([id, label]) => (
@@ -123,16 +131,15 @@ export default function VaultPage() {
             />
           )
         ) : (
-          <>
-            {docList.map((d, i) => (
-              <div key={d.id} className="sp-enter" style={{ ["--i" as string]: Math.min(i, 6) }}>
-                <SourceCard
-                  {...sourceCardProps(d, { thumbnails: !lowData.on })}
-                  title={d.title}
-                  detail={sourceCardProps(d).detail ?? [relativeTime(d.created_at), placeLabel(places, d)].filter(Boolean).join(" · ")}
-                  onClick={() => setOpenDoc(d)}
-                />
-              </div>
+          <div className="app-sources">
+            {docList.map((d) => (
+              <SourceCard
+                key={d.id}
+                {...sourceCardProps(d, { thumbnails: !lowData.on })}
+                title={d.title}
+                detail={sourceCardProps(d).detail ?? [relativeTime(d.created_at), placeLabel(places, d)].filter(Boolean).join(" · ")}
+                onClick={() => setOpenDoc(d)}
+              />
             ))}
             {quizList.map((a) => (
               <SourceCard
@@ -145,14 +152,12 @@ export default function VaultPage() {
                 onClick={() => router.push(`/quiz/${a.id}`)}
               />
             ))}
-          </>
+          </div>
         )}
       </main>
       <div className="app-thumb">
         {hasReady ? <Tutor place="vault" covered={askDoc} about="Everything in your Vault" suggestions={VAULT_ASKS} placeholder="Ask about your notes" /> : null}
-        <Button size="lg" fullWidth icon="plus" onClick={() => openAdd(filter === "sources" ? "link" : filter === "assignments" ? "assignment" : "notes")}>
-          Add source
-        </Button>
+        {desktop ? null : <Button size="lg" fullWidth icon="plus" onClick={addSource}>Add source</Button>}
       </div>
       <Nav />
       <AddSourceSheet key={addKind + String(addOpen)} open={addOpen} initialKind={addKind} onClose={() => setAddOpen(false)} />
@@ -273,7 +278,7 @@ function DocumentSheet({ doc, ask, setAsk, onClose }: { doc: DocumentItem; ask: 
             {ready ? <Button fullWidth icon="book-open" onClick={() => router.push(`/vault/${doc.id}`)}>Study these notes</Button> : null}
             {ready && doc.kind !== "assignment" ? <Button fullWidth variant="secondary" icon="map" onClick={planFromNotes}>Make a study plan from this</Button> : null}
             {ready ? <Button fullWidth variant="secondary" icon="circle-check" loading={quiz.isPending} onClick={() => quiz.mutate()}>Quiz me on this</Button> : null}
-            {ready ? <Button fullWidth variant="secondary" icon="sparkles" onClick={() => setAsk(true)}>Ask about this</Button> : null}
+            {ready ? <Button fullWidth variant="secondary" icon="message-square" onClick={() => setAsk(true)}>Ask about this</Button> : null}
             {ready ? <Button fullWidth variant="secondary" icon="layers" loading={cards.isPending} onClick={() => cards.mutate()}>Make flashcards</Button> : null}
             {doc.status === "failed" || linkOnly ? <Button fullWidth variant="secondary" icon="refresh-cw" loading={retry.isPending} onClick={() => retry.mutate()}>Try again</Button> : null}
             {doc.external_url ? (

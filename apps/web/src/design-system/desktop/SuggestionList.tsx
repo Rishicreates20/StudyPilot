@@ -7,7 +7,7 @@ import { Illustration } from "../core/Illustration";
 export function SuggestionList({ items, title, hideTitle, className }: SuggestionListProps) {
   return (
     <section className={cx("sp-suggest", className)} aria-label={title || "Suggestions"}>
-      {hideTitle ? null : <h3 className="sp-rail__title"><Icon name="sparkles" size={16} />{title || "Suggested for you"}</h3>}
+      {hideTitle ? null : <h3 className="sp-rail__title">{title || "Suggested for you"}</h3>}
       <ul>
         {items.map((it, i) => (
           <li key={i}>
