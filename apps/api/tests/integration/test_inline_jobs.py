@@ -154,3 +154,35 @@ async def test_retry_waits_for_the_job_that_is_still_closing(make_user, inline_m
         await s.execute(update(Job).where(Job.id == job_id).values(status="completed"))
     assert (await u.post(f"/api/v1/documents/{doc_id}/retry")).status_code == 202
     assert (await u.get(f"/api/v1/documents/{doc_id}/status")).json()["status"] == "ready"
+
+
+@pytest.mark.parametrize("read", [False, True])
+async def test_a_source_whose_job_was_stopped_can_be_tried_again(make_user, inline_mode, monkeypatch, read):
+    """The server can stop a job partway, so it never reports back. After its last try the source must say it failed,
+    unless it had already been read."""
+    from types import SimpleNamespace
+
+    from sqlalchemy import text
+
+    from app.core.database import service_session
+    from app.workers import inline
+
+    async def always(*_args):
+        return True, 0
+
+    monkeypatch.setattr(inline, "get_rate_limiter", lambda: SimpleNamespace(hit=always))
+    u = make_user()
+    r = await u.post("/api/v1/documents/text", json={"title": "Stopped", "text": "stopped partway text " * 40})
+    doc_id, job_id = r.json()["document"]["id"], r.json()["job_id"]
+    async with service_session() as s:
+        await s.execute(text("update jobs set status = 'running', attempts = max_attempts, "
+                             "locked_at = now() - interval '1 day' where id = :id"), {"id": job_id})
+        await s.execute(text("update documents set status = :st where id = :id"),
+                        {"id": doc_id, "st": "ready" if read else "processing"})
+    status = (await u.get(f"/api/v1/documents/{doc_id}/status")).json()
+    if read:
+        assert status["status"] == "ready"
+        return
+    assert status["status"] == "failed" and status["retryable"] and "took too long" in status["failure_message"]
+    assert (await u.post(f"/api/v1/documents/{doc_id}/retry")).status_code == 202
+    assert (await u.get(f"/api/v1/documents/{doc_id}/status")).json()["status"] == "ready"
