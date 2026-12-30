@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -67,10 +67,16 @@ function Wizard() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [hydratedContext, setHydratedContext] = useState(false);
 
+  // What the fields held when they were filled in, and every field the learner has changed since.
+  const filledIn = useRef<LearnerProfileContext | null>(null);
+  const edited = useRef(new Set<keyof LearnerProfileContext>());
+  const earlySave = useRef<Promise<void>>(Promise.resolve());
+
   // Hydrate learner profile context from Persistent Learning Memory.
   // Never automatically overwrite or reset saved profile fields; only pre-fill local draft inputs when no profile is saved yet.
   useEffect(() => {
     if (hydratedContext || !profileReady) return;
+    filledIn.current = profileContext;
     const hasSaved = hasConfiguredProfileContext(profileContext);
     if (hasSaved) {
       setStatus(profileContext.status);
@@ -89,9 +95,11 @@ function Wizard() {
     setHydratedContext(true);
   }, [hydratedContext, profileReady, profileContext]);
 
-  // Load profile defaults (daily minutes, preferred language).
+  // Load profile defaults (daily minutes, preferred language) once: a later refresh must not undo the learner's picks.
+  const defaultsLoaded = useRef(false);
   useEffect(() => {
-    if (!me.data) return;
+    if (!me.data || defaultsLoaded.current) return;
+    defaultsLoaded.current = true;
     setMinutes(me.data.daily_minutes || 30);
     setLanguage((me.data.preferred_language as Language) || "en");
     if (me.data.learning_level) {
@@ -138,10 +146,43 @@ function Wizard() {
     }
   }
 
+  /** Only the learner's own edits: this browser may hold an older profile than the account does. */
+  function profileEdits(): Partial<LearnerProfileContext> {
+    const before = filledIn.current;
+    if (!before || !me.data) return {};
+    for (const key of ["status", "exam_or_certification", "target_company", "role_or_apprenticeship", "learning_goals", "preferred_subjects"] as const) {
+      if (String(draftProfile[key]) !== String(before[key])) edited.current.add(key);
+    }
+    return Object.fromEntries([...edited.current].map((key) => [key, draftProfile[key]]));
+  }
+
+  /** Continue saves the edits to the account too, so they count even if the learner leaves before making a plan. */
+  function continueToMinutes() {
+    persistLearnerContext();
+    setStep(2);
+    const edits = profileEdits();
+    if (!me.data || Object.keys(edits).length === 0) return;
+    const { preferences } = me.data;
+    const update = {
+      ...(edits.skill_level ? { learning_level: edits.skill_level } : {}),
+      preferences: { ...(preferences ?? {}), learning_context: { ...(preferences?.learning_context ?? {}), ...edits } },
+    };
+    // One at a time, so an older save can't land on top of a newer one.
+    earlySave.current = earlySave.current.then(async () => {
+      try {
+        qc.setQueryData(qk.me, await mutations.updateMe(update));
+      } catch (e) {
+        // The learner can carry on, because making the plan saves it again.
+        toast({ tone: "error", message: `Your study profile isn't saved to your account yet. ${errorMessage(e)}` });
+      }
+    });
+  }
+
   async function buildPlan() {
     setBusy(true);
     setError(null);
     try {
+      await earlySave.current;
       persistLearnerContext();
       const g =
         goal ??
@@ -256,7 +297,10 @@ function Wizard() {
             label="Current level"
             fullWidth
             value={level}
-            onChange={(v) => setLevel(v as SkillLevel)}
+            onChange={(v) => {
+              edited.current.add("skill_level");
+              setLevel(v as SkillLevel);
+            }}
             options={[
               { value: "beginner", label: "New to it" },
               { value: "intermediate", label: "Some basics" },
@@ -430,10 +474,7 @@ function Wizard() {
             fullWidth
             iconEnd="chevron-right"
             disabled={!canContinue}
-            onClick={() => {
-              persistLearnerContext();
-              setStep(2);
-            }}
+            onClick={continueToMinutes}
           >
             Continue
           </Button>
