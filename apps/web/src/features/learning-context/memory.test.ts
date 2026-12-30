@@ -39,7 +39,7 @@ test("titles from any stream never make up an exam, company or role", () => {
     "Board games design", "Contract law", "Clinical anatomy", "Financial accounting", "Fashion design", "Agronomy",
   ]) {
     const ctx = detectSmartContext({
-      profile: defaultLearnerProfile(), fromDocumentTitle: title, savedDocumentTitles: [title], savedGoalTitles: [title],
+      profile: defaultLearnerProfile(), fromDocumentTitle: title, savedDocumentTitles: [title],
     });
     assert.equal(ctx.contextBadge, "", title);
     assert.doesNotMatch(ctx.contextPrompt, /target/i, title);
