@@ -873,7 +873,9 @@ on("POST", "/flashcards/generate", (_m, b) => {
         [`How ${name} is tested in ${ctx.exam_or_certification || "assessments"}`, "Through direct formula recall (Level 1) and two-step numerical application problems (Level 2/3)."],
         ["Best revision technique after learning a formula", "Active recall from memory followed by solving a worked numerical example without looking at the steps."],
       ];
-  const made = pairs.map(([front, back]) =>
+  const fresh = pairs.filter(([front]) => !d.cards.some((c) => c.front === front));
+  if (!fresh.length) throw new HttpError(409, "NO_NEW_CARDS", "You already have cards for this. We couldn't find anything new to add.");
+  const made = fresh.map(([front, back]) =>
     newCard(front, back, {
       deck: name ?? "General",
       topic_id: (b.topic_id as string) ?? null,

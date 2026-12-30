@@ -44,7 +44,7 @@ export interface StudyProgressMemory {
 
 export interface CachedContentEntry<T = unknown> {
   signature: string;
-  kind: "roadmap" | "lesson" | "quiz" | "flashcards" | "study_section";
+  kind: "roadmap" | "lesson" | "quiz" | "study_section";
   data: T;
   createdAt: string;
   hits: number;
@@ -79,7 +79,6 @@ export interface SmartContextInput {
   profile: LearnerProfileContext;
   fromDocumentTitle?: string | null;
   savedDocumentTitles?: string[];
-  savedGoalTitles?: string[];
   frequentTopics?: FrequentTopicEntry[];
 }
 
@@ -216,7 +215,6 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
     profile,
     fromDocumentTitle = null,
     savedDocumentTitles = [],
-    savedGoalTitles = [],
     frequentTopics = [],
   } = input;
 
@@ -227,7 +225,6 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
     profile.preferred_subjects.length > 0 ||
     Boolean(fromDocumentTitle?.trim()) ||
     savedDocumentTitles.length > 0 ||
-    savedGoalTitles.length > 0 ||
     frequentTopics.length > 0;
 
   const exam = profile.exam_or_certification.trim();

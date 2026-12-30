@@ -23,7 +23,7 @@ import {
 import { ProfileUpdateReminder } from "@/features/learning-context/profile-update-reminder";
 import { useLearningMemory } from "@/features/learning-context/use-learning-memory";
 import { errorMessage } from "@/lib/api/errors";
-import { qk, useDocuments, useGoals, useJob, useMe, useRoadmap } from "@/lib/api/queries";
+import { qk, useDocuments, useJob, useMe, useRoadmap } from "@/lib/api/queries";
 import type { Goal, Language } from "@/lib/api/types";
 import { mutations } from "@/lib/mutations";
 
@@ -36,7 +36,6 @@ function Wizard() {
   const toast = useToast();
   const me = useMe();
   const docs = useDocuments();
-  const goals = useGoals();
   const { session } = useAuth();
   const { memory, profileContext, profileReady, updateProfileContext, recordTopic } = useLearningMemory(me.data);
 
@@ -118,10 +117,9 @@ function Wizard() {
         profile: draftProfile,
         fromDocumentTitle: fromDocTitle,
         savedDocumentTitles: (docs.data ?? []).map((d) => d.title),
-        savedGoalTitles: (goals.data ?? []).map((g) => g.title),
         frequentTopics: memory.frequentTopics,
       }),
-    [draftProfile, fromDocTitle, docs.data, goals.data, memory.frequentTopics],
+    [draftProfile, fromDocTitle, docs.data, memory.frequentTopics],
   );
 
   const hasSavedContext = hasConfiguredProfileContext(draftProfile);
@@ -241,7 +239,7 @@ function Wizard() {
         />
         {fromDoc ? (
           <NoticeBanner tone="info">
-            We&apos;ll build the plan from your notes{hasSavedContext ? " and your saved study profile" : ""}, so lessons and quizzes match what you&apos;re studying.
+            We&apos;ll build the plan from your notes{hasSavedContext ? " and your study profile" : ""}, so lessons and quizzes match what you&apos;re studying.
           </NoticeBanner>
         ) : null}
 

@@ -71,3 +71,12 @@ it("saves the study profile without the browser's own date stamp, which the API 
     preferred_subjects: ["Biology"], skill_level: "beginner",
   });
 });
+
+it("asks the server every time the learner makes flashcards", async () => {
+  setMemoryOwner("learner-1");
+  POST.mockReset()
+    .mockResolvedValueOnce({ data: [{ id: "card-1" }] })
+    .mockResolvedValueOnce({ data: [{ id: "card-2" }] });
+  await mutations.generateCards({ document_id: "doc-1", count: 8 });
+  expect(await mutations.generateCards({ document_id: "doc-1", count: 8 })).toEqual([{ id: "card-2" }]);
+});

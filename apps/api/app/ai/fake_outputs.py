@@ -182,7 +182,7 @@ _RENDERERS = {
     "quiz.2": _quiz,
     "short_answer_grade.1": _grade,
     "rag_answer.4": _rag,
-    "flashcards.2": _flashcards,
+    "flashcards.3": _flashcards,
     "study_section.2": _study_section,
     "study_questions.2": _study_questions,
 }
