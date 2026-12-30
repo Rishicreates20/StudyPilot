@@ -18,7 +18,7 @@ import { isLinkOnly, isReadable, matchesFilter, readingNote, sourceCardProps, ty
 import { PlacePicker, placeLabel, useGoalTopics } from "@/features/place-picker";
 import { downloadParts } from "@/features/upload";
 import { api, unwrap } from "@/lib/api/client";
-import { errorMessage } from "@/lib/api/errors";
+import { errorMessage, isApiError } from "@/lib/api/errors";
 import { qk, useAssessments, useDocuments } from "@/lib/api/queries";
 import type { DocumentItem } from "@/lib/api/types";
 import { plural, relativeTime } from "@/lib/format";
@@ -234,7 +234,7 @@ function DocumentSheet({ doc, ask, setAsk, onClose }: { doc: DocumentItem; ask: 
       qc.invalidateQueries({ queryKey: ["flashcards"] });
       toast({ message: `${plural(list.length, "card")} added`, actionLabel: "Review", onAction: () => router.push("/review") });
     },
-    onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
+    onError: (e) => toast({ tone: isApiError(e, "NO_NEW_CARDS") ? "info" : "error", message: errorMessage(e) }),
   });
 
   return (

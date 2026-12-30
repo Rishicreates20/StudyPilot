@@ -151,7 +151,7 @@ export function useLessonController(topicId: string) {
       qc.invalidateQueries({ queryKey: ["flashcards"] });
       toast({ message: `${plural(list.length, "card")} added to your review`, actionLabel: "Review", onAction: () => router.push("/review") });
     },
-    onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
+    onError: (e) => toast({ tone: isApiError(e, "NO_NEW_CARDS") ? "info" : "error", message: errorMessage(e) }),
   });
 
   // Coming from "Take the quiz" elsewhere: the lesson counts as finished, so Up next can move on after the quiz.
