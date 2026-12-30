@@ -58,9 +58,15 @@ def _base() -> str:
     return get_settings().judge_url.strip().rstrip("/")
 
 
-def _headers() -> dict[str, str]:
+def _headers(user: str | None = None) -> dict[str, str]:
     key = get_settings().judge_api_key.get_secret_value()
-    return {"Content-Type": "application/json", **({"X-Judge-Key": key} if key else {})}
+    h = {"Content-Type": "application/json"}
+    if key:
+        h["X-Judge-Key"] = key
+        # The judge limits each owner to 2 runs at a time; without this every learner shares one owner, "app".
+        if user:
+            h["X-Judge-User"] = user
+    return h
 
 
 async def online() -> bool:
@@ -86,7 +92,7 @@ def _mark(ok: bool) -> None:
     _health = (time.monotonic(), ok)
 
 
-async def run(language: str, source: str, cases: list[JudgeCase]) -> dict[str, Any]:
+async def run(language: str, source: str, cases: list[JudgeCase], user: str | None = None) -> dict[str, Any]:
     """Compile once and run every case. Returns the judge's RunReport: {verdict, compileOutput?, cases: [...]}."""
     if not configured():
         raise JudgeOffline()
@@ -94,7 +100,7 @@ async def run(language: str, source: str, cases: list[JudgeCase]) -> dict[str, A
             "cases": [{"input": c.input, "output": c.output or ""} for c in cases]}
     try:
         async with httpx.AsyncClient(timeout=get_settings().judge_timeout_seconds) as client:
-            r = await client.post(f"{_base()}/run", json=body, headers=_headers())
+            r = await client.post(f"{_base()}/run", json=body, headers=_headers(user))
     except httpx.TimeoutException as exc:
         log.warning("judge timed out: %s", exc)
         raise JudgeUnavailable("The code runner took too long to answer. Try again in a minute.") from exc

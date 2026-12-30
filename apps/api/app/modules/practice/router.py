@@ -153,7 +153,7 @@ async def run_code(slug: str, body: PracticeRunIn, user: CurrentUser = Depends(g
         cases = list(sample_cases(slug))
     jc = [judge.JudgeCase(input=c.input if c.input.endswith("\n") else c.input + "\n", output=c.output or None)
           for c in cases]
-    report = await judge.run(body.language, body.source, jc)
+    report = await judge.run(body.language, body.source, jc, user=str(user.id))
     solved, _ = await _solved_slugs(db, user)
     result = _result(report, cases, slug in solved)
     if body.custom_input is not None and result.verdict == "AC":
@@ -168,7 +168,7 @@ async def submit_code(slug: str, body: PracticeSubmitIn, user: CurrentUser = Dep
     _problem(slug)
     cases = list(all_cases(slug))
     report = await judge.run(body.language, body.source,
-                             [judge.JudgeCase(input=c.input, output=c.output) for c in cases])
+                             [judge.JudgeCase(input=c.input, output=c.output) for c in cases], user=str(user.id))
     result = _result(report, cases, False)
     if result.verdict != "IE":
         db.add(PracticeAttempt(user_id=user.id, problem_slug=slug, language=body.language, verdict=result.verdict,

@@ -103,10 +103,11 @@ def judge_at(monkeypatch):
 
 async def test_run_sends_the_key_and_cases(judge_at):
     t = judge_at(lambda r: httpx.Response(200, json={"verdict": "AC", "cases": [{"verdict": "AC", "passed": True}]}))
-    report = await judge.run("py", "print(1)", [judge.JudgeCase("x\n", "1\n")])
+    report = await judge.run("py", "print(1)", [judge.JudgeCase("x\n", "1\n")], user="learner-1")
     assert report["verdict"] == "AC"
     sent = t.requests[0]
     assert sent.url == "https://judge.test/run" and sent.headers["X-Judge-Key"] == "k3y"
+    assert sent.headers["X-Judge-User"] == "learner-1"
     assert json.loads(sent.content) == {"language": "py", "source": "print(1)",
                                         "cases": [{"input": "x\n", "output": "1\n"}]}
 

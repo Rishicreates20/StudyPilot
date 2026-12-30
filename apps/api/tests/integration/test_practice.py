@@ -15,8 +15,8 @@ def fake_judge(monkeypatch):
     """Passes code containing CORRECT; anything else gets the third test wrong; 'broken' doesn't compile."""
     calls: list[dict] = []
 
-    async def run(language, source, cases):
-        calls.append({"language": language, "source": source, "cases": cases})
+    async def run(language, source, cases, user=None):
+        calls.append({"language": language, "source": source, "cases": cases, "user": user})
         if "broken" in source:
             return {"verdict": "CE", "compileOutput": "main.cpp:1: error: expected ';'", "cases": []}
         results = []
@@ -80,7 +80,7 @@ async def test_run_uses_samples_or_custom_input_and_saves_nothing(make_user, fak
     u = make_user()
     r = await u.post(f"/api/v1/practice/{SLUG}/run", json={"language": "cpp", "source": "int main(){}"})
     assert r.status_code == 200 and r.json()["total"] == len(sample_cases(SLUG))
-    assert len(fake_judge[-1]["cases"]) == len(sample_cases(SLUG))
+    assert len(fake_judge[-1]["cases"]) == len(sample_cases(SLUG)) and fake_judge[-1]["user"] == str(u.id)
 
     r = await u.post(f"/api/v1/practice/{SLUG}/run",
                      json={"language": "py", "source": "print(input())", "custom_input": "2\n1 1"})
