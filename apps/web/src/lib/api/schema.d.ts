@@ -503,6 +503,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/ask/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ask Options
+         * @description What the server can do for a question, so the app only offers switches that work.
+         */
+        get: operations["ask_options_api_v1_ai_ask_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/ask": {
         parameters: {
             query?: never;
@@ -516,6 +536,9 @@ export interface paths {
          * Ask
          * @description Answer a question grounded in the learner's documents. Citations only ever point at retrieved chunks;
          *     when nothing relevant is found the answer says so instead of inventing sources.
+         *
+         *     A question about past questions ("what did I ask on Monday?") is answered from the saved history. With `web`, the
+         *     model may ask for one round of web searches; web claims are numbered and only ever link to a returned result.
          */
         post: operations["ask_api_v1_ai_ask_post"];
         delete?: never;
@@ -2173,6 +2196,25 @@ export interface components {
              * @default 6
              */
             top_k?: number;
+            /**
+             * Web
+             * @description The learner allows a web search if the question needs one
+             * @default false
+             */
+            web?: boolean;
+            /**
+             * Timezone
+             * @description IANA zone, e.g. Asia/Kolkata, for 'what did I ask yesterday?'
+             */
+            timezone?: string | null;
+        };
+        /** AskOptions */
+        AskOptions: {
+            /**
+             * Web Search
+             * @description False until the server has a web search key
+             */
+            web_search: boolean;
         };
         /** AskOut */
         AskOut: {
@@ -2197,6 +2239,19 @@ export interface components {
             ai_generated?: boolean;
             /** History Id */
             history_id?: string | null;
+            /**
+             * Web Status
+             * @default off
+             * @enum {string}
+             */
+            web_status?: "off" | "not_needed" | "searched" | "no_results" | "unavailable" | "daily_limit";
+            /** Web Sources */
+            web_sources?: components["schemas"]["WebSourceOut"][];
+            /**
+             * Past Questions
+             * @description Earlier questions it drew on
+             */
+            past_questions?: components["schemas"]["PastQuestionRef"][];
         };
         /** AssessmentGenerate */
         AssessmentGenerate: {
@@ -3775,6 +3830,21 @@ export interface components {
             items: components["schemas"]["NotificationOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
+        };
+        /** PastQuestionRef */
+        PastQuestionRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Question */
+            question: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** PlaylistCreate */
         PlaylistCreate: {
@@ -5841,6 +5911,19 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** WebSourceOut */
+        WebSourceOut: {
+            /** Number */
+            number: number;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Site */
+            site: string;
+            /** Published */
+            published?: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -7575,6 +7658,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DownloadOut"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    ask_options_api_v1_ai_ask_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskOptions"];
                 };
             };
             /** @description Missing or invalid session */
