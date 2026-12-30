@@ -153,7 +153,6 @@ function Wizard() {
     for (const key of ["status", "exam_or_certification", "target_company", "role_or_apprenticeship", "learning_goals", "preferred_subjects"] as const) {
       if (String(draftProfile[key]) !== String(before[key])) edited.current.add(key);
     }
-    if (level !== (me.data.learning_level || before.skill_level)) edited.current.add("skill_level");
     return Object.fromEntries([...edited.current].map((key) => [key, draftProfile[key]]));
   }
 
@@ -298,7 +297,10 @@ function Wizard() {
             label="Current level"
             fullWidth
             value={level}
-            onChange={(v) => setLevel(v as SkillLevel)}
+            onChange={(v) => {
+              edited.current.add("skill_level");
+              setLevel(v as SkillLevel);
+            }}
             options={[
               { value: "beginner", label: "New to it" },
               { value: "intermediate", label: "Some basics" },

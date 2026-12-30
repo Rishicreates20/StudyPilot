@@ -124,7 +124,7 @@ describe("adding a second goal", () => {
   });
 
   it("keeps what another device saved when this browser holds an older profile", async () => {
-    updateLearnerProfileMemory(saved);
+    updateLearnerProfileMemory({ ...saved, skill_level: "advanced" });
     server.me = account({ ...saved, exam_or_certification: "NEET" });
     render(page());
     fireEvent.change(screen.getByLabelText("Your goal"), { target: { value: "Biology" } });
@@ -137,8 +137,9 @@ describe("adding a second goal", () => {
     click(/continue/i);
     await waitFor(() => expect(updateMe).toHaveBeenCalledTimes(1));
     expect(updateMe.mock.calls[0][0]).toMatchObject({
-      preferences: { learning_context: { exam_or_certification: "NEET", target_company: "AIIMS" } },
+      preferences: { learning_context: { exam_or_certification: "NEET", target_company: "AIIMS", skill_level: "beginner" } },
     });
+    expect(updateMe.mock.calls[0][0]).not.toHaveProperty("learning_level");
   });
 
   it("saves an edit that is changed back, after the first save has finished", async () => {
