@@ -160,6 +160,13 @@ async def test_full_learning_loop(make_user):
     due = (await u.get("/api/v1/flashcards/due")).json()
     assert due["new_count"] == 3 and cards[0]["id"] not in [c["id"] for c in due["items"]]
 
+    # Asking again adds only new cards, and says so when there are none
+    r = await u.post("/api/v1/flashcards/generate", json={"lesson_id": lesson["id"], "count": 6})
+    assert r.status_code == 201 and len(r.json()) == 2, r.text
+    r = await u.post("/api/v1/flashcards/generate", json={"lesson_id": lesson["id"], "count": 6})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "NO_NEW_CARDS", r.text
+    assert (await u.get("/api/v1/flashcards/due")).json()["new_count"] == 5
+
     # Roadmap edit creates a new version and carries progress/mastery over
     rm = (await u.get(f"/api/v1/goals/{goal['id']}/roadmap")).json()
     edit = {"title": "My edited plan", "modules": [

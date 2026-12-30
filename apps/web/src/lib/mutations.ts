@@ -2,7 +2,7 @@
 
 import { api, idempotencyKey, unwrap } from "./api/client";
 import type {
-  Assessment, Flashcard, GoalCreate, GoalUpdate, Lesson, LessonMode, PlaylistItemCreate, PracticeLanguage, ProfileUpdate,
+  Assessment, GoalCreate, GoalUpdate, Lesson, LessonMode, PlaylistItemCreate, PracticeLanguage, ProfileUpdate,
 } from "./api/types";
 import {
   buildContentSignature,
@@ -107,18 +107,9 @@ export const mutations = {
     );
     return putCachedInMemory("quiz", sig, res);
   },
-  generateCards: async (body: { topic_id?: string | null; lesson_id?: string | null; document_id?: string | null; count?: number; regenerate?: boolean }) => {
-    const mem = loadLearningMemory();
-    const targetKey = body.document_id ?? body.topic_id ?? body.lesson_id ?? "general";
-    const sig = buildContentSignature("flashcards", targetKey, mem.profile, String(body.count ?? 6));
-    if (!body.regenerate) {
-      const cached = getCachedFromMemory<Flashcard[]>(sig);
-      if (cached) return cached;
-    }
-    const { regenerate: _regen, ...apiBody } = body;
-    const res = await unwrap(api.POST("/api/v1/flashcards/generate", { body: apiBody }));
-    return putCachedInMemory("flashcards", sig, res);
-  },
+  /** Always asks the server: it adds only cards the learner doesn't have yet, and refuses when there are none to add. */
+  generateCards: (body: { topic_id?: string | null; lesson_id?: string | null; document_id?: string | null; count?: number }) =>
+    unwrap(api.POST("/api/v1/flashcards/generate", { body })),
   nextStep: (goalId: string) => unwrap(api.POST("/api/v1/goals/{goal_id}/next-step", { params: { path: { goal_id: goalId } } })),
   shareGoal: (goalId: string, showName: boolean) =>
     unwrap(api.POST("/api/v1/share-links", { body: { goal_id: goalId, show_name: showName } })),

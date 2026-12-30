@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Query, Response, status
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.prompts import FLASHCARDS_V1, untrusted_block
@@ -99,17 +99,37 @@ async def generate_cards(body: FlashcardGenerate, user: CurrentUser = Depends(ge
     if language is None:
         language = profile.preferred_language if profile else "en"
     learner_lines = format_learner_context(profile.preferences) if profile else []
-    ctx = "\n".join([f"Number of cards: {body.count}", *learner_lines,
+    # Asking again must bring new cards, so the cards this source or topic already has are listed and never repeated.
+    same_source = [c for c in (doc_id and Flashcard.document_id == doc_id, topic_id and Flashcard.topic_id == topic_id)
+                   if c is not None]
+    have = (await db.execute(select(Flashcard.front).where(Flashcard.user_id == user.id, or_(*same_source))
+                             .order_by(Flashcard.created_at.desc()))).scalars().all()
+    existing = [untrusted_block("existing_cards", "\n".join(f"- {f[:200]}" for f in have[:60]))] if have else []
+    ctx = "\n".join([f"Number of cards: {body.count}", *learner_lines, *existing,
                      untrusted_block("study_material", material[:24000])])
     gen = await generate_structured(FLASHCARDS_V1.render(context=ctx, language=language), FlashcardSetDraft,
                                     user_id=user.id, context={"topic_title": deck, "count": body.count})
+    seen = {_same(f) for f in have}
+    new = []
+    for c in gen.data.cards:
+        if _same(c.front) not in seen:
+            seen.add(_same(c.front))
+            new.append(c)
+    if not new:
+        raise ConflictError("You already have cards for this. We couldn't find anything new to add.",
+                            code="NO_NEW_CARDS")
     cards = [Flashcard(user_id=user.id, topic_id=topic_id, document_id=doc_id, deck=deck, front=c.front,
-                       back=c.back, language=language, origin="generated") for c in gen.data.cards[:body.count]]
+                       back=c.back, language=language, origin="generated") for c in new[:body.count]]
     db.add_all(cards)
     await db.flush()
     for c in cards:
         await db.refresh(c)
     return [_out(c) for c in cards]
+
+
+def _same(front: str) -> str:
+    """Fronts that differ only in case or spacing are the same card."""
+    return " ".join(front.split()).casefold()
 
 
 def _lesson_text(content: dict) -> str:

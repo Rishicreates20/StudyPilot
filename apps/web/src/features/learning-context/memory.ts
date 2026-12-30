@@ -44,7 +44,7 @@ export interface StudyProgressMemory {
 
 export interface CachedContentEntry<T = unknown> {
   signature: string;
-  kind: "roadmap" | "lesson" | "quiz" | "flashcards" | "study_section";
+  kind: "roadmap" | "lesson" | "quiz" | "study_section";
   data: T;
   createdAt: string;
   hits: number;
