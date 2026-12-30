@@ -22,6 +22,7 @@ import { TodayLessons } from "@/features/today/today-lessons";
 import { Tour } from "@/features/tour/tour";
 import { evaluateStreak } from "@/features/today/streak";
 import { ProfileUpdateReminder } from "@/features/learning-context/profile-update-reminder";
+import { PracticeSuggestionCard } from "@/features/practice/suggestion-card";
 
 const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 const enter = (i: number) => ({ className: "sp-enter", style: { ["--i" as string]: i } });
@@ -211,6 +212,10 @@ export default function TodayPage() {
             ) : null}
 
             {recs.data?.slice(0, 2).map((r, i) => <RecommendationRow key={r.id} rec={r} index={4 + i} />)}
+
+            <div {...enter(6)}>
+              <PracticeSuggestionCard />
+            </div>
           </>
         )}
       </main>

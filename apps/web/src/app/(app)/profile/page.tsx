@@ -302,7 +302,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
         <div className="app-stack">
           <Input label="Name" value={form.display_name} onChange={(e) => edit({ display_name: e.target.value })} autoComplete="name" maxLength={80} />
           <Input label="Email" type="email" icon="mail" value={profile.email ?? ""} readOnly hint={isPreview ? "Add an email by creating an account" : "Used to sign in"} />
-          <Input label="Class or course" value={form.class_label} onChange={(e) => edit({ class_label: e.target.value })} placeholder="e.g. BSc Computer Science, year 2" maxLength={80} />
+          <Input label="Class or course" value={form.class_label} onChange={(e) => edit({ class_label: e.target.value })} placeholder="e.g. B.Tech CSE, year 3" hint="Studying computer science, IT or another coding course? Say so here and Today suggests coding practice." maxLength={80} />
           <Input
             label="Minutes a day"
             type="number"

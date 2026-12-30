@@ -125,6 +125,13 @@ class Settings(BaseSettings):
     resource_recheck_days: int = 7
     resource_report_suppress_threshold: int = 3  # distinct learners reporting a problem -> hidden pending review
 
+    # --- coding practice: the Code+ judge (Runbox_22026/judge) that runs code inside runbox ---
+    # Empty = running code is off; learners can still read problems and write solutions.
+    judge_url: str = ""
+    judge_api_key: SecretStr = SecretStr("")  # the judge's JUDGE_API_KEY, sent as X-Judge-Key. Server only.
+    judge_timeout_seconds: float = 45.0
+    practice_runs_per_minute: int = 10
+
     # --- worker ---
     # Serverless mode (e.g. Vercel): no long-lived worker. A queued job is claimed and run inside the request
     # that polls it (GET /jobs/{id}, document status, export status), and periodic upkeep runs opportunistically.

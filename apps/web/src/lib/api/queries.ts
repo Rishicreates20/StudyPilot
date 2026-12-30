@@ -47,6 +47,11 @@ export const qk = {
   groups: ["groups"] as const,
   group: (id: string) => ["groups", id] as const,
   groupShare: (id: string) => ["group-share", id] as const,
+  /** Under "practice" so a submission refreshes the list's solved ticks too. */
+  practice: ["practice", "all"] as const,
+  practiceProblem: (slug: string) => ["practice", "problem", slug] as const,
+  /** Under "me" so saving the profile re-checks whether practice is suggested. */
+  practiceSuggestion: ["me", "practice-suggestion"] as const,
 };
 
 type Opts<T> = Omit<UseQueryOptions<T>, "queryKey" | "queryFn">;
@@ -281,4 +286,23 @@ export const useGroupShare = (id?: string) =>
     queryKey: qk.groupShare(id ?? ""),
     enabled: !!id,
     queryFn: () => unwrap(api.GET("/api/v1/group-shares/{share_id}", { params: { path: { share_id: id! } } })),
+  });
+
+/** Whether coding practice is suggested to this learner (their profile is about computer science). */
+export const usePracticeSuggestion = (enabled = true) =>
+  useQuery({
+    queryKey: qk.practiceSuggestion,
+    enabled,
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: () => unwrap(api.GET("/api/v1/practice/suggestion")),
+  });
+
+export const usePractice = () =>
+  useQuery({ queryKey: qk.practice, queryFn: () => unwrap(api.GET("/api/v1/practice")) });
+
+export const usePracticeProblem = (slug: string) =>
+  useQuery({
+    queryKey: qk.practiceProblem(slug),
+    queryFn: () => unwrap(api.GET("/api/v1/practice/{slug}", { params: { path: { slug } } })),
   });

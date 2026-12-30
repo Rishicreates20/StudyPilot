@@ -58,6 +58,8 @@ markers = [
 [tool.ruff]
 line-length = 120
 target-version = "py312"
+# Sample learner solutions sent to the judge: written to read like contest code, not like this codebase.
+extend-exclude = ["tests/practice_solutions"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "ASYNC", "S"]

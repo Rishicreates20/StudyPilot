@@ -55,6 +55,7 @@ are about to forget. It works in the browser on your phone and your laptop, in E
 | 📂 **Your own material** | Upload notes, PDFs (scanned ones too, with OCR), links and assignments to the Vault, then ask questions about them (hybrid RAG) or build plans and quizzes from them. |
 | 📋 **Syllabus mapping** | Paste an exam syllabus and see which parts your roadmap already covers. |
 | 👥 **Study groups** | Learn with friends on a shared roadmap. |
+| 💻 **Coding practice** | For learners whose profile is about computer science (CSE, IT, AI and other coding courses): 13 placement-style problems in Python, C++ and C, judged on hidden tests inside a sandbox by the [Code+ judge](https://github.com/Rishicreates20/Runbox_22026/tree/main/judge). |
 | 📅 **Today's plan** | Add one or more lessons to today with “+”; StudyPilot learns your pace and suggests the right amount tomorrow. |
 | 🔥 **Habits that stick** | Streaks, study reminders in the app and by email, and a shareable progress card. |
 | 🖥️ **Desktop reader** | A wide lesson reader with an outline, notes beside the lesson and a distraction-free focus mode. |

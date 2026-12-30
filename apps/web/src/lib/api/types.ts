@@ -52,6 +52,13 @@ export type GroupDetail = S["GroupDetail"];
 export type GroupShare = S["GroupShareOut"];
 export type GroupShareView = S["GroupShareView"];
 export type ResourceCard = S["ResourceCard"];
+export type PracticeOverview = S["PracticeOverview"];
+export type PracticeProblemSummary = S["PracticeProblemSummary"];
+export type PracticeProblem = S["PracticeProblemDetail"];
+export type PracticeResult = S["PracticeResult"];
+export type PracticeCaseResult = S["PracticeCaseResult"];
+export type PracticeSuggestion = S["PracticeSuggestion"];
+export type PracticeLanguage = S["PracticeRunIn"]["language"];
 export type Language = "en" | "hi" | "or";
 
 /** Shape of LessonOut.content (lesson.v1 in apps/api/app/ai/schemas.py). */

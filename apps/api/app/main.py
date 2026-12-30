@@ -34,6 +34,7 @@ from app.modules.lessons.router import router as lessons_router
 from app.modules.mastery.router import router as mastery_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.playlists.router import router as playlists_router
+from app.modules.practice.router import router as practice_router
 from app.modules.profiles.router import router as profiles_router
 from app.modules.rag.router import router as rag_router
 from app.modules.resources.admin import router as moderation_router
@@ -101,7 +102,7 @@ def create_app() -> FastAPI:
               assessments_router, mastery_router, flashcards_router, analytics_router, resources_router,
               exports_router, jobs_router, notifications_router, moderation_router, engagement_router,
               playlists_router, syllabus_router, groups_router, early_access_router, today_router, study_notes_router,
-              history_router):
+              history_router, practice_router):
         app.include_router(r, prefix=settings.api_prefix)
     if settings.storage_backend in ("local", "memory"):
         app.include_router(local_storage_router, prefix=settings.api_prefix)
