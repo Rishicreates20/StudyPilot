@@ -16,6 +16,7 @@ import { mutations } from "@/lib/mutations";
 import { MathText } from "@/components/math-text";
 import { askSection, useMoreQuestions, useSectionWriter, useStudyProgress } from "./api";
 import { LEVELS, QUICK_ASKS, pageRange, score } from "./logic";
+import { leadsWithExplanation } from "@/features/ask-sheet";
 import { detectSmartContext, hasConfiguredProfileContext } from "@/features/learning-context/memory";
 import { ProfileUpdateReminder } from "@/features/learning-context/profile-update-reminder";
 import { useLearningMemory } from "@/features/learning-context/use-learning-memory";
@@ -383,13 +384,21 @@ function AskSection({ docId, title }: { docId: string; title: string }) {
                 <PersonaTag tone="primary" pointer="right">{q}</PersonaTag>
               </div>
               <div className="study-answer">
-                <p className="app-p" style={{ whiteSpace: "pre-line" }}><MathText text={a.answer} /></p>
+                {leadsWithExplanation(a) ? (
+                  <>
+                    <span className="app-caption app-muted" style={{ fontWeight: 600 }}>General explanation, not from your note</span>
+                    <p className="app-p" style={{ whiteSpace: "pre-line" }}><MathText text={a.general_explanation} /></p>
+                    <p className="app-caption app-muted app-p"><MathText text={a.answer} /></p>
+                  </>
+                ) : (
+                  <p className="app-p" style={{ whiteSpace: "pre-line" }}><MathText text={a.answer} /></p>
+                )}
                 {a.citations.length ? (
                   <p className="app-caption app-muted app-p">
                     From your note: {a.citations.map((c) => (c.page_number != null && c.page_unit === "page" ? `p.${c.page_number}` : c.section ?? "")).filter(Boolean).join(", ") || "this section"}
                   </p>
                 ) : null}
-                {!a.grounded ? <p className="app-caption app-muted app-p">{a.coverage_note ?? "Your note doesn't cover this."}{a.general_explanation ? ` In general: ${a.general_explanation}` : ""}</p> : null}
+                {!a.grounded && !leadsWithExplanation(a) ? <p className="app-caption app-muted app-p">{a.coverage_note ?? "Your note doesn't cover this."}{a.general_explanation ? <> In general: <MathText text={a.general_explanation} /></> : null}</p> : null}
               </div>
             </div>
           ))}

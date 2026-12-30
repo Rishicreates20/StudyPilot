@@ -103,8 +103,8 @@ def _rag(ctx: dict[str, Any]) -> dict[str, Any]:
     chunks = ctx.get("chunks") or []
     if not chunks:
         return {"answer": "Your selected material doesn't cover this question.", "grounded": False,
-                "citations": [], "general_explanation": None,
-                "coverage_note": "No relevant passages were found in the selected documents.",
+                "citations": [], "general_explanation": "Offline sample general explanation.",
+                "coverage_note": None,
                 "follow_up_questions": []}
     top = chunks[0]
     return {"answer": f"According to your material: {top['content'][:200]}", "grounded": True,
@@ -149,7 +149,7 @@ _RENDERERS = {
     "lesson.2": _lesson,
     "quiz.2": _quiz,
     "short_answer_grade.1": _grade,
-    "rag_answer.2": _rag,
+    "rag_answer.3": _rag,
     "flashcards.2": _flashcards,
     "study_section.2": _study_section,
     "study_questions.2": _study_questions,
