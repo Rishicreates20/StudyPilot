@@ -300,13 +300,6 @@ li, dd { text-wrap: pretty; }
 body:has(.tutor-panel) { --tutor-width: 360px; }
 .tutor-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: var(--tutor-width); display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--border); animation: tutor-in .22s cubic-bezier(.22,1,.36,1); }
 body:has(.tutor-panel) .sp-desk__main { margin-right: var(--tutor-width); }
-/* Narrow laptops: the lesson's bar keeps the way back, the timer, bookmark and Focus mode. */
-@media (max-width: 1279px) {
-  body:has(.tutor-panel) .sp-rtool :is(.sp-crumbs, .sp-seg) { display: none; }
-  body:has(.tutor-panel) .sp-rtool { gap: var(--space-2); padding-inline: var(--space-4); }
-  body:has(.tutor-panel) .sp-rtool__right { gap: var(--space-1); }
-  body:has(.tutor-panel) .sp-rtool .sp-iconbtn { flex: none; }
-}
 @media (min-width: 1280px) {
   body:has(.tutor-panel) { --tutor-width: 420px; }
   body:has(.tutor-panel) .sp-desk { --rail-width: var(--tutor-width); }

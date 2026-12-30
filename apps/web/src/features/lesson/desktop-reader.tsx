@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useQueries } from "@tanstack/react-query";
 import {
   Badge, Button, Callout, CodeBlock, CommentThread, DesktopShell, Illustration, KeyTerms, LessonOutline, ProgressBar,
-  ReaderToolbar, SegmentedControl, Skeleton, SuggestionList, type CommentItem, type IllustrationName,
+  ReaderToolbar, Skeleton, SuggestionList, type CommentItem, type IllustrationName,
 } from "@/components/ds";
 import { MathText, selectedText } from "@/components/math-text";
 import { useAuth } from "@/components/providers/auth";
@@ -22,8 +22,6 @@ import { buildSuggestions, type Suggestion } from "./suggestions";
 import { TopicSources } from "./topic-sources";
 import { VideosSheet } from "./videos-sheet";
 
-/** Main column width from which the depth switch fits in the toolbar without wrapping. */
-const WIDE_TOOLBAR = 900;
 const AVATARS: IllustrationName[] = ["student", "mentor"];
 
 interface OutlineEntry {
@@ -81,7 +79,6 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
   const [reachedEnd, setReachedEnd] = useState(false);
   const articleRef = useRef<HTMLElement>(null);
   const columnRef = useRef<HTMLDivElement>(null);
-  const [wide, setWide] = useState(false);
   const [railShown, setRailShown] = useState(true);
 
   // Esc leaves Focus mode.
@@ -94,12 +91,14 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [focus]);
 
-  // The depth switch sits in the toolbar only when the main column is wide enough; the rail exists from 1280px.
+  // The toolbar is one or two rows tall depending on its width; headings scroll to just below it. The rail exists
+  // from 1280px.
   useEffect(() => {
     const el = columnRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(([entry]) => setWide(entry.contentRect.width >= WIDE_TOOLBAR));
-    ro.observe(el);
+    const bar = el.querySelector<HTMLElement>(".sp-rtool");
+    const ro = new ResizeObserver(() => bar && el.style.setProperty("--rtool-height", `${bar.offsetHeight}px`));
+    if (bar) ro.observe(bar);
     const mq = window.matchMedia("(min-width: 1280px)");
     const onMq = () => setRailShown(mq.matches);
     onMq();
@@ -119,7 +118,8 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
     const heads = outline.map((o) => document.getElementById(o.id)).filter((h): h is HTMLElement => !!h);
     const end = article.querySelector<HTMLElement>("[data-reader-end]");
     const pick = () => {
-      const top = root.getBoundingClientRect().top + 120;
+      const bar = root.querySelector<HTMLElement>(".sp-rtool")?.offsetHeight ?? 68;
+      const top = root.getBoundingClientRect().top + bar + 52;
       let current = heads[0]?.id ?? null;
       for (const h of heads) if (h.getBoundingClientRect().top <= top) current = h.id;
       const ended = !!end && end.getBoundingClientRect().top < root.getBoundingClientRect().bottom - 40;
@@ -252,9 +252,6 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
     // The topic is named once, as the article's h1, so the trail stops at its module.
     ...(place ? [{ label: place.module.title }] : []),
   ];
-  const depthSwitch = (
-    <SegmentedControl label="Lesson depth" value={mode} onChange={(v) => setMode(v as LessonMode)} options={MODES} />
-  );
   const done = c.finished || topic.data?.status === "completed";
 
   return (
@@ -275,7 +272,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
           onBack={c.leave}
           backLabel="Back to roadmap"
           crumbs={crumbs}
-          depth={wide ? MODES.find((m) => m.value === mode)?.value : undefined}
+          depth={mode}
           depthOptions={MODES}
           onDepthChange={(v) => setMode(v as LessonMode)}
           time={clock(timer.seconds)}
@@ -312,7 +309,6 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
                 {place ? <Badge tone="neutral">{`Module ${place.roadmap.modules.indexOf(place.module) + 1}`}</Badge> : null}
               </div>
               <h1 className="sp-reader__title"><MathText text={content.title} /></h1>
-              {!wide ? <div className="sp-reader__depth">{depthSwitch}</div> : null}
               {bookmark?.sectionId && bookmark.sectionId !== active && outline.some((o) => o.id === bookmark.sectionId) ? (
                 <p className="app-reader-resume">
                   <Button size="sm" variant="secondary" icon="bookmark" onClick={() => scrollTo(bookmark.sectionId!)}>
