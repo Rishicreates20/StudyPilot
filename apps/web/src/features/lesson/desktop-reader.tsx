@@ -77,6 +77,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
   const outline = useMemo(() => (content ? outlineOf(content) : []), [content]);
   const [active, setActive] = useState<string | null>(null);
   const [reachedEnd, setReachedEnd] = useState(false);
+  const picked = useRef<string | null>(null);
   const articleRef = useRef<HTMLElement>(null);
   const columnRef = useRef<HTMLDivElement>(null);
   const [railShown, setRailShown] = useState(true);
@@ -109,8 +110,9 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
     };
   }, []);
 
-  // Active section: the last heading that has scrolled past the top of the reading area. IntersectionObserver fires as
-  // headings cross the band under the toolbar; the end-of-lesson box marks the last section once it's in view.
+  // Active section: the last heading that has scrolled up to the toolbar, or the last section once the end-of-lesson
+  // box is in view. A section picked in the sidebar stays active until the learner scrolls themselves, since one near
+  // the end can't reach the top.
   useEffect(() => {
     const article = articleRef.current;
     const root = article?.closest<HTMLElement>(".sp-desk__main") ?? null;
@@ -123,18 +125,31 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
       let current = heads[0]?.id ?? null;
       for (const h of heads) if (h.getBoundingClientRect().top <= top) current = h.id;
       const ended = !!end && end.getBoundingClientRect().top < root.getBoundingClientRect().bottom - 40;
-      if (ended) current = heads[heads.length - 1]?.id ?? current;
+      const last = heads[heads.length - 1]?.id ?? current;
+      if (ended) current = last;
+      if (picked.current) current = picked.current;
       setActive(current);
-      setReachedEnd(ended);
+      setReachedEnd(ended && current === last);
     };
-    const io = new IntersectionObserver(pick, { root, rootMargin: "0px 0px -60% 0px", threshold: [0, 1] });
-    heads.forEach((h) => io.observe(h));
-    const endIo = new IntersectionObserver(pick, { root, threshold: [0, 1] });
-    if (end) endIo.observe(end);
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(pick);
+    };
+    const release = () => { picked.current = null; };
+    const byHand = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+    root.addEventListener("scroll", onScroll, { passive: true });
+    byHand.forEach((e) => root.addEventListener(e, release, { passive: true }));
+    // Text size, Focus mode and the tutor chat all reflow the lesson without a scroll.
+    const ro = new ResizeObserver(onScroll);
+    ro.observe(article);
     pick();
     return () => {
-      io.disconnect();
-      endIo.disconnect();
+      cancelAnimationFrame(frame);
+      release();
+      root.removeEventListener("scroll", onScroll);
+      byHand.forEach((e) => root.removeEventListener(e, release));
+      ro.disconnect();
     };
   }, [outline]);
 
@@ -170,6 +185,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
     if (!el) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    picked.current = id;
     setActive(id);
     el.focus({ preventScroll: true });
   }
