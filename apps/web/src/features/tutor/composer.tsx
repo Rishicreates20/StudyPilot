@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, type Ref } from "react";
-import { IconButton } from "@/components/ds";
+import { Chip, IconButton } from "@/components/ds";
 import { MathText } from "@/components/math-text";
 
 /** The message box. Enter sends and Shift+Enter starts a new line; while a reply is being written, Send becomes Stop. */
@@ -14,6 +14,8 @@ export function Composer(props: {
   placeholder: string;
   quote: string | null;
   onClearQuote: () => void;
+  /** Whether a web search is allowed. Left out when it can't be offered. */
+  web?: { on: boolean; onChange: (on: boolean) => void };
   /** Opens the chat without sending, to read earlier messages. */
   onOpen?: () => void;
   inputRef?: Ref<HTMLTextAreaElement>;
@@ -70,6 +72,12 @@ export function Composer(props: {
           <IconButton type="submit" variant="primary" icon="arrow-up" label="Send" disabled={empty} />
         )}
       </div>
+      {props.web ? (
+        <div className="tutor-web">
+          <Chip icon="globe" selected={props.web.on} onClick={() => props.web?.onChange(!props.web.on)}>Search the web too</Chip>
+          {props.web.on ? <span className="app-caption app-muted">Used when your notes don&apos;t cover it. Search words go to a web search service.</span> : null}
+        </div>
+      ) : null}
     </form>
   );
 }

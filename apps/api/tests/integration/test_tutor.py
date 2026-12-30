@@ -9,6 +9,8 @@ from pydantic import SecretStr
 
 from app.ai.provider import FakeProvider, ProviderError
 from app.core.config import get_settings
+from app.services import web_search
+from app.services.web_search import WebResult, WebSearch
 from tests.conftest import HISTORY_DB, drain_jobs
 
 pytestmark = pytest.mark.db
@@ -182,8 +184,10 @@ async def test_it_answers_without_the_history_database(make_user, monkeypatch, r
                         SecretStr("postgresql://postgres:postgres@localhost:1/nowhere"))
     assert (await say(u, "Still there?"))[1]["history_id"] is None
     assert "can't be reached" in requests[0].user
+    assert (await say(u, "Still there?"))[1]["unsaved"] is True
     monkeypatch.setattr(get_settings(), "history_database_url", SecretStr(""))
-    assert (await say(u, "Still there?"))[1]["history_id"] is None
+    done = (await say(u, "Still there?"))[1]
+    assert done["history_id"] is None and done["unsaved"] is False
     assert (await u.get(URL)).json() == {"enabled": False, "turns": []}
 
 
@@ -217,3 +221,54 @@ async def test_a_history_table_from_before_the_tutor_is_upgraded(make_user):
         assert await conn.fetchval("select count(*) from ai_questions where thread_key = 'vault'") == 1
     finally:
         await conn.close()
+
+
+@pytest.fixture
+def web(monkeypatch):
+    monkeypatch.setattr(get_settings(), "tavily_api_key", SecretStr("test-key"))
+
+    async def search(queries):
+        search.calls.append(queries)
+        return search.reply
+
+    search.calls = []
+    search.reply = WebSearch("ok", [
+        WebResult("w1", "GATE 2027", "https://gate.example/dates", "GATE is on 6 February.")])
+    monkeypatch.setattr(web_search, "search", search)
+    return search
+
+
+async def test_it_searches_the_web_and_links_only_to_returned_results(make_user, web, requests):
+    u = make_user()
+    evs = events(await u.post(URL, json={"message": "When is GATE 2027?", "web": True}))
+    assert evs[0][0] == "searching" and web.calls == [["When is GATE 2027?"]]  # the repeated query ran once
+    text = "".join(d["text"] for n, d in evs if n == "token")
+    assert text == "From the web [1]. Also this and ."  # no search request, invented marker or invented link
+    done = evs[-1][1]
+    assert done["web_status"] == "searched" and done["web_sources"] == [
+        {"number": 1, "title": "GATE 2027", "url": "https://gate.example/dates", "site": "gate.example",
+         "published": None}]
+    assert "GATE is on 6 February." in requests[1].user and "SEARCH:" not in requests[1].system
+    [turn] = (await u.get(URL)).json()["turns"]
+    assert turn["web_sources"] == done["web_sources"]
+    await say(u, "And JEE?")
+    assert requests[-1].history[1][1] == "From the web. Also this and ."  # numbers mean nothing without their links
+
+
+async def test_the_web_needs_the_learners_permission_and_a_key(make_user, web, requests, monkeypatch):
+    u = make_user()
+    assert (await say(u, "When is GATE 2027?"))[1]["web_status"] == "off"
+    assert "SEARCH:" not in requests[0].system
+    monkeypatch.setattr(get_settings(), "tavily_api_key", SecretStr(""))
+    assert (await say(u, "When is GATE 2027?", web=True))[1]["web_status"] == "unavailable"
+    assert web.calls == []
+
+
+async def test_a_web_outage_or_used_up_searches_still_give_a_reply(make_user, web, monkeypatch):
+    u = make_user()
+    web.reply = WebSearch("unavailable")
+    text, done = await say(u, "When is GATE 2027?", web=True)
+    assert text.startswith("Offline sample reply") and done["web_status"] == "unavailable"
+    monkeypatch.setattr(get_settings(), "web_search_daily_limit_per_user", 1)
+    text, done = await say(u, "When is GATE 2027?", web=True)
+    assert text.startswith("Offline sample reply") and done["web_status"] == "daily_limit" and len(web.calls) == 1

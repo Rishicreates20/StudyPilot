@@ -18,6 +18,9 @@ class AskIn(Input):
     section: str | None = Field(default=None, max_length=300, description="Note section the question is about")
     language: LanguageCode | None = None
     top_k: int = Field(default=6, ge=1, le=12)
+    web: bool = Field(default=False, description="The learner allows a web search if the question needs one")
+    timezone: str | None = Field(default=None, max_length=64,
+                                 description="IANA zone, e.g. Asia/Kolkata, for 'what did I ask yesterday?'")
 
 
 class CitationOut(Output):
@@ -31,6 +34,27 @@ class CitationOut(Output):
     url: str | None = None
 
 
+WebStatus = Literal["off", "not_needed", "searched", "no_results", "unavailable", "daily_limit"]
+
+
+class WebSourceOut(Output):
+    number: int  # matches the [1] markers in the answer
+    title: str
+    url: str
+    site: str
+    published: str | None = None
+
+
+class PastQuestionRef(Output):
+    id: uuid.UUID
+    question: str
+    created_at: datetime
+
+
+class AskOptions(Output):
+    web_search: bool = Field(description="False until the server has a web search key")
+
+
 class AskOut(Output):
     answer: str
     grounded: bool
@@ -41,6 +65,10 @@ class AskOut(Output):
     documents_searched: list[uuid.UUID]
     ai_generated: bool = True
     history_id: uuid.UUID | None = None  # set when the question was saved to the learner's history
+    # Defaults keep answers saved before these existed readable.
+    web_status: WebStatus = "off"
+    web_sources: list[WebSourceOut] = Field(default_factory=list)
+    past_questions: list[PastQuestionRef] = Field(default_factory=list, description="Earlier questions it drew on")
 
 
 # ------------------------------------------------------------------ mastery / recommendations

@@ -2,7 +2,7 @@
 
 The design is Chronos's (github.com/Rishicreates20/chronos-search-agent): memory is looked up in code before the model
 is called, every earlier message carries its exact time, and one model call answers. StudyPilot adds what the learner is
-reading and passages from their own notes."""
+reading, passages from their own notes and, when the learner allows it, one round of web searches."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import logging
 import re
 import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -24,6 +24,7 @@ from app.ai.prompts import tutor as prompt
 from app.ai.prompts.base import RenderedPrompt, untrusted_block
 from app.ai.provider import LLMRequest, ProviderError, get_fallback_llm, get_llm
 from app.ai.validators import record_call
+from app.core import quotas
 from app.core.config import get_settings
 from app.core.database import user_session
 from app.core.errors import UpstreamUnavailable
@@ -31,11 +32,13 @@ from app.models import Document, Lesson, Profile, RoadmapTopic, StudyGuide
 from app.modules.common import get_owned
 from app.modules.history import store
 from app.modules.history.service import save_answer
-from app.modules.rag.service import Hit, embed_query, retrieve
-from app.modules.tutor.recall import DateRange, parse_range, stamp, zone
-from app.schemas.misc import AskOut, CitationOut
+from app.modules.rag.service import Hit, embed_query, retrieve, site, web_context
+from app.modules.tutor.recall import DateRange, parse_range, stamp
+from app.schemas.misc import AskOut, CitationOut, WebSourceOut, WebStatus
 from app.schemas.tutor import TutorDone, TutorMessageIn
+from app.services import temporal, web_search
 from app.services.learner_context import learner_context_lines
+from app.services.web_search import WebResult
 
 log = logging.getLogger("studypilot.tutor")
 
@@ -58,6 +61,9 @@ class Turn:
     embedding: list[float] | None
     title: str | None
     section: str | None
+    system: Callable[[str], str]  # the system prompt for a web state: off, offer, results or failed
+    web_status: WebStatus = "off"
+    web_results: list[WebResult] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -77,7 +83,7 @@ async def prepare(body: TutorMessageIn, user_id: uuid.UUID) -> Turn:
     async with user_session(user_id) as db:
         screen = await _on_screen(db, body, user_id)
         embedding = await _embed(f"{screen.title}: {body.message}" if screen.title else body.message)
-        tz = zone(screen.timezone)
+        tz = temporal.zone(body.timezone, screen.timezone)  # the device may be travelling
         named = parse_range(body.message, now, tz)
         memory_task = asyncio.create_task(_recall(user_id, body, embedding, named))
         try:
@@ -101,14 +107,20 @@ async def prepare(body: TutorMessageIn, user_id: uuid.UUID) -> Turn:
         parts.append("TEXT THE LEARNER SELECTED\n" + untrusted_block("selected_text", body.quote))
     context = "\n\n".join(p for p in parts if p)
     s = get_settings()
+    offer_web = body.web and web_search.enabled()
+
+    def system(web: str) -> str:
+        return prompt.tutor_system(language=screen.language, now=f"{stamp(now, tz)} ({tz.key})", web=web)
+
     return Turn(
         body=body, user_id=user_id, hits=screen.hits, embedding=embedding, title=screen.title, section=screen.section,
+        system=system, web_status="not_needed" if offer_web else "unavailable" if body.web else "off",
         request=LLMRequest(
-            system=prompt.tutor_system(language=screen.language, now=f"{stamp(now, tz)} ({tz.key})"),
+            system=system("offer" if offer_web else "off"),
             user=(f"CONTEXT\n{context}\n\n" if context else "") + f"THE LEARNER'S MESSAGE\n{fence(body.message)}",
             model=s.ai_text_model, schema_name=f"{prompt.NAME}.{prompt.VERSION}", temperature=0.4,
             max_output_tokens=s.ai_max_output_tokens, history=history,
-            context={"question": body.message, "excerpts": len(screen.hits)}),
+            context={"question": body.message, "excerpts": len(screen.hits), "web": "offer" if offer_web else "off"}),
     )
 
 
@@ -154,7 +166,7 @@ async def _recall(user_id: uuid.UUID, body: TutorMessageIn, embedding: list[floa
     if not store.enabled():
         return None
     try:
-        return await store.recall(user_id, thread_key(body.topic_id, body.document_id), embedding=embedding,
+        return await store.tutor_memory(user_id, thread_key(body.topic_id, body.document_id), embedding=embedding,
                                   between=(named.start, named.end) if named else None)
     except store.HistoryUnavailable:
         return None
@@ -189,10 +201,15 @@ def _memory_block(memory: store.Memory | None, named: DateRange | None, tz: Any)
     return lines[0] + "\n" + untrusted_block("earlier_questions", "\n".join(lines[1:]))
 
 
+_WEB_NUMBERS = re.compile(r" ?\[\d+(?:, \d+)*\]")
+
+
 def _answer_text(row: dict[str, Any]) -> str:
     a = row["answer"]
-    uncovered = not a.get("grounded") and not a.get("citations")
-    return (uncovered and a.get("general_explanation")) or a.get("answer") or ""
+    uncovered = not (a.get("grounded") or a.get("citations") or a.get("web_sources") or a.get("past_questions"))
+    text = (uncovered and a.get("general_explanation")) or a.get("answer") or ""
+    # The numbers point at links that aren't in this conversation, and the model would copy them.
+    return _WEB_NUMBERS.sub("", text) if a.get("web_sources") else text
 
 
 def _dump(value: Any) -> str:
@@ -204,33 +221,56 @@ def _cut(text: str, limit: int) -> str:
 
 
 class SourceMarkers:
-    """Takes [S1] markers out of the stream and remembers which passages were cited. A marker can arrive in pieces, so
-    text that could still become one is held back until it's settled."""
+    """Takes [S1] markers out of the stream and remembers which passages were cited; web markers [w3] become [1], [2]...
+    in reading order. A marker can arrive in pieces, so text that could still become one is held back until it's
+    settled. So is a link, because one the search didn't return is dropped."""
 
-    _MARK = re.compile(r" ?\[S\d+(?:, ?S?\d+)*\]")
-    _PARTIAL = re.compile(r" ?(?:\[(?:S[\dS, ]*)?)?$")
+    _MARK = re.compile(r" ?\[[Sw]\d+(?:, ?[Sw]?\d+)*\]", re.I)
+    _PARTIAL = re.compile(r" ?(?:\[(?:[Sw][\dSw, ]*)?)?$", re.I)
+    _URL = re.compile(r"https?://[^\s<>\"')\]]+", re.I)
+    _PARTIAL_URL = re.compile(r"(?:https?://\S*|https?:?/?|htt?|h)$", re.I)
 
-    def __init__(self, count: int) -> None:
+    def __init__(self, count: int, web: list[WebResult] | None = None) -> None:
         self._count = count
+        self._web = web if web is not None else []  # filled in by the search, after this is made
         self._held = ""
         self.used: list[int] = []
+        self.web_used: list[WebResult] = []
 
     def feed(self, text: str) -> str:
         text = self._MARK.sub(self._take, self._held + text)
-        cut = self._PARTIAL.search(text)
-        at = cut.start() if cut else len(text)
+        ends = [self._PARTIAL.search(text), self._PARTIAL_URL.search(text) if self._web else None]
+        at = min((m.start() for m in ends if m), default=len(text))
         self._held = text[at:]
-        return text[:at]
+        return self._links(text[:at])
 
     def flush(self) -> str:
         rest, self._held = self._held, ""
-        return rest
+        return self._links(rest)
 
     def _take(self, m: re.Match[str]) -> str:
-        for n in map(int, re.findall(r"\d+", m[0])):
-            if 1 <= n <= self._count and n not in self.used:  # never surface a source the model invented
-                self.used.append(n)
-        return ""
+        kind, numbers = "s", []
+        for letter, digits in re.findall(r"([Sw]?)(\d+)", m[0], re.I):
+            kind, n = letter.lower() or kind, int(digits)
+            if kind == "s":
+                if 1 <= n <= self._count and n not in self.used:  # never surface a source the model invented
+                    self.used.append(n)
+            elif 1 <= n <= len(self._web):
+                if self._web[n - 1] not in self.web_used:
+                    self.web_used.append(self._web[n - 1])
+                numbers.append(self.web_used.index(self._web[n - 1]) + 1)
+        return f" [{', '.join(map(str, dict.fromkeys(numbers)))}]" if numbers else ""
+
+    def _links(self, text: str) -> str:
+        if not self._web:
+            return text
+        known = {w.url.rstrip("/") for w in self._web}
+
+        def keep(m: re.Match[str]) -> str:
+            url = m[0].rstrip(".,;:!?")
+            return m[0] if url.rstrip("/") in known else m[0][len(url):]
+
+        return self._URL.sub(keep, text)
 
 
 def event(name: str, data: dict[str, Any]) -> str:
@@ -272,34 +312,81 @@ async def _pieces(turn: Turn) -> AsyncIterator[str]:
     raise failure
 
 
+_SEARCHING = object()
+
+
+async def _words(turn: Turn) -> AsyncIterator[Any]:
+    """The reply. When the learner allowed the web, the model may answer with a search request instead; that is never
+    shown. The search runs (`_SEARCHING` says so) and a second call writes the reply."""
+    if turn.web_status != "not_needed":
+        async for piece in _pieces(turn):
+            yield piece
+        return
+    head, writing = "", False
+    async for piece in _pieces(turn):
+        if writing:
+            yield piece
+            continue
+        head += piece
+        start = head.lstrip()
+        if not start.startswith(prompt.SEARCH) and not prompt.SEARCH.startswith(start):
+            writing = True
+            yield head
+    if writing:
+        return
+    request = head.strip()
+    if not request.startswith(prompt.SEARCH):
+        yield head
+        return
+    yield _SEARCHING
+    queries = web_search.clean_queries(request.splitlines()[0].removeprefix(prompt.SEARCH).split("|"))
+    if queries and not await quotas.take_web_search(turn.user_id):
+        turn.web_status = "daily_limit"
+    else:
+        found = await web_search.search(queries)
+        turn.web_status = "searched" if found.status == "ok" else found.status
+        turn.web_results.extend(found.results)
+    state = "results" if turn.web_results else "failed"
+    turn.request.system = turn.system(state)
+    turn.request.context["web"] = state
+    if turn.web_results:
+        turn.request.user = f"WEB RESULTS\n{web_context(turn.web_results)}\n\n{turn.request.user}"
+    async for piece in _pieces(turn):
+        yield piece
+
+
 _saving: set[asyncio.Task] = set()  # keeps a save alive after the learner closes the chat
 
 
 async def reply(turn: Turn) -> AsyncIterator[str]:
-    """`token` events, then `done` (or `error`)."""
-    markers = SourceMarkers(len(turn.hits))
+    """`searching` if it searches the web, `token` events, then `done` (or `error`)."""
+    markers = SourceMarkers(len(turn.hits), turn.web_results)
     answer = ""
     settled = False  # finished or failed, rather than stopped by the learner
 
-    def save(citations: list[CitationOut]) -> asyncio.Task[uuid.UUID | None]:
+    def save(citations: list[CitationOut], web: list[WebSourceOut]) -> asyncio.Task[uuid.UUID | None]:
         nonlocal settled
         settled = True
-        task = asyncio.create_task(_save(turn, answer, citations))
+        task = asyncio.create_task(_save(turn, answer, citations, web))
         _saving.add(task)
         task.add_done_callback(_saving.discard)
         return task
 
     try:
-        async for piece in _pieces(turn):
-            if text := markers.feed(piece):
+        async for piece in _words(turn):
+            if piece is _SEARCHING:
+                yield event("searching", {})
+            elif text := markers.feed(piece):
                 answer += text
                 yield event("token", {"text": text})
         if text := markers.flush():
             answer += text
             yield event("token", {"text": text})
-        citations = _citations(turn, markers)
-        history_id = await asyncio.shield(save(citations))  # finishes even if they leave now
-        yield event("done", TutorDone(history_id=history_id, citations=citations).model_dump(mode="json"))
+        citations, web = _citations(turn, markers), _web_sources(markers)
+        history_id = await asyncio.shield(save(citations, web))  # finishes even if they leave now
+        yield event("done", TutorDone(
+            history_id=history_id, unsaved=store.enabled() and history_id is None, citations=citations,
+            web_status=turn.web_status, web_sources=web).model_dump(mode="json"))
     except ProviderError as exc:
         settled = True
         log.warning("tutor reply failed: %s", exc.code)
@@ -311,7 +398,7 @@ async def reply(turn: Turn) -> AsyncIterator[str]:
         # Stopped, or the tab closed: keep what they read, so the tutor remembers it. This request is being cancelled,
         # so the save runs on its own.
         if not settled and answer.strip():
-            save(_citations(turn, markers))
+            save(_citations(turn, markers), _web_sources(markers))
 
 
 def _citations(turn: Turn, markers: SourceMarkers) -> list[CitationOut]:
@@ -321,11 +408,18 @@ def _citations(turn: Turn, markers: SourceMarkers) -> list[CitationOut]:
     ) for h in (turn.hits[n - 1] for n in markers.used)]
 
 
-async def _save(turn: Turn, answer: str, citations: list[CitationOut]) -> uuid.UUID | None:
+def _web_sources(markers: SourceMarkers) -> list[WebSourceOut]:
+    return [WebSourceOut(number=i, title=w.title, url=w.url, site=site(w.url), published=w.published)
+            for i, w in enumerate(markers.web_used, 1)]
+
+
+async def _save(turn: Turn, answer: str, citations: list[CitationOut],
+                web: list[WebSourceOut]) -> uuid.UUID | None:
     body = turn.body
     out = AskOut(answer=answer.strip(), grounded=bool(citations), citations=citations, general_explanation=None,
-                 coverage_note=None if citations else NOT_FROM_NOTES, follow_up_questions=[],
-                 documents_searched=sorted({h.document_id for h in turn.hits}, key=str))
+                 coverage_note=None if citations or web else NOT_FROM_NOTES, follow_up_questions=[],
+                 documents_searched=sorted({h.document_id for h in turn.hits}, key=str),
+                 web_status=turn.web_status, web_sources=web)
     try:
         async with user_session(turn.user_id) as db:
             return await save_answer(

@@ -1,4 +1,4 @@
-import type { Citation, TutorDone, TutorMessage } from "@/lib/api/types";
+import type { TutorDone, TutorMessage } from "@/lib/api/types";
 import { ApiError, toApiError, type ErrorEnvelopeBody } from "@/lib/api/errors";
 import { env, isDemo } from "@/lib/env";
 import { getAccessToken } from "@/lib/supabase";
@@ -19,10 +19,10 @@ export function sseParser(onEvent: (name: string, data: unknown) => void) {
 }
 
 /**
- * Sends one message and calls `onText` with each piece of the reply as it's written. Resolves once the reply is
- * complete. openapi-fetch reads whole responses, so this one call uses fetch directly.
+ * Sends one message and calls `onText` with each piece of the reply as it's written, and `onSearching`
+ * if it searches the web first. Resolves once the reply is complete. openapi-fetch reads whole responses, so this one call uses fetch directly.
  */
-export async function askTutor(body: TutorMessage, onText: (text: string) => void, signal: AbortSignal): Promise<TutorDone> {
+export async function askTutor(body: TutorMessage, onText: (text: string) => void, signal: AbortSignal, onSearching?: () => void): Promise<TutorDone> {
   if (isDemo) return demoReply(body, onText, signal);
   const token = await getAccessToken();
   let res: Response;
@@ -43,6 +43,7 @@ export async function askTutor(body: TutorMessage, onText: (text: string) => voi
   let failed: ErrorEnvelopeBody | null = null;
   const parse = sseParser((name, data) => {
     if (name === "token") onText((data as { text: string }).text);
+    else if (name === "searching") onSearching?.();
     else if (name === "done") done = data as TutorDone;
     else if (name === "error") failed = data as ErrorEnvelopeBody;
   });
@@ -70,5 +71,5 @@ async function demoReply(body: TutorMessage, onText: (text: string) => void, sig
     signal.throwIfAborted();
     onText(word);
   }
-  return { history_id: null, citations: [] as Citation[] };
+  return { history_id: null, unsaved: false, citations: [] };
 }

@@ -1106,6 +1106,7 @@ on("PATCH", "/documents/{id}/study/progress", (m, b) => {
   return g.progress;
 });
 
+on("GET", "/ai/ask/options", () => ({ web_search: false } satisfies S["AskOptions"]));
 on("POST", "/ai/ask", (_m, b) => {
   const d = load();
   const ready = d.docs.filter((x) => x.status === "ready" && (!(b.document_ids as string[])?.length || (b.document_ids as string[]).includes(x.id)));

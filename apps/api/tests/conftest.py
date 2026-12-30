@@ -33,6 +33,7 @@ os.environ.update({
     "REDIS_URL": "",
     "DB_ENFORCE_RLS": "true",
     "YOUTUBE_API_KEY": "",
+    "TAVILY_API_KEY": "",
     "RATE_LIMIT_AI_PER_MINUTE": "1000",
     "RATE_LIMIT_DEFAULT_PER_MINUTE": "10000",
     "RATE_LIMIT_UPLOAD_PER_MINUTE": "1000",

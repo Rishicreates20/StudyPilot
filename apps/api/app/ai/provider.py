@@ -260,7 +260,7 @@ class GeminiProvider(LLMProvider, EmbeddingProvider):
 
 def _check_ending(reason: str | None) -> None:
     """A streamed reply cut off by the length limit or a safety filter must not pass for a finished one."""
-    if reason and reason.lower() not in ("stop", "finish_reason_unspecified"):
+    if not reason or reason.lower() not in ("stop", "finish_reason_unspecified"):
         raise ProviderError(f"Reply ended early ({reason}).", retryable=False, code="INCOMPLETE_RESPONSE")
 
 

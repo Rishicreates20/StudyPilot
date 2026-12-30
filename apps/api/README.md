@@ -36,6 +36,7 @@ that creates the profile, and the private `documents` and `exports` buckets.
 | `SUPABASE_JWT_SECRET` | only legacy HS256 projects | JWKS is used |
 | `SUPABASE_SERVICE_ROLE_KEY` | Storage uploads, signed URLs, deletes | use `STORAGE_BACKEND=local` in dev |
 | `GEMINI_API_KEY` or `OPENAI_API_KEY` | roadmaps, lessons, quizzes, RAG, embeddings, image OCR | `AI_PROVIDER=fake` (local/test only) |
+| `TAVILY_API_KEY` | web search in the AI tutor, when a learner turns it on for a question | answers use the learner's documents only |
 | `YOUTUBE_API_KEY` | live video discovery and the hourly catalogue health check | recommendations use the curated catalogue only |
 | `HISTORY_DATABASE_URL` | separate Postgres with pgvector (e.g. Neon) for learners' AI questions and answers. The table is created on first use. Deleting a user directly in Supabase doesn't reach it; `DELETE /users/me` does | questions aren't saved |
 | `JUDGE_URL`, `JUDGE_API_KEY` | coding practice: the [Code+ judge](https://github.com/Rishicreates20/Runbox_22026/tree/main/judge) runs submissions inside runbox. The key is the judge's `JUDGE_API_KEY`, sent as `X-Judge-Key`, and stays on the server | practice problems open, but Run and Submit say running code is off |
@@ -68,7 +69,8 @@ tests/         unit, integration, security
 | Roadmaps | `POST /roadmaps/generate` (job), `GET/PATCH /roadmaps/{id}`, `GET /goals/{id}/roadmap(s)`, `POST /roadmaps/{id}/activate`, `GET /topics/{id}`, `PATCH /topics/{id}/progress` |
 | Lessons | `POST /lessons/generate` (`simpler`/`standard`/`deep`), `GET /topics/{id}/lesson(s)`, `GET /lessons/{id}`, `POST/GET /study-sessions` |
 | Documents | `POST /documents/upload` + `/{id}/complete` (signed upload), `POST /documents/file`, `/text`, `/link` (web or YouTube), `GET /documents`, `GET/PATCH/DELETE /documents/{id}`, `/status`, `/retry`, `/download` |
-| RAG | `POST /ai/ask` (answers only from the learner's documents, with citations) |
+| RAG | `POST /ai/ask` (answers from the learner's documents, with citations; `web: true` allows one round of web searches; questions such as "what did I ask on Monday?" are answered from the saved history), `GET /ai/ask/options` |
+| Tutor chat | `POST /ai/tutor/messages` (a stream of server-sent events; `web: true` allows one round of web searches), `GET /ai/tutor/messages` (the chat so far) |
 | Question history | `GET /ai/history?q=`, `GET/DELETE /ai/history/{id}`, `DELETE /ai/history` (saved in a separate database, `HISTORY_DATABASE_URL`) |
 | Assessments | `POST /assessments/generate`, `GET /assessments`, `GET /assessments/{id}`, `POST /assessments/{id}/attempts`, `POST /assessments/{id}/submit`, `GET /attempts/{id}` |
 | Mastery | `GET /goals/{id}/mastery`, `POST /goals/{id}/next-step`, `GET/PATCH /recommendations` |
@@ -131,6 +133,7 @@ and the sign-up trigger that creates profiles.
 | `AI_TEXT_MODEL` | `gemini-3.5-flash-lite` (fast on free AI Studio keys; optional fallback `AI_FALLBACK_PROVIDER=gemini`, `AI_FALLBACK_TEXT_MODEL=gemini-3.8-flash`) |
 | `AI_EMBEDDING_MODEL` | `gemini-embedding-001` (with `EMBEDDING_DIMENSIONS=1536`, the default) |
 | `GEMINI_API_KEY` | **Secret.** |
+| `TAVILY_API_KEY` | Optional. **Secret.** Without it, the tutor's web search switch is hidden. |
 | `YOUTUBE_API_KEY` | Optional. **Secret.** Without it, video lists come from the curated catalogue only. |
 | `REDIS_URL` | Optional (e.g. Upstash free tier). Without it, rate limits and caches are per function instance. |
 

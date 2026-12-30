@@ -5,6 +5,7 @@ import pytest
 
 from app.modules.tutor.recall import parse_range
 from app.modules.tutor.service import SourceMarkers
+from app.services.web_search import WebResult
 
 IST = ZoneInfo("Asia/Kolkata")
 NOW = datetime(2026, 12, 30, 20, 0, tzinfo=UTC)  # Thursday 31 December, 01:30 in India
@@ -52,3 +53,13 @@ def test_markers_are_removed_even_in_pieces():
 
 def test_invented_sources_are_dropped_and_other_brackets_kept():
     assert run(["True [S9]. Use a[", "0] and [", "Slope] and x["]) == ("True. Use a[0] and [Slope] and x[", [])
+
+
+def test_web_markers_are_numbered_and_unknown_links_dropped_in_pieces():
+    web = [WebResult(f"w{i}", "t", f"https://site{i}.example/a", "c") for i in (1, 2)]
+    m = SourceMarkers(1, web)
+    pieces = ["Dates changed [w", "2]. See ht", "tps://fake.exa", "mple/x, or https://site1.example/a",
+              " [S1, w1, w9]. Oh"]
+    assert "".join([*(m.feed(p) for p in pieces), m.flush()]) == (
+        "Dates changed [1]. See , or https://site1.example/a [2]. Oh")
+    assert m.used == [1] and [w.ref for w in m.web_used] == ["w2", "w1"]

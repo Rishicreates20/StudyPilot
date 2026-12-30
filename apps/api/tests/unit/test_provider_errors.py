@@ -82,6 +82,7 @@ def test_gemini_504_is_flagged_as_timeout():
 
 @pytest.mark.parametrize(("name", "ending", "complete"), [
     ("gemini", "STOP", True), ("gemini", "MAX_TOKENS", False), ("gemini", "SAFETY", False),
+    ("gemini", None, False), ("openai", None, False),
     ("openai", "stop", True), ("openai", "length", False), ("openai", "content_filter", False)])
 async def test_a_stream_cut_off_early_is_not_a_finished_reply(name, ending, complete):
     from google.genai import types
@@ -91,7 +92,8 @@ async def test_a_stream_cut_off_early_is_not_a_finished_reply(name, ending, comp
     async def chunks():
         if name == "gemini":
             yield types.GenerateContentResponse(candidates=[types.Candidate(
-                content=types.Content(parts=[types.Part(text="Half")]), finish_reason=types.FinishReason[ending])])
+                content=types.Content(parts=[types.Part(text="Half")]),
+                finish_reason=types.FinishReason[ending] if ending else None)])
         else:
             yield NS(choices=[NS(delta=NS(content="Half"), finish_reason=None)])
             yield NS(choices=[NS(delta=NS(content=None), finish_reason=ending)])

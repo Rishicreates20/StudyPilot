@@ -20,8 +20,9 @@ THREAD_TURNS = 30
 
 @router.post("/messages", dependencies=[Depends(tutor_rate_limit)], response_class=StreamingResponse, responses={
     200: {"content": {"text/event-stream": {"schema": {"type": "string"}}},
-          "description": "Server-sent events: `token` {text} while the tutor writes, then `done` {history_id, "
-                         "citations}, or `error` {code, message, retryable}."}})
+          "description": "Server-sent events: `searching` {} if it searches the web, `token` {text} while the tutor "
+                         "writes, then `done` {history_id, unsaved, citations, web_status, web_sources}, or `error` "
+                         "{code, message, retryable}."}})
 async def send_message(body: TutorMessageIn, user: CurrentUser = Depends(get_current_user)) -> StreamingResponse:
     """Ask the tutor. It knows the lesson or notes on screen, the learner's documents, this chat so far and what they
     asked before, and it answers as a stream. Close the connection to stop it."""
@@ -43,4 +44,5 @@ async def get_thread(topic_id: uuid.UUID | None = None, document_id: uuid.UUID |
     rows = await store.thread(user.id, thread_key(topic_id, document_id), THREAD_TURNS)
     return TutorThread(enabled=True, turns=[TutorTurn(
         id=r["id"], question=r["question"], quote=r["answer"].get("quote"), answer=r["answer"]["answer"],
-        citations=r["answer"].get("citations", []), created_at=r["created_at"]) for r in rows])
+        citations=r["answer"].get("citations", []), web_status=r["answer"].get("web_status", "off"),
+        web_sources=r["answer"].get("web_sources", []), created_at=r["created_at"]) for r in rows])

@@ -76,6 +76,7 @@ class Settings(BaseSettings):
     tutor_daily_limit_per_user: int = 60
     ai_daily_limit_global: int = 0  # whole-app cap to stay under the provider's daily quota
     video_search_daily_limit_per_user: int = 10  # live YouTube searches; cached results don't count
+    web_search_daily_limit_per_user: int = 15  # questions that searched the web
     usage_day_timezone: str = "Asia/Kolkata"  # daily limits reset at midnight here
 
     # --- error tracking (Sentry). Off unless SENTRY_DSN is set. ---
@@ -116,6 +117,12 @@ class Settings(BaseSettings):
     chunk_max_tokens: int = 512
     chunk_overlap_tokens: int = 64
     url_fetch_max_bytes: int = 5 * 1024 * 1024
+
+    # --- web search for the AI tutor (Tavily). Off unless the key is set; learners turn it on per question. ---
+    tavily_api_key: SecretStr = SecretStr("")
+    web_search_max_results: int = 5  # per query; one question runs at most 3 queries
+    web_search_timeout_seconds: float = 6.0
+    web_search_daily_limit_global: int = 0  # whole-app cap to stay under the provider's quota; 0 = off
 
     # --- external ---
     youtube_api_key: SecretStr = SecretStr("")

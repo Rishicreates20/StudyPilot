@@ -6,12 +6,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Chip, IconButton, NoticeBanner, Sheet, Skeleton } from "@/components/ds";
 import { MathText, selectedText } from "@/components/math-text";
 import { useDesktopShell } from "@/components/shell/desktop";
+import { WebSources } from "@/features/answer-card";
 import { quoteFromSelection } from "@/features/lesson/reader-storage";
 import { api, unwrap } from "@/lib/api/client";
 import { errorMessage, isDailyLimit } from "@/lib/api/errors";
-import { qk } from "@/lib/api/queries";
-import type { Citation, LessonMode } from "@/lib/api/types";
+import { qk, useAskOptions } from "@/lib/api/queries";
+import type { Citation, LessonMode, TutorDone } from "@/lib/api/types";
 import { isDemo } from "@/lib/env";
+import { deviceTimeZone } from "@/lib/format";
 import { Composer } from "./composer";
 import { ReplyText } from "./reply-text";
 import { askTutor } from "./stream";
@@ -30,6 +32,10 @@ interface Turn {
   quote: string | null;
   answer: string;
   citations: Citation[];
+  web_status?: TutorDone["web_status"];
+  web_sources?: TutorDone["web_sources"];
+  /** Looking on the web before it starts to write. */
+  searching?: boolean;
   state: "writing" | "done" | "stopped" | "failed";
   error?: unknown;
   /** The reply finished but wasn't kept, so the tutor won't remember it. */
@@ -68,6 +74,9 @@ function TutorChat({ place, about, suggestions, placeholder = "Ask your tutor an
   const running = useRef<AbortController | null>(null);
   const dockInput = useRef<HTMLTextAreaElement>(null);
   const chatInput = useRef<HTMLTextAreaElement>(null);
+  const canSearchWeb = useAskOptions(open).data?.web_search === true;
+  const [webOn, setWebOn] = useState(false);
+  const web = canSearchWeb && webOn;
   const busy = turns.at(-1)?.state === "writing";
 
   // Read once per visit: this screen adds its own turns, so fetching again would only repeat them.
@@ -99,8 +108,9 @@ function TutorChat({ place, about, suggestions, placeholder = "Ask your tutor an
         const where = place === "vault" ? {} : "topicId" in place
           ? { topic_id: place.topicId, lesson_mode: place.mode }
           : { document_id: place.documentId, section_id: place.sectionId };
-        const done = await askTutor({ lesson_mode: "standard", ...where, message: q, quote: about }, (piece) => patch((t) => ({ answer: t.answer + piece })), abort.signal);
-        patch(() => ({ id: done.history_id ?? id, citations: done.citations, state: "done", unsaved: !done.history_id }));
+        const done = await askTutor({ lesson_mode: "standard", ...where, message: q, quote: about, web, timezone: deviceTimeZone() },
+          (piece) => patch((t) => ({ answer: t.answer + piece })), abort.signal, () => patch(() => ({ searching: true })));
+        patch(() => ({ ...done, id: done.history_id ?? id, state: "done" }));
         qc.invalidateQueries({ queryKey: qk.questions });
       } catch (error) {
         patch(() => (abort.signal.aborted ? { state: "stopped" } : { state: "failed", error }));
@@ -109,16 +119,16 @@ function TutorChat({ place, about, suggestions, placeholder = "Ask your tutor an
         qc.invalidateQueries({ queryKey: qk.usage });
       }
     },
-    [place, qc],
+    [place, qc, web],
   );
 
   useImperativeHandle(ref, () => ({
     open: () => setOpen(true),
     ask: (q) => {
       if (!running.current) return void send(q, null);
-      // Still replying to something else: keep the question in the box, ready to send.
+      // Still replying to something else: keep the question in the box, after anything already typed there.
       setOpen(true);
-      setText((t) => t || q);
+      setText((t) => (!t.trim() ? q : t.includes(q) ? t : `${t}\n${q}`));
     },
   }), [send]);
 
@@ -169,6 +179,8 @@ function TutorChat({ place, about, suggestions, placeholder = "Ask your tutor an
       placeholder={docked || !(earlier.length || turns.length) ? placeholder : "Ask a follow-up"}
       quote={quote}
       onClearQuote={() => setQuote(null)}
+      // In the closed box, only while it's on, so nobody searches the web without seeing it.
+      web={canSearchWeb && (webOn || !docked) ? { on: webOn, onChange: setWebOn } : undefined}
       onOpen={docked ? () => setOpen(true) : undefined}
     />
   );
@@ -260,15 +272,15 @@ function Messages(props: {
           </div>
         </div>
       )}
-      {turns.map((t) => <TurnView key={t.id} turn={t} busy={props.busy} warnUnsaved={!!props.history} onRetry={() => props.onRetry(t)} />)}
+      {turns.map((t) => <TurnView key={t.id} turn={t} busy={props.busy} onRetry={() => props.onRetry(t)} />)}
       {/* Only finished replies are read out; announcing every word as it arrives would talk over itself. */}
-      <p className="app-sr" role="status">{last?.state === "writing" ? "Your tutor is replying" : last?.id && last.state === "done" ? last.answer : ""}</p>
+      <p className="app-sr" role="status">{last?.state === "writing" ? (last.searching && !last.answer ? "Your tutor is searching the web" : "Your tutor is replying") : last?.id && last.state === "done" ? last.answer : ""}</p>
       {turns.length ? <p className="app-caption app-muted app-p">AI-generated. Check important facts against your notes.</p> : null}
     </div>
   );
 }
 
-function TurnView({ turn: t, busy, warnUnsaved, onRetry }: { turn: Turn; busy: boolean; warnUnsaved: boolean; onRetry: () => void }) {
+function TurnView({ turn: t, busy, onRetry }: { turn: Turn; busy: boolean; onRetry: () => void }) {
   return (
     <div className="tutor-turn">
       <div className="tutor-ask">
@@ -276,9 +288,10 @@ function TurnView({ turn: t, busy, warnUnsaved, onRetry }: { turn: Turn; busy: b
         <p><MathText text={t.question} /></p>
       </div>
       {t.answer ? <ReplyText text={t.answer} /> : null}
+      {t.state === "writing" && !t.answer && t.searching ? <p className="app-caption app-muted app-p">Searching the web…</p> : null}
       {t.state === "writing" && !t.answer ? <p className="tutor-thinking" aria-hidden><span /><span /><span /></p> : null}
       {t.state === "stopped" ? <p className="app-caption app-muted app-p">You stopped this reply.</p> : null}
-      {t.unsaved && warnUnsaved ? <p className="app-caption app-muted app-p">This reply couldn&apos;t be saved, so your tutor won&apos;t remember it.</p> : null}
+      {t.unsaved ? <p className="app-caption app-muted app-p">This reply couldn&apos;t be saved, so your tutor won&apos;t remember it.</p> : null}
       {t.state === "failed" ? (
         <NoticeBanner tone="error">
           <div className="app-stack app-stack--sm">
@@ -290,6 +303,7 @@ function TurnView({ turn: t, busy, warnUnsaved, onRetry }: { turn: Turn; busy: b
       {t.citations.length ? (
         <p className="app-caption app-muted app-p">From your notes: {sources(t.citations)}</p>
       ) : null}
+      <WebSources status={t.web_status} sources={t.web_sources} />
     </div>
   );
 }

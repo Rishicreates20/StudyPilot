@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from app.schemas.common import Input, Output
-from app.schemas.misc import CitationOut
+from app.schemas.misc import CitationOut, WebSourceOut, WebStatus
 
 
 class TutorMessageIn(Input):
@@ -20,6 +20,9 @@ class TutorMessageIn(Input):
     document_id: uuid.UUID | None = None
     section_id: str | None = Field(default=None, max_length=40, description="The study-notes section on screen")
     quote: str | None = Field(default=None, max_length=600, description="Text the learner selected on screen")
+    web: bool = Field(default=False, description="The learner allows a web search if the question needs one")
+    timezone: str | None = Field(default=None, max_length=64,
+                                 description="The device's IANA zone, for 'what did I ask yesterday?'")
 
     @model_validator(mode="after")
     def _one_place(self) -> TutorMessageIn:
@@ -34,6 +37,8 @@ class TutorTurn(Output):
     quote: str | None
     answer: str
     citations: list[CitationOut]
+    web_status: WebStatus = "off"
+    web_sources: list[WebSourceOut] = Field(default_factory=list)
     created_at: datetime
 
 
@@ -46,4 +51,7 @@ class TutorDone(Output):
     """The data of the stream's last event, `done`."""
 
     history_id: uuid.UUID | None
+    unsaved: bool = Field(description="true when the reply should have been saved but wasn't")
     citations: list[CitationOut]
+    web_status: WebStatus = "off"
+    web_sources: list[WebSourceOut] = Field(default_factory=list)

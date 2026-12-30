@@ -42,4 +42,28 @@ describe("AnswerCard", () => {
     expect(t).toContain("Page 2 is missing.");
     expect(t).toContain("Extra background.");
   });
+
+  it("links web sources and doesn't call the answer uncovered", () => {
+    const { container } = render(<AnswerCard answer={{
+      ...base, answer: "GATE is on 6 February [1].", general_explanation: "GATE is an exam.", web_status: "searched",
+      web_sources: [{ number: 1, title: "GATE dates", url: "https://gate.example/dates", site: "gate.example", published: null }],
+    }} />);
+    expect(container.textContent!.startsWith("GATE is on 6 February [1].")).toBe(true);
+    expect(container.textContent).toContain("[1] GATE dates · gate.example");
+    expect(container.textContent).not.toContain("We didn't find this in your sources.");
+    const link = container.querySelector("a")!;
+    expect([link.getAttribute("href"), link.rel]).toEqual(["https://gate.example/dates", "noopener noreferrer nofollow"]);
+  });
+
+  it("shows which past questions an answer came from, with the time", () => {
+    const t = text({ answer: "You asked about osmosis.", past_questions: [{ id: "p", question: "What is osmosis?", created_at: "2026-11-10T12:00:00Z" }] });
+    expect(t).toContain("From your past questions");
+    expect(t).toMatch(/10 Nov,? 2026.*What is osmosis\?/);
+    expect(t).not.toContain("We didn't find this in your sources.");
+  });
+
+  it("says when the web couldn't be used", () => {
+    expect(text({ web_status: "daily_limit" })).toContain("You've used today's web searches");
+    expect(text({ web_status: "not_needed" })).not.toContain("web");
+  });
 });

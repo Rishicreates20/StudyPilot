@@ -194,6 +194,10 @@ class RagAnswerDraft(_Out):
     general_explanation: str | None = Field(default=None, max_length=3000)
     coverage_note: str | None = Field(default=None, max_length=600)
     follow_up_questions: list[str] = Field(default_factory=list, max_length=3)
+    # Used only when the task's WEB SEARCH or PAST QUESTIONS rules are supplied; the server ignores them otherwise.
+    web_queries: list[str] = Field(default_factory=list, max_length=3)
+    web_refs: list[str] = Field(default_factory=list, max_length=15)
+    past_question_refs: list[str] = Field(default_factory=list, max_length=30)
 
 
 # ---------------------------------------------------------------- flashcards.v1

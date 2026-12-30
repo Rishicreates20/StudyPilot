@@ -35,6 +35,8 @@ COMMAND_TIMEOUT = 8.0
 SAVE_TIMEOUT = 6.0  # the learner is waiting for the answer
 RELATED_LIMIT = 5
 RELATED_MAX_DISTANCE = 0.35  # cosine distance; further than this is usually another subject
+RECALL_LIMIT = 20  # past questions shown to the model for one time range
+RECALL_LATEST = 10  # and when the learner only says "earlier"
 
 # The lock stops two first requests from creating the table at the same moment.
 SCHEMA = """
@@ -123,6 +125,7 @@ async def save(user_id: uuid.UUID, *, question: str, answer: dict[str, Any], emb
     if not enabled():
         return None
     titles = {c["document_title"] for c in answer.get("citations", [])}
+    titles |= {w["title"] for w in answer.get("web_sources", [])}
     search = "\n".join(filter(None, [question, topic_title, section, answer.get("answer"),
                                      answer.get("general_explanation"), *sorted(titles)]))
 
@@ -192,7 +195,7 @@ class Memory:
     related: list[dict]  # questions close in meaning from outside `recent`
 
 
-async def recall(user_id: uuid.UUID, thread_key: str, *, embedding: list[float] | None,
+async def tutor_memory(user_id: uuid.UUID, thread_key: str, *, embedding: list[float] | None,
                  between: tuple[datetime, datetime] | None, recent: int = 8, log_size: int = 12,
                  range_size: int = 20, related: int = 3) -> Memory:
     async def work(c: asyncpg.Connection) -> Memory:
@@ -214,6 +217,37 @@ async def recall(user_id: uuid.UUID, thread_key: str, *, embedding: list[float] 
         return Memory(recent=[_row(r) for r in reversed(chat)], log=[_row(r) for r in reversed(latest)],
                       in_range=[_row(r) for r in dated],
                       related=sorted((_row(r) for r in near), key=lambda r: r["created_at"]))
+
+    return await _run(work)
+
+
+async def recall(user_id: uuid.UUID, *, start: datetime | None, end: datetime | None, words: list[str],
+                 embedding: list[float] | None) -> tuple[list[dict], list[dict]]:
+    """What a question about past questions refers to, oldest first: (saved in the time range, about the subject).
+    With neither a range nor subject words, the first list is the learner's latest questions."""
+
+    async def work(c: asyncpg.Connection) -> tuple[list[dict], list[dict]]:
+        # A plain plural "s" is dropped so "derivatives" also finds "derivative".
+        patterns = [_like(w[:-1] if len(w) > 4 and w.endswith("s") else w) for w in words]
+        dated: list[asyncpg.Record] = []
+        if start is not None or not patterns:
+            dated = await c.fetch(
+                f"select {COLUMNS} from ai_questions where user_id = $1 "  # noqa: S608 - constant column list
+                "and ($2::timestamptz is null or (created_at >= $2 and created_at < $3::timestamptz)) "
+                "order by created_at desc, id desc limit $4",
+                user_id, start, end, RECALL_LIMIT if start is not None else RECALL_LATEST)
+        about: list[asyncpg.Record] = []
+        if patterns:
+            about = await c.fetch(
+                f"select {COLUMNS} from (select *, "  # noqa: S608
+                "(select count(*) from unnest($2::text[]) p where search_text ilike p) as matched, "
+                "embedding <=> $3::text::vector as distance from ai_questions where user_id = $1) q "
+                "where matched > 0 or distance <= $4 "
+                "order by matched desc, distance nulls last, created_at desc limit $5",
+                user_id, patterns, _vector(embedding), RELATED_MAX_DISTANCE, RELATED_LIMIT)
+        ids = {r["id"] for r in dated}
+        return ([_row(r) for r in reversed(dated)],
+                sorted((_row(r) for r in about if r["id"] not in ids), key=lambda r: r["created_at"]))
 
     return await _run(work)
 

@@ -185,6 +185,24 @@ async def take_video_search(user_id: uuid.UUID | None) -> str | None:
 
 
 # ---------------------------------------------------------------------------------------------------------
+# Web search in the AI tutor
+# ---------------------------------------------------------------------------------------------------------
+
+
+async def take_web_search(user_id: uuid.UUID) -> bool:
+    """Count one question that searches the web. False when this learner or the app has none left today."""
+    settings = get_settings()
+    start, _ = day_window()
+    for subject, limit in ((str(user_id), settings.web_search_daily_limit_per_user),
+                           (GLOBAL, settings.web_search_daily_limit_global)):
+        if limit > 0:
+            count = await hit("web:day", subject, start)
+            if count is not None and count > limit:
+                return False
+    return True
+
+
+# ---------------------------------------------------------------------------------------------------------
 # Usage summary for the UI
 # ---------------------------------------------------------------------------------------------------------
 
