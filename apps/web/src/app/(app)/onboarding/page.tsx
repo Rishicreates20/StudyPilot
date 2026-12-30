@@ -67,10 +67,16 @@ function Wizard() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [hydratedContext, setHydratedContext] = useState(false);
 
+  // What the fields held when they were filled in, and every field the learner has changed since.
+  const filledIn = useRef<LearnerProfileContext | null>(null);
+  const edited = useRef(new Set<keyof LearnerProfileContext>());
+  const earlySave = useRef<Promise<void>>(Promise.resolve());
+
   // Hydrate learner profile context from Persistent Learning Memory.
   // Never automatically overwrite or reset saved profile fields; only pre-fill local draft inputs when no profile is saved yet.
   useEffect(() => {
     if (hydratedContext || !profileReady) return;
+    filledIn.current = profileContext;
     const hasSaved = hasConfiguredProfileContext(profileContext);
     if (hasSaved) {
       setStatus(profileContext.status);
@@ -140,29 +146,44 @@ function Wizard() {
     }
   }
 
-  /** The study profile as the account stores it. Nothing until the saved one has loaded, so blanks can't replace it. */
-  function profileUpdate() {
-    return hydratedContext && me.data
-      ? { preferences: { ...(me.data.preferences ?? {}), learning_context: draftProfile } }
-      : {};
+  /** Only the learner's own edits: this browser may hold an older profile than the account does. */
+  function profileEdits(): Partial<LearnerProfileContext> {
+    const before = filledIn.current;
+    if (!before || !me.data) return {};
+    for (const key of ["status", "exam_or_certification", "target_company", "role_or_apprenticeship", "learning_goals", "preferred_subjects"] as const) {
+      if (String(draftProfile[key]) !== String(before[key])) edited.current.add(key);
+    }
+    if (level !== (me.data.learning_level || before.skill_level)) edited.current.add("skill_level");
+    return Object.fromEntries([...edited.current].map((key) => [key, draftProfile[key]]));
   }
 
-  /** Continue saves the profile to the account too, so an edit counts even if the learner leaves before making a plan. */
+  /** Continue saves the edits to the account too, so they count even if the learner leaves before making a plan. */
   function continueToMinutes() {
     persistLearnerContext();
     setStep(2);
-    const update = profileUpdate();
-    // The learner can carry on if this fails, because making the plan saves it again.
-    if (update.preferences) {
-      mutations.updateMe(update).catch((e) =>
-        toast({ tone: "error", message: `Your study profile isn't saved to your account yet. ${errorMessage(e)}` }));
-    }
+    const edits = profileEdits();
+    if (!me.data || Object.keys(edits).length === 0) return;
+    const { preferences } = me.data;
+    const update = {
+      ...(edits.skill_level ? { learning_level: edits.skill_level } : {}),
+      preferences: { ...(preferences ?? {}), learning_context: { ...(preferences?.learning_context ?? {}), ...edits } },
+    };
+    // One at a time, so an older save can't land on top of a newer one.
+    earlySave.current = earlySave.current.then(async () => {
+      try {
+        qc.setQueryData(qk.me, await mutations.updateMe(update));
+      } catch (e) {
+        // The learner can carry on, because making the plan saves it again.
+        toast({ tone: "error", message: `Your study profile isn't saved to your account yet. ${errorMessage(e)}` });
+      }
+    });
   }
 
   async function buildPlan() {
     setBusy(true);
     setError(null);
     try {
+      await earlySave.current;
       persistLearnerContext();
       const g =
         goal ??
@@ -190,7 +211,9 @@ function Wizard() {
         learning_level: level,
         ...(roleClassLabel ? { class_label: roleClassLabel } : {}),
         ...(fullName && !me.data?.display_name ? { display_name: fullName.slice(0, 80) } : {}),
-        ...profileUpdate(),
+        ...(hydratedContext && me.data
+          ? { preferences: { ...(me.data.preferences ?? {}), learning_context: draftProfile } }
+          : {}),
       });
       qc.invalidateQueries({ queryKey: qk.me });
 
