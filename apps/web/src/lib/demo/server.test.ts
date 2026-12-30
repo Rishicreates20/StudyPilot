@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from "vitest";
+import createClient from "openapi-fetch";
+import type { components, paths } from "@/lib/api/schema";
 import { demoFetch, resetDemo } from "./server";
 
 beforeEach(() => {
@@ -9,21 +11,17 @@ beforeEach(() => {
   return () => vi.unstubAllGlobals();
 });
 
-async function call(method: string, path: string, body?: object) {
-  const r = await demoFetch(new Request(`http://demo.test/api/v1${path}`, {
-    method, body: body && JSON.stringify(body), headers: { "content-type": "application/json" },
-  }));
-  expect(r.ok, path).toBe(true);
-  return r.json();
-}
+const api = createClient<paths>({ baseUrl: "http://demo.test", fetch: demoFetch });
 
 async function lessonsFor(title: string) {
-  const goal = await call("POST", "/goals", { title });
-  await call("POST", "/roadmaps/generate", { goal_id: goal.id });
-  const db = JSON.parse(Object.values({ ...localStorage })[0] as string);
-  const topics = db.roadmaps[0].modules.flatMap((m: { topics: { id: string; title: string }[] }) => m.topics);
+  const goal = (await api.POST("/api/v1/goals", { body: { title } })).data!;
+  await api.POST("/api/v1/roadmaps/generate", { body: { goal_id: goal.id } });
+  const roadmaps = (JSON.parse(Object.values({ ...localStorage })[0] as string) as { roadmaps: components["schemas"]["RoadmapOut"][] }).roadmaps;
   const out: { title: string; text: string }[] = [];
-  for (const t of topics) out.push({ title: t.title, text: JSON.stringify(await call("POST", "/lessons/generate", { topic_id: t.id })) });
+  for (const t of roadmaps[0].modules.flatMap((m) => m.topics)) {
+    const lesson = await api.POST("/api/v1/lessons/generate", { body: { topic_id: t.id } });
+    out.push({ title: t.title, text: JSON.stringify(lesson.data) });
+  }
   return out;
 }
 
@@ -34,5 +32,8 @@ it("gives every topic of the belt and gear roadmap the belt and gear lesson", as
 });
 
 it("keeps belts and gears out of every other goal", async () => {
-  for (const l of await lessonsFor("Coupling in software design")) expect(l.text, l.title).not.toMatch(/belt|gear|tata/i);
+  for (const goal of ["Coupling in software design", "Fire extinguisher maintenance checks and safety standards"]) {
+    resetDemo();
+    for (const l of await lessonsFor(goal)) expect(l.text, l.title).not.toMatch(/belt|gear|tata/i);
+  }
 });

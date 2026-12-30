@@ -279,9 +279,9 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
     targetParts.length > 0
       ? `Personalised for ${targetParts.join(" · ")} — used automatically across notes, quizzes and plans`
       : fromDocumentTitle
-        ? `Grounded in your uploaded note “${fromDocumentTitle}” and your preparation profile`
+        ? `Based on your uploaded note “${fromDocumentTitle}”`
         : hasSavedStudyData
-          ? "Matched to your study profile and saved study memory"
+          ? "Suggestions come from what you've saved and studied so far"
           : "A topic, an exam or a skill. Use your own words.";
 
   const chipsLabel =
