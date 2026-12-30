@@ -16,9 +16,11 @@ a { color: var(--primary-ink); }
 }
 .app-main { flex: 1; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-1) var(--space-4) var(--space-6); min-width: 0; }
 .app-main--tight { gap: var(--space-3); }
-.app-thumb { position: sticky; bottom: 0; padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-2); background: var(--canvas); z-index: 2; }
+.app-thumb { position: sticky; bottom: 0; padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-2); background: linear-gradient(transparent, var(--canvas) var(--space-3)); z-index: 2; }
 .app-nav { position: sticky; bottom: 0; z-index: 3; }
-.app-nav + .app-thumb, .app-thumb:has(+ .app-nav) { bottom: var(--nav-height); }
+/* Above the bottom menu wherever the bar sits in the page, and as wide as the screen when it sits inside the text. */
+.app-stage:has(.app-nav) .app-thumb { bottom: var(--nav-height); }
+.app-stage:has(.app-nav) .app-main > .app-thumb { margin-inline: calc(-1 * var(--space-4)); }
 
 .app-row { display: flex; align-items: center; gap: var(--space-3); }
 .app-row--between { justify-content: space-between; }
