@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Card, Chip, Icon, Input, SegmentedControl } from "@/components/ds";
+import { Button, Card, Chip, Input, SegmentedControl } from "@/components/ds";
 import { useToast } from "@/components/providers/toast";
 import {
   LEARNER_STATUS_OPTIONS,
@@ -17,14 +17,18 @@ import { errorMessage } from "@/lib/api/errors";
 import { qk, useDocuments, useGoals, useMe } from "@/lib/api/queries";
 import { mutations } from "@/lib/mutations";
 
+const COPY = {
+  incomplete: { title: "What are you studying for?", body: "Add your exam, course or job, and new lessons and quizzes will be written for it.", action: "Add it" },
+  inconsistent_activity: { title: "Is your study profile up to date?", body: "Your current goal isn't in it, and new lessons and quizzes are written from it.", action: "Review profile" },
+  outdated: { title: "Is your study profile up to date?", body: "You last changed it over two weeks ago, and new lessons and quizzes are written from it.", action: "Review profile" },
+};
+
 export interface ProfileUpdateReminderProps {
   currentActivityTitle?: string | null;
-  onProfileUpdated?: (updated: LearnerProfileContext) => void;
 }
 
 export function ProfileUpdateReminder({
   currentActivityTitle = null,
-  onProfileUpdated,
 }: ProfileUpdateReminderProps) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -61,6 +65,8 @@ export function ProfileUpdateReminder({
   if (!evaluation.shouldShow && !expanded) {
     return null;
   }
+
+  const copy = COPY[evaluation.reason ?? "outdated"];
 
   function openEditor() {
     setStatus(profileContext.status);
@@ -123,7 +129,6 @@ export function ProfileUpdateReminder({
       }
 
       setExpanded(false);
-      onProfileUpdated?.(mergedProfile);
       toast("Profile saved. Your notes, quizzes and progress are unchanged.");
     } catch (e) {
       toast({ tone: "error", message: errorMessage(e) });
@@ -135,21 +140,14 @@ export function ProfileUpdateReminder({
   return (
     <Card surface="outlined" padding="sm" data-testid="profile-update-reminder">
       <div className="app-stack app-stack--sm">
-        <div className="app-reminder__head">
-          <span className="app-reminder__icon" aria-hidden>
-            <Icon name="sparkles" size={18} />
-          </span>
-          <div className="app-reminder__text">
-            <h2 className="app-reminder__title">Review your study profile</h2>
-            <p className="app-p app-muted" style={{ margin: 0 }}>
-              Your goals or recent lessons look different from your profile. Updating it keeps your notes, quizzes and next steps on topic.
-            </p>
-          </div>
+        <div className="app-reminder__text">
+          <h2 className="app-reminder__title">{copy.title}</h2>
+          <p className="app-p app-muted" style={{ margin: 0 }}>{copy.body}</p>
         </div>
         {!expanded ? (
           <div className="app-row" style={{ gap: 8, flexWrap: "wrap" }}>
-            <Button size="sm" onClick={openEditor}>
-              Review profile
+            <Button size="sm" variant="secondary" onClick={openEditor}>
+              {copy.action}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => dismissReminder(evaluation.activitySignature)}>
               Dismiss
@@ -159,8 +157,7 @@ export function ProfileUpdateReminder({
 
         {expanded ? (
           <div className="app-stack" style={{ paddingTop: 4 }}>
-            <p className="app-caption app-muted app-row" style={{ margin: 0, gap: 6 }}>
-              <Icon name="shield-check" size={14} />
+            <p className="app-caption app-muted app-p">
               Your notes, quizzes, flashcards and progress stay as they are.
             </p>
             <div className="app-stack app-stack--sm">

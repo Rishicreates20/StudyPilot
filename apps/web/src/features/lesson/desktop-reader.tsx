@@ -307,7 +307,7 @@ export function DesktopLessonReader({ c }: { c: LessonController }) {
             <div className="sp-enter">
               <div className="sp-reader__meta">
                 {topic.data ? <Badge tone="neutral" icon="clock">{minutesLabel(topic.data.estimated_minutes)}</Badge> : null}
-                {lesson.data?.ai_generated !== false ? <Badge tone="primary" icon="sparkles">AI-generated</Badge> : null}
+                {lesson.data?.ai_generated !== false ? <Badge tone="neutral">Written by AI</Badge> : null}
                 {lesson.data?.source_document_ids.length ? <Badge tone="primary" icon="file-text">From your notes</Badge> : null}
                 {place ? <Badge tone="neutral">{`Module ${place.roadmap.modules.indexOf(place.module) + 1}`}</Badge> : null}
               </div>

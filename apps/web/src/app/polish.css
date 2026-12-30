@@ -5,6 +5,8 @@
  *   3. Phone-layout fixes: nothing wider than the screen
  *   4. Every width below 1024px: use the whole width, not a 440px frame
  *   5. Flashcards: questions set in readable sentence case
+ *   6. Today, Roadmap and Vault use the width of a laptop
+ *   7. The plan path: the learner's own plan as blocks
  * Colours come only from tokens.css, so both themes follow.
  */
 
@@ -34,7 +36,7 @@
  * The one exception is Up next, the next lesson to open: soft pools of sun and lilac drift over its sage
  * slowly, like light on water. The pools stay pale, so ink and ink-muted keep 4.5:1.
  */
-:where(.app-stage, .app-desk) .sp-panel--sage {
+.sp-panel--sage.app-upnext {
   background-color: var(--panel-sage);
   background-image:
     radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--sun) 58%, transparent) 0%, transparent 62%),
@@ -47,8 +49,8 @@
 @keyframes app-liquid {
   to { background-position: 40% 30%, 60% 70%, 0 0; }
 }
-@media (prefers-reduced-motion: reduce) { :where(.app-stage, .app-desk) .sp-panel--sage { animation: none; } }
-:root[data-low-data="on"] .sp-panel--sage { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sp-panel--sage.app-upnext { animation: none; } }
+:root[data-low-data="on"] .sp-panel--sage.app-upnext { animation: none; }
 
 /* 3. Phone-layout fixes ---------------------------------------------------------------------- */
 /* Grid tracks default to the widest child; this lets long inputs and chip rows shrink to the screen. */
@@ -102,12 +104,67 @@
 .app-google { width: 18px; height: 18px; flex: none; }
 
 /* Study-profile reminder on Today: one card, no box inside a box. */
-.app-reminder__head { display: flex; gap: var(--space-3); align-items: flex-start; min-width: 0; }
-.app-reminder__icon {
-  display: grid; place-items: center; flex: none;
-  width: 32px; height: 32px; border-radius: var(--radius-full);
-  background: var(--lilac); color: var(--on-lilac);
-}
 .app-reminder__text { display: grid; gap: 2px; min-width: 0; }
 .app-reminder__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
 
+
+/* 6. Laptop widths ----------------------------------------------------------------------------- */
+/* Phones read one column: the next lesson first, progress after it. From 1200px the second column sits beside it. */
+.app-split, .app-split > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: start; }
+.app-split > div > :empty { display: none; }
+@media (min-width: 1200px) {
+  .app-desk:has(.app-split, .app-sources) { max-width: 72rem; }
+  .app-desk .app-split { grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-6); align-items: start; }
+  .app-desk .app-split--lead { grid-template-columns: 400px minmax(0, 1fr); gap: var(--space-12); }
+  .app-desk .app-split__lead { position: sticky; top: 88px; }
+  .app-desk:has(.app-sources) > .app-thumb { width: 100%; max-width: 52rem; margin-inline: auto; }
+}
+.app-sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: var(--space-3); }
+
+/* A button as wide as a laptop column stops looking like a button. */
+.app-desk :is(.sp-panel > .sp-btn--full, .app-thumb .sp-btn--full) { width: auto; min-width: 200px; justify-self: start; align-self: flex-start; }
+
+/* Everything on a desktop screen starts on the same left edge as its title. */
+.app-tools { display: grid; gap: var(--space-3); padding: 0 var(--space-4) var(--space-3); }
+.app-steps { padding: var(--space-6) var(--space-4) 0; }
+.sp-topbar + .app-steps { padding-top: 0; }
+.app-desk > :is(.app-tools, .app-steps) { padding-inline: 0; }
+.app-desk > .sp-topbar > .sp-iconbtn:first-child { margin-left: -12px; }
+
+/* Screens are there when they open; nothing rises into place on every visit. */
+:where(.app-stage, .app-desk, .sp-desk) .sp-enter { animation: none; }
+
+/* 7. The plan path ------------------------------------------------------------------------------- */
+.app-path { margin: 0; display: grid; gap: var(--space-2); }
+.app-path__row { display: flex; align-items: flex-end; gap: var(--space-3); height: 64px; }
+.app-path__module { display: flex; align-items: flex-end; gap: 4px; flex: 1 1 0; min-width: 0; }
+.app-path[data-dense] .app-path__row { gap: 5px; }
+.app-path[data-dense] .app-path__module { gap: 1px; }
+.app-path__tile { position: relative; flex: 1 1 0; min-width: 0; height: var(--h); border-radius: 3px; background: var(--tile); }
+.app-path[data-dense] .app-path__tile { border-radius: 1px; }
+.app-path__tile--mastered { --tile: var(--mastered); }
+.app-path__tile--competent { --tile: var(--competent); }
+.app-path__tile--developing { --tile: var(--developing); }
+.app-path__tile--done { --tile: var(--ink-muted); }
+.app-path__tile--next { --tile: var(--primary); }
+.app-path__tile--later { --tile: color-mix(in oklab, var(--ink) 16%, transparent); }
+.app-path__plane { position: absolute; left: 50%; bottom: 100%; width: 44px; height: 44px; margin-left: -22px; }
+/* Thin blocks: the plane flies just ahead of the next topic, so it never covers a finished one. */
+.app-path[data-dense] .app-path__plane { left: 100%; margin-left: 0; }
+.app-path figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-4); font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.app-path figcaption strong { font-weight: 600; color: var(--ink); }
+
+/* Two plain figures under the week. */
+.app-progress__streak { margin-bottom: var(--space-5); }
+.app-figures { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.app-figures > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.app-figures dt { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.app-figures dd { margin: 0; font-size: 28px; line-height: 32px; font-variant-numeric: tabular-nums; }
+
+/* Optional questions, folded until someone wants them. */
+.app-more > summary { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; font-weight: 600; cursor: pointer; list-style: none; }
+.app-more > summary::-webkit-details-marker { display: none; }
+.app-more > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+.app-more > summary > .sp-icon { transition: transform .15s ease; }
+.app-more[open] > summary > .sp-icon { transform: rotate(90deg); }
+.app-more[open] > summary { margin-bottom: var(--space-2); }

@@ -14,7 +14,7 @@ export function CommentThread({ comments = [], title, hideTitle, placeholder, hi
   return (
     <section className={cx("sp-comments", className)} aria-label={title || "Comments"}>
       {hideTitle ? null : (
-        <h3 className="sp-rail__title">{title || "Comments"}<span className="sp-sidenav__count">{comments.length}</span></h3>
+        <h3 className="sp-rail__title">{title || "Comments"}{comments.length ? <span className="sp-sidenav__count">{comments.length}</span> : null}</h3>
       )}
       {comments.length ? (
         <ol className="sp-comments__list">

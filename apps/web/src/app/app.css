@@ -27,7 +27,7 @@ a { color: var(--primary-ink); }
 .app-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .app-muted { color: var(--ink-muted); }
 .app-caption { font-size: 12px; line-height: 16px; }
-.app-h2 { margin: var(--space-2) var(--space-1) 0; font-size: 20px; line-height: 24px; }
+.app-h2 { margin: var(--space-2) 0 0; font-size: 20px; line-height: 24px; }
 .app-h1 { margin: 0; font-size: 40px; line-height: 42px; }
 .app-hero-number { margin: 0; font-size: 28px; line-height: 32px; }
 .app-p { margin: 0; max-width: 68ch; }

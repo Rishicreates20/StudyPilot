@@ -228,7 +228,7 @@ function buildRoadmap(goal: S["GoalOut"], version: number, d: Db): S["RoadmapOut
   }));
   return {
     id, goal_id: goal.id, version, status: "draft", title: `${goal.title} roadmap`,
-    summary: `A ${pos}-topic plan at ${per} minutes a day, automatically personalised for ${target}.`,
+    summary: `A ${pos}-topic plan at ${per} minutes a day, written for ${target}.`,
     total_minutes: pos * per, plan_days: goal.plan_days, progress_percent: 0, generated_at: now(), activated_at: null,
     generation: { origin: "ai", provider: "demo", model: "context-aware-v1", prompt_version: "2", schema_version: "1" }, modules,
   };
@@ -609,7 +609,6 @@ on("POST", "/roadmaps/generate", (_m, b) => {
   const g = goal(String(b.goal_id));
   const version = d.roadmaps.filter((r) => r.goal_id === g.id).length + 1;
   const r = buildRoadmap(g, version, d);
-  if (b.instructions) r.summary = `${r.summary} Context: ${b.instructions}.`;
   d.roadmaps.push(r);
   notify(d, "roadmap_ready", "Your roadmap is ready", `“${r.title}” is ready to review.`, { roadmap_id: r.id, goal_id: g.id });
   return job(d, "roadmap_generate", { roadmap_id: r.id, goal_id: g.id, version });

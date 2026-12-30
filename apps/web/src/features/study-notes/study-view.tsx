@@ -17,7 +17,6 @@ import { MathText } from "@/components/math-text";
 import { useMoreQuestions, useSectionWriter, useStudyProgress } from "./api";
 import { LEVELS, QUICK_ASKS, pageRange, score } from "./logic";
 import { detectSmartContext, hasConfiguredProfileContext } from "@/features/learning-context/memory";
-import { ProfileUpdateReminder } from "@/features/learning-context/profile-update-reminder";
 import { useLearningMemory } from "@/features/learning-context/use-learning-memory";
 
 const LETTERS = "ABCD";
@@ -44,14 +43,10 @@ export function StudyView({ guide, sectionId, onSection, onAsk }: { guide: Study
 
   return (
     <div className="app-stack study">
-      <ProfileUpdateReminder currentActivityTitle={guide.title} />
       <Card surface="outlined" padding="sm">
         <div className="app-stack app-stack--sm">
           {hasContext ? (
-            <div className="app-row app-row--between" style={{ flexWrap: "wrap", gap: 6 }}>
-              <Badge tone="competent" icon="sparkles">{["Personalised", smartCtx.contextBadge].filter(Boolean).join(" · ")}</Badge>
-              <span className="app-caption app-muted">Memory synced</span>
-            </div>
+            <p className="app-caption app-muted app-p">Written for your study profile{smartCtx.contextBadge ? `: ${smartCtx.contextBadge}` : ""}</p>
           ) : null}
           <ProgressBar
             value={guide.sections.length ? Math.round((100 * revisedCount) / guide.sections.length) : 0}
