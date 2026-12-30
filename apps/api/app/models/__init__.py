@@ -13,6 +13,7 @@ from app.models.ops import (
     Notification,
     PromptInjectionLog,
 )
+from app.models.practice import PracticeAttempt
 from app.models.profile import Profile
 from app.models.progress import Flashcard, FlashcardReview, Recommendation, TopicMastery
 from app.models.resources import (
@@ -46,5 +47,5 @@ __all__ = [
     "LearningResource", "ResourceFeedback", "ResourceNote", "ResourceRecommendationEvent", "ResourceTopicMap",
     "SourceRegistry", "UserResourceSave", "VideoProgress", "ReminderDelivery", "ShareLink", "EarlyAccessSignup",
     "Playlist", "PlaylistItem", "StudyGroup", "StudyGroupMember", "StudyGroupShare", "Syllabus",
-    "SyllabusTopicOverride", "SyllabusUnit", "TodayLesson",
+    "SyllabusTopicOverride", "SyllabusUnit", "TodayLesson", "PracticeAttempt",
 ]

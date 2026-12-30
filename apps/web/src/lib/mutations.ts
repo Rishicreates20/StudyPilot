@@ -1,7 +1,9 @@
 "use client";
 
 import { api, idempotencyKey, unwrap } from "./api/client";
-import type { Assessment, Flashcard, GoalCreate, GoalUpdate, Lesson, LessonMode, PlaylistItemCreate, ProfileUpdate } from "./api/types";
+import type {
+  Assessment, Flashcard, GoalCreate, GoalUpdate, Lesson, LessonMode, PlaylistItemCreate, PracticeLanguage, ProfileUpdate,
+} from "./api/types";
 import {
   buildContentSignature,
   detectSmartContext,
@@ -167,4 +169,13 @@ export const mutations = {
   ) => unwrap(api.POST("/api/v1/groups/{group_id}/shares", { params: { path: { group_id: groupId } }, body })),
   unshare: (shareId: string) => unwrap(api.DELETE("/api/v1/group-shares/{share_id}", { params: { path: { share_id: shareId } } })),
   copyShare: (shareId: string) => unwrap(api.POST("/api/v1/group-shares/{share_id}/copy", { params: { path: { share_id: shareId } } })),
+  /** Try code on the samples, or on the learner's own input. Nothing is saved. */
+  runPractice: (slug: string, language: PracticeLanguage, source: string, customInput?: string | null) =>
+    unwrap(api.POST("/api/v1/practice/{slug}/run", {
+      params: { path: { slug } },
+      body: { language, source, ...(customInput != null ? { custom_input: customInput } : {}) },
+    })),
+  /** Judge code on every test and save the attempt. */
+  submitPractice: (slug: string, language: PracticeLanguage, source: string) =>
+    unwrap(api.POST("/api/v1/practice/{slug}/submit", { params: { path: { slug } }, body: { language, source } })),
 };

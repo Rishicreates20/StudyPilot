@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { SideNav, type IllustrationName, type SideNavItem } from "@/components/ds";
 import { useAuth } from "@/components/providers/auth";
 import { isDemo } from "@/lib/env";
-import { useDueCards, useMe, useUnreadCount } from "@/lib/api/queries";
+import { useDueCards, useMe, usePracticeSuggestion, useUnreadCount } from "@/lib/api/queries";
 
 /** The width at which signed-in screens leave the phone frame for DesktopShell. */
 export const DESKTOP_QUERY = "(min-width: 1024px)";
@@ -47,6 +47,9 @@ const ITEMS: (SideNavItem & { href: string; match: string[] })[] = [
   ]),
   { id: "notifications", label: "Notifications", icon: "bell", href: "/notifications", match: ["/notifications"] },
 ];
+/** Shown only to learners whose profile is about computer science (or while they're on a practice screen). */
+const PRACTICE: SideNavItem & { href: string; match: string[] } =
+  { id: "practice", label: "Coding practice", icon: "code", href: "/practice", match: ["/practice"] };
 
 const AVATARS: IllustrationName[] = ["student", "mentor"];
 
@@ -66,21 +69,24 @@ function SignedInSideNav(props: AppSideNavProps) {
   const me = useMe();
   const due = useDueCards();
   const unread = useUnreadCount();
+  const practice = usePracticeSuggestion(!isDemo);
   const p = me.data;
   const avatar = AVATARS.find((a) => a === p?.avatar);
   return (
     <SideNavFor
       {...props}
+      practice={!!practice.data?.suggested}
       counts={{ review: due.data?.items.length ?? 0, notifications: unread.data ?? 0 }}
       user={p ? { name: p.display_name || p.email?.split("@")[0] || "You", avatar, meta: [p.class_label, p.plan_tier === "free" ? "Free" : p.plan_tier].filter(Boolean).join(" · ") } : undefined}
     />
   );
 }
 
-function SideNavFor({ outline, outlineTitle, footer, counts, user }: AppSideNavProps & { counts?: Record<string, number>; user?: { name: string; avatar?: IllustrationName; meta?: string } }) {
+function SideNavFor({ outline, outlineTitle, footer, counts, user, practice }: AppSideNavProps & { counts?: Record<string, number>; user?: { name: string; avatar?: IllustrationName; meta?: string }; practice?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
-  const active = ITEMS.find((n) => n.match.some((m) => pathname.startsWith(m)))?.id;
+  const items = practice || pathname.startsWith("/practice") ? [...ITEMS.slice(0, 4), PRACTICE, ...ITEMS.slice(4)] : ITEMS;
+  const active = items.find((n) => n.match.some((m) => pathname.startsWith(m)))?.id;
   const go = (href: string) => (e: React.MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
@@ -88,10 +94,10 @@ function SideNavFor({ outline, outlineTitle, footer, counts, user }: AppSideNavP
   };
   return (
     <SideNav
-      items={ITEMS.map(({ id, label, icon, href }) => ({ id, label, icon, href, count: counts?.[id] || undefined }))}
+      items={items.map(({ id, label, icon, href }) => ({ id, label, icon, href, count: counts?.[id] || undefined }))}
       active={active}
       onNavigate={(id, e) => {
-        const item = ITEMS.find((n) => n.id === id);
+        const item = items.find((n) => n.id === id);
         if (item) go(item.href)(e);
       }}
       homeHref="/today"
