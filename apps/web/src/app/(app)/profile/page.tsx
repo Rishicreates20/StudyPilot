@@ -418,7 +418,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
           {memory.profileHistory.length > 0 ? (
             <div className="app-stack app-stack--sm">
               <span className="sp-field__label">Earlier study profiles</span>
-              <ul className="app-plainlist" aria-label="Earlier study profiles">
+              <ul className="app-plainlist" role="list" aria-label="Earlier study profiles">
                 {memory.profileHistory.slice(0, 4).map((h, i) => (
                   <li key={`${h.archivedAt}-${i}`}>
                     {[h.exam_or_certification, h.target_company, h.role_or_apprenticeship].filter(Boolean).join(" · ") || "Earlier profile"}
@@ -430,7 +430,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
           {memory.frequentTopics.length > 0 ? (
             <div className="app-stack app-stack--sm">
               <span className="sp-field__label">Topics you pick most</span>
-              <ul className="app-plainlist" aria-label="Topics you pick most">
+              <ul className="app-plainlist" role="list" aria-label="Topics you pick most">
                 {memory.frequentTopics.slice(0, 6).map((ft) => (
                   <li key={ft.title}>{ft.title}</li>
                 ))}
