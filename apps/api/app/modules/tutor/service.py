@@ -280,7 +280,7 @@ def event(name: str, data: dict[str, Any]) -> str:
 async def _pieces(turn: Turn) -> AsyncIterator[str]:
     """The model's text. A provider that fails before its first word hands over to the fallback; after that the learner
     has already read part of a reply, so the failure is theirs to retry."""
-    candidates = [(get_llm(), turn.request.model)]
+    candidates = [(get_llm(), get_settings().ai_text_model)]
     if fb := get_fallback_llm():
         candidates.append(fb)
     rendered = RenderedPrompt(prompt.NAME, prompt.VERSION, turn.request.system, "", turn.request.schema_name)
@@ -338,11 +338,13 @@ async def _words(turn: Turn) -> AsyncIterator[Any]:
     if not request.startswith(prompt.SEARCH):
         yield head
         return
-    yield _SEARCHING
     queries = web_search.clean_queries(request.splitlines()[0].removeprefix(prompt.SEARCH).split("|"))
-    if queries and not await quotas.take_web_search(turn.user_id):
+    if not queries:
+        turn.web_status = "unavailable"
+    elif not await quotas.take_web_search(turn.user_id):
         turn.web_status = "daily_limit"
     else:
+        yield _SEARCHING
         found = await web_search.search(queries)
         turn.web_status = "searched" if found.status == "ok" else found.status
         turn.web_results.extend(found.results)

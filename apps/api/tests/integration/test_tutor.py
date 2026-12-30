@@ -270,5 +270,42 @@ async def test_a_web_outage_or_used_up_searches_still_give_a_reply(make_user, we
     text, done = await say(u, "When is GATE 2027?", web=True)
     assert text.startswith("Offline sample reply") and done["web_status"] == "unavailable"
     monkeypatch.setattr(get_settings(), "web_search_daily_limit_per_user", 1)
-    text, done = await say(u, "When is GATE 2027?", web=True)
-    assert text.startswith("Offline sample reply") and done["web_status"] == "daily_limit" and len(web.calls) == 1
+    evs = events(await u.post(URL, json={"message": "When is GATE 2027?", "web": True}))
+    assert [n for n, _ in evs if n != "token"] == ["done"]  # it doesn't claim to be searching
+    assert evs[-1][1]["web_status"] == "daily_limit" and len(web.calls) == 1
+
+
+async def test_after_a_fallback_the_second_call_starts_with_the_main_model_again(make_user, web, monkeypatch):
+    from app.modules.tutor import service
+
+    models = []
+
+    class Main(FakeProvider):
+        async def stream_text(self, req):
+            models.append(("main", req.model))
+            raise ProviderError("down", retryable=False)
+            yield
+
+    class Backup(FakeProvider):
+        async def stream_text(self, req):
+            models.append(("backup", req.model))
+            async for piece in FakeProvider.stream_text(self, req):
+                yield piece
+
+    monkeypatch.setattr(service, "get_llm", lambda: Main(get_settings()))
+    monkeypatch.setattr(service, "get_fallback_llm", lambda: (Backup(get_settings()), "backup-model"))
+    assert (await say(make_user(), "When is GATE 2027?", web=True))[1]["web_status"] == "searched"
+    assert models == [("main", get_settings().ai_text_model), ("backup", "backup-model")] * 2
+
+
+async def test_a_long_day_keeps_its_latest_questions(make_user):
+    from datetime import UTC, datetime, timedelta
+
+    from app.modules.history import store
+
+    u, now = make_user(), datetime.now(UTC)
+    for i in range(3):
+        await say(u, f"Question {i}")
+    m = await store.tutor_memory(u.id, "vault", embedding=None, range_size=2,
+                                 between=(now - timedelta(hours=1), now + timedelta(hours=1)))
+    assert [r["question"] for r in m.in_range] == ["Question 1", "Question 2"]

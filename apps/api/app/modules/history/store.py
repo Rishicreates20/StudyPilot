@@ -207,7 +207,7 @@ async def tutor_memory(user_id: uuid.UUID, thread_key: str, *, embedding: list[f
             "order by created_at desc, id desc limit $2", user_id, log_size)
         dated = await c.fetch(
             f"select {COLUMNS} from ai_questions where user_id = $1 "  # noqa: S608
-            "and created_at >= $2 and created_at < $3 order by created_at, id limit $4",
+            "and created_at >= $2 and created_at < $3 order by created_at desc, id desc limit $4",
             user_id, *between, range_size) if between else []
         near = await c.fetch(
             f"select {COLUMNS} from (select *, embedding <=> $2::text::vector as distance "  # noqa: S608
@@ -215,7 +215,7 @@ async def tutor_memory(user_id: uuid.UUID, thread_key: str, *, embedding: list[f
             "where distance <= $4 order by distance limit $5",
             user_id, _vector(embedding), [r["id"] for r in chat], RELATED_MAX_DISTANCE, related) if embedding else []
         return Memory(recent=[_row(r) for r in reversed(chat)], log=[_row(r) for r in reversed(latest)],
-                      in_range=[_row(r) for r in dated],
+                      in_range=[_row(r) for r in reversed(dated)],
                       related=sorted((_row(r) for r in near), key=lambda r: r["created_at"]))
 
     return await _run(work)
