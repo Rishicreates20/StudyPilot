@@ -678,8 +678,34 @@ html.sp-smooth #sp-smooth-content { padding-top: var(--sp-nav-h, var(--web-nav-h
 .sp-outline li[data-status="active"] a { background: var(--primary-soft); color: var(--ink); font-weight: 600; }
 .sp-outline li[data-status="active"] .sp-outline__dot { border-color: var(--primary); background: var(--primary); box-shadow: inset 0 0 0 3px var(--primary-soft); }
 
-.sp-rtool { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) var(--space-6); background: color-mix(in oklab, var(--canvas) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
-.sp-rtool__left, .sp-rtool__right { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+/* Solid, so lesson text never shows through. It is its own size container: the bar lays itself out by the width it has. */
+.sp-rtool { position: sticky; top: 0; z-index: 5; container: rtool / inline-size; background: var(--canvas); border-bottom: 1px solid var(--border); }
+.sp-rtool__bar { display: grid; grid-template: "left actions" auto "reading reading" auto / minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-2) var(--space-6); }
+.sp-rtool__left { grid-area: left; } .sp-rtool__reading { grid-area: reading; } .sp-rtool__actions { grid-area: actions; }
+.sp-rtool__left, .sp-rtool__reading, .sp-rtool__actions { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.sp-rtool__reading > .sp-seg:last-child { margin-left: auto; }
+.sp-rtool .sp-iconbtn { flex: none; }
+@container rtool (min-width: 1300px) {
+  .sp-rtool__bar { grid-template: "left actions reading" auto / minmax(0, 1fr) auto auto; padding-block: var(--space-3); }
+}
+/* With the chat open on a laptop, Focus mode becomes an icon so the breadcrumb keeps its words, and a paused timer
+   shows only its dot and Resume button. */
+@container rtool (max-width: 719px) {
+  .sp-rtool__bar { padding-inline: var(--space-4); }
+  .sp-rtool__reading { gap: var(--space-2); }
+  .sp-rtool :is(.sp-rtool__label, .sp-focus-pill__state) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* Smallest laptops with the chat open: the timer joins the first row, and Back stands in for the Roadmap link. */
+@container rtool (max-width: 619px) {
+  .sp-rtool__bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1); }
+  .sp-rtool__left { flex: 1 1 110px; gap: var(--space-1); }
+  .sp-rtool__reading { display: contents; }
+  .sp-rtool__actions { gap: 0; }
+  .sp-rtool .sp-crumbs > :not([aria-current]) { display: none; }
+  .sp-rtool__reading > .sp-focus-pill { padding: 0 var(--space-2); }
+  .sp-rtool__reading > .sp-seg { gap: 0; }
+  .sp-rtool__reading > .sp-seg button { padding: 0 var(--space-3); }
+}
 .sp-crumbs { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; }
 .sp-crumbs a { color: var(--ink-muted); text-decoration: none; font-weight: 600; } .sp-crumbs a:hover { color: var(--ink); text-decoration: underline; }
 .sp-crumbs [aria-current] { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
@@ -690,7 +716,7 @@ html.sp-smooth #sp-smooth-content { padding-top: var(--sp-nav-h, var(--web-nav-h
 .sp-reader[data-size="sm"] { font-size: 15px; line-height: 26px; } .sp-reader[data-size="lg"] { font-size: 20px; line-height: 34px; }
 .sp-reader__meta { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
 .sp-reader__title { margin: 0 0 var(--space-6); font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 56px; line-height: 56px; text-wrap: balance; }
-.sp-reader h2 { margin: var(--space-12) 0 var(--space-3); font-size: 24px; line-height: 32px; font-weight: 600; scroll-margin-top: 80px; }
+.sp-reader h2 { margin: var(--space-12) 0 var(--space-3); font-size: 24px; line-height: 32px; font-weight: 600; scroll-margin-top: calc(var(--rtool-height, 68px) + var(--space-3)); }
 .sp-reader p { margin: 0 0 var(--space-4); text-wrap: pretty; }
 .sp-reader ul { margin: 0 0 var(--space-4); padding-left: 22px; }
 .sp-reader .sp-callout, .sp-reader .sp-terms, .sp-reader .sp-code { margin: var(--space-6) 0; font-size: 16px; line-height: 26px; }
@@ -738,8 +764,6 @@ html.sp-smooth #sp-smooth-content { padding-top: var(--sp-nav-h, var(--web-nav-h
 .sp-comments__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 
 .sp-seg button { white-space: nowrap; }
-.sp-rtool__left { flex: 1; } .sp-rtool__right { flex: none; }
-.sp-reader__depth { margin: 0 0 var(--space-6); }
 .sp-crumbs { flex: 1; min-width: 0; } .sp-crumbs > * { flex: none; } .sp-crumbs [aria-current] { flex: 0 1 auto; min-width: 0; display: block; }
 .sp-crumbs a { flex: 0 1 auto; min-width: 2.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-crumbs [aria-current] { flex: 1 1 auto; min-width: 5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
