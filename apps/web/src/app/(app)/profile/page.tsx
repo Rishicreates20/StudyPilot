@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Button, Card, Chip, Footer, Illustration, Input, LanguageSwitcher, NoticeBanner, ProfileCard, ProgressBar, SaveBar, SegmentedControl,
+  Button, Card, Footer, Illustration, Input, LanguageSwitcher, NoticeBanner, ProfileCard, ProgressBar, SaveBar, SegmentedControl,
   Switch, ThemeSwitcher, TopBar, TopicRow,
 } from "@/components/ds";
 import type { IllustrationName, ThemeMode } from "@/components/ds";
@@ -418,23 +418,23 @@ function ProfileBody({ profile }: { profile: Profile }) {
           {memory.profileHistory.length > 0 ? (
             <div className="app-stack app-stack--sm">
               <span className="sp-field__label">Earlier study profiles</span>
-              <div className="sp-chips" role="group" aria-label="Earlier study profiles">
+              <ul className="app-plainlist" aria-label="Earlier study profiles">
                 {memory.profileHistory.slice(0, 4).map((h, i) => (
-                  <Chip key={`${h.archivedAt}-${i}`}>
+                  <li key={`${h.archivedAt}-${i}`}>
                     {[h.exam_or_certification, h.target_company, h.role_or_apprenticeship].filter(Boolean).join(" · ") || "Earlier profile"}
-                  </Chip>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           ) : null}
           {memory.frequentTopics.length > 0 ? (
             <div className="app-stack app-stack--sm">
               <span className="sp-field__label">Topics you pick most</span>
-              <div className="sp-chips" role="group" aria-label="Topics you pick most">
+              <ul className="app-plainlist" aria-label="Topics you pick most">
                 {memory.frequentTopics.slice(0, 6).map((ft) => (
-                  <Chip key={ft.title}>{ft.title}</Chip>
+                  <li key={ft.title}>{ft.title}</li>
                 ))}
-              </div>
+              </ul>
             </div>
           ) : null}
           {cachedItemsCount > 0 ? (

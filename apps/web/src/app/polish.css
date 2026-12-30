@@ -147,7 +147,8 @@
 .app-path__tile--developing { --tile: var(--developing); }
 .app-path__tile--done { --tile: var(--ink-muted); }
 .app-path__tile--next { --tile: var(--primary); }
-.app-path__tile--later { --tile: color-mix(in oklab, var(--ink) 16%, transparent); }
+/* Still to come: a hollow block, so it reads apart from a finished one and shows on the panel in both themes. */
+.app-path__tile--later { --tile: color-mix(in oklab, var(--ink) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 66%, transparent); }
 .app-path__plane { position: absolute; left: 50%; bottom: 100%; width: 44px; height: 44px; margin-left: -22px; }
 /* Thin blocks: the plane flies just ahead of the next topic, so it never covers a finished one. */
 .app-path[data-dense] .app-path__plane { left: 100%; margin-left: 0; }
@@ -160,6 +161,9 @@
 .app-figures > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 .app-figures dt { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
 .app-figures dd { margin: 0; font-size: 28px; line-height: 32px; font-variant-numeric: tabular-nums; }
+
+/* Things the app remembers: words to read, not buttons to press. */
+.app-plainlist { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); font-size: 14px; line-height: 20px; color: var(--ink-muted); overflow-wrap: anywhere; }
 
 /* Optional questions, folded until someone wants them. */
 .app-more > summary { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; font-weight: 600; cursor: pointer; list-style: none; }
