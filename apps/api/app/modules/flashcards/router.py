@@ -87,6 +87,8 @@ async def generate_cards(body: FlashcardGenerate, user: CurrentUser = Depends(ge
             raise ConflictError("This source is still being processed.", code="DOCUMENT_NOT_READY")
         chunks = (await db.execute(select(DocumentChunk.content).where(DocumentChunk.document_id == doc.id)
                                    .order_by(DocumentChunk.chunk_index).limit(16))).scalars().all()
+        if not chunks and not material:  # e.g. a video saved as a link, without its transcript
+            raise ConflictError("There's no text in this source to make flashcards from.", code="DOCUMENT_HAS_NO_TEXT")
         material += "\n\n" + "\n\n".join(chunks)
         deck, doc_id = doc.title[:120], doc.id
     if topic_id:

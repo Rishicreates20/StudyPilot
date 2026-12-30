@@ -126,6 +126,31 @@ async def test_video_is_kept_as_a_link_when_youtube_refuses_its_transcript(make_
     assert len(calls) == tries
     assert status["status"] == "partial" and status["job_status"] == "completed" and status["chunk_count"] == 0
     assert "saved it as a link" in status["failure_message"]
+    r = await u.post("/api/v1/flashcards/generate", json={"document_id": doc_id, "count": 3})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "DOCUMENT_HAS_NO_TEXT", r.text
     again = await u.post(f"/api/v1/documents/{doc_id}/retry")  # the learner can try again
     assert again.status_code == 202
     await u.post(f"/api/v1/jobs/{again.json()['job_id']}/cancel")
+
+
+async def test_retry_waits_for_the_job_that_is_still_closing(make_user, inline_mode):
+    """A source is saved just before its job is marked completed. A retry in between must not strand it."""
+    from sqlalchemy import update
+
+    from app.core.database import service_session
+    from app.models import Document, Job
+
+    u = make_user()
+    r = await u.post("/api/v1/documents/text", json={"title": "Notes", "text": "index laws add the powers " * 40})
+    doc_id, job_id = r.json()["document"]["id"], r.json()["job_id"]
+    async with service_session() as s:
+        await s.execute(update(Document).where(Document.id == doc_id).values(status="partial"))
+        await s.execute(update(Job).where(Job.id == job_id).values(status="running"))
+    r = await u.post(f"/api/v1/documents/{doc_id}/retry")
+    assert r.status_code == 409 and r.json()["error"]["code"] == "STILL_PROCESSING", r.text
+    assert (await u.get(f"/api/v1/documents/{doc_id}")).json()["status"] == "partial"
+
+    async with service_session() as s:
+        await s.execute(update(Job).where(Job.id == job_id).values(status="completed"))
+    assert (await u.post(f"/api/v1/documents/{doc_id}/retry")).status_code == 202
+    assert (await u.get(f"/api/v1/documents/{doc_id}/status")).json()["status"] == "ready"
