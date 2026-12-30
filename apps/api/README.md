@@ -70,6 +70,7 @@ tests/         unit, integration, security
 | Lessons | `POST /lessons/generate` (`simpler`/`standard`/`deep`), `GET /topics/{id}/lesson(s)`, `GET /lessons/{id}`, `POST/GET /study-sessions` |
 | Documents | `POST /documents/upload` + `/{id}/complete` (signed upload), `POST /documents/file`, `/text`, `/link` (web or YouTube), `GET /documents`, `GET/PATCH/DELETE /documents/{id}`, `/status`, `/retry`, `/download` |
 | RAG | `POST /ai/ask` (answers from the learner's documents, with citations; `web: true` allows one round of web searches; questions such as "what did I ask on Monday?" are answered from the saved history), `GET /ai/ask/options` |
+| Tutor chat | `POST /ai/tutor/messages` (a stream of server-sent events; `web: true` allows one round of web searches), `GET /ai/tutor/messages` (the chat so far) |
 | Question history | `GET /ai/history?q=`, `GET/DELETE /ai/history/{id}`, `DELETE /ai/history` (saved in a separate database, `HISTORY_DATABASE_URL`) |
 | Assessments | `POST /assessments/generate`, `GET /assessments`, `GET /assessments/{id}`, `POST /assessments/{id}/attempts`, `POST /assessments/{id}/submit`, `GET /attempts/{id}` |
 | Mastery | `GET /goals/{id}/mastery`, `POST /goals/{id}/next-step`, `GET/PATCH /recommendations` |

@@ -272,6 +272,71 @@ li, dd { text-wrap: pretty; }
 .app-question__q { font-weight: 600; overflow-wrap: anywhere; }
 .app-question__a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
+/* ===== Live tutor: the message box that stays beside the text, and the chat it opens ===== */
+.tutor-composer { display: grid; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--border-strong); border-radius: var(--radius-xl); background: var(--surface); }
+.tutor-composer:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.tutor-composer__row { display: flex; align-items: flex-end; gap: var(--space-1); }
+.tutor-composer .sp-iconbtn { flex: none; }
+.tutor-web { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0 var(--space-1) var(--space-1); }
+.tutor-web .app-caption { flex: 1 1 180px; }
+.tutor-web .sp-chip:not([aria-pressed="true"]) { border-color: var(--border-strong); }
+.tutor-composer .lucide-square { fill: currentColor; }
+.tutor-composer textarea { flex: 1; min-width: 0; max-height: 144px; padding: 10px var(--space-2); border: 0; outline: 0; resize: none; background: transparent; color: var(--ink); font: inherit; font-size: 16px; line-height: 24px; }
+.tutor-composer__row > textarea:first-child { padding-left: var(--space-3); }
+.tutor-composer textarea::placeholder { color: var(--ink-muted); }
+.tutor-quote { display: flex; align-items: center; gap: var(--space-2); padding-left: var(--space-3); color: var(--ink-muted); font-size: 14px; line-height: 20px; }
+.tutor-quote__text { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+/* Under the desktop reader the box floats at the bottom of the column, as wide as the text. */
+.app-reader-column > .tutor-dock { position: sticky; bottom: 0; z-index: 3; max-width: var(--reading-max); margin: 0 auto; padding: var(--space-3) var(--space-6) var(--space-4); background: linear-gradient(transparent, var(--canvas) var(--space-3)); }
+.app-reader-column > .tutor-dock .tutor-composer { box-shadow: var(--shadow-float); }
+.app-reader-column:has(> .tutor-dock) > .sp-reader { padding-bottom: var(--space-12); }
+
+.tutor-sheet { height: 88dvh; }
+.tutor-sheet .sp-sheet__body { flex: 1; }
+.tutor-sheet .sp-sheet__foot { display: block; }
+
+/* On a laptop the chat takes its own column, so the text being asked about stays readable. */
+body:has(.tutor-panel) { --tutor-width: 360px; }
+.tutor-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: var(--tutor-width); display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--border); animation: tutor-in .22s cubic-bezier(.22,1,.36,1); }
+body:has(.tutor-panel) .sp-desk__main { margin-right: var(--tutor-width); }
+/* Narrow laptops: the lesson's bar keeps the way back, the timer, bookmark and Focus mode. */
+@media (max-width: 1279px) {
+  body:has(.tutor-panel) .sp-rtool :is(.sp-crumbs, .sp-seg) { display: none; }
+  body:has(.tutor-panel) .sp-rtool { gap: var(--space-2); padding-inline: var(--space-4); }
+  body:has(.tutor-panel) .sp-rtool__right { gap: var(--space-1); }
+  body:has(.tutor-panel) .sp-rtool .sp-iconbtn { flex: none; }
+}
+@media (min-width: 1280px) {
+  body:has(.tutor-panel) { --tutor-width: 420px; }
+  body:has(.tutor-panel) .sp-desk { --rail-width: var(--tutor-width); }
+  body:has(.tutor-panel) .sp-desk__rail { visibility: hidden; } /* covered, so out of the tab order too */
+  body:has(.tutor-panel) .sp-desk:is(.sp-desk--norail, .sp-desk--focus) .sp-desk__main { margin-right: var(--tutor-width); }
+  body:has(.tutor-panel) .sp-desk:not(.sp-desk--norail, .sp-desk--focus) .sp-desk__main { margin-right: 0; }
+}
+@keyframes tutor-in { from { transform: translateX(2rem); opacity: 0; } }
+.tutor-panel__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-4) var(--space-3) var(--space-5); border-bottom: 1px solid var(--border); }
+.tutor-panel__title { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; }
+.tutor-panel__body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-5); scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.tutor-panel__body:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.tutor-panel__foot { padding: var(--space-3) var(--space-4) var(--space-4); }
+
+.tutor-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-content: start; }
+.tutor-turn { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.tutor-ask { justify-self: end; max-width: 88%; display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-4); border-radius: var(--radius-xl) var(--radius-xl) var(--radius-sm) var(--radius-xl); background: var(--primary-soft); color: var(--ink); overflow-wrap: anywhere; }
+.tutor-ask p { margin: 0; white-space: pre-line; }
+.tutor-ask__quote { font-size: 14px; line-height: 20px; color: var(--ink-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.tutor-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); font-size: 16px; line-height: 26px; overflow-wrap: anywhere; }
+.tutor-text p { margin: 0; white-space: pre-line; }
+.tutor-text :is(ul, ol) { margin: 0; padding-left: 1.4em; display: grid; gap: var(--space-1); }
+.tutor-code { padding: 1px 5px; border-radius: 6px; background: var(--surface-sunken); font-family: var(--font-mono); font-size: .88em; }
+.tutor-thinking { display: flex; gap: 5px; margin: 0; padding: 10px 0; }
+.tutor-thinking span { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-muted); animation: tutor-dot 1.1s ease-in-out infinite; }
+.tutor-thinking span:nth-child(2) { animation-delay: .15s; }
+.tutor-thinking span:nth-child(3) { animation-delay: .3s; }
+@keyframes tutor-dot { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tutor-panel, .tutor-thinking span { animation: none; } }
+
 /* ---------------------------------------------------------------- coding practice */
 .practice-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .practice-tick, .practice-badge { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--ink-muted); }

@@ -24,9 +24,9 @@ export const TOURS: Record<TourName, TourStep[]> = {
       body: "The clock runs while you read. Press pause when you take a break.",
     },
     {
-      target: '[data-tour="lesson-tools"]',
+      target: '[data-tour="tutor"]',
       title: "When you're stuck",
-      body: "Ask a question, find a video, or turn this lesson into flashcards.",
+      body: "Type your doubt here, any time. Your tutor knows this lesson and answers right away.",
     },
     {
       target: '[data-tour="lesson-finish"]',

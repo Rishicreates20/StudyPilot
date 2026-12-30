@@ -15,13 +15,16 @@
   .sp-card, .sp-panel, .sp-row, .sp-option, .sp-source, .sp-notif, .sp-profile, .sp-stat, .sp-empty, .sp-callout,
   .sp-notice, .sp-install, .sp-header, .sp-seg, .sp-switch, .sp-flash__face, .sp-feature, .sp-terms, .sp-reader__box,
   .sp-reader__next, .sp-comments__compose, .sp-desk__side, .sp-desk__rail, .sp-wfoot,
-  .study-term, .study-values, .study-answer
+  .study-term, .study-values, .study-answer, .tutor-panel, .tutor-composer
 ) > * {
   --surface: var(--surface-nested);
   --surface-sunken: var(--surface-nested);
   --code-bg: var(--surface-nested);
   --border: var(--border-nested);
 }
+
+/* The chat panel is itself a panel, so what sits in its message box is one step lighter again. */
+[data-theme="dark"] .tutor-panel .tutor-composer > * { --surface: var(--surface-elevated); }
 
 /* 2. Pop-ups, and things on the sage panel, take the lighter "elevated" set at the end of the dark theme in tokens.css. */
 [data-theme="dark"] .sp-wnav__drawer { background: var(--surface-elevated); }

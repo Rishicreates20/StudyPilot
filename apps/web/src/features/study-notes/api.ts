@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/lib/api/client";
 import type { StudyGuide, StudySection } from "@/lib/api/types";
-import { deviceTimeZone } from "@/lib/format";
 import { applyProgress, nextPending, withProgress, withSection } from "./logic";
 
 import {
@@ -117,11 +116,3 @@ export function useStudyProgress(docId: string) {
     onSuccess: (p) => qc.setQueryData<StudyGuide>(studyKey(docId), (g) => (g ? withProgress(g, p) : g)),
   });
 }
-
-export const askSection = (docId: string, sectionTitle: string, question: string) =>
-  unwrap(
-    api.POST("/api/v1/ai/ask", {
-      // Naming the section steers retrieval to the right pages of this document.
-      body: { question, section: sectionTitle.slice(0, 300), document_ids: [docId], top_k: 6, timezone: deviceTimeZone() },
-    }),
-  );

@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AskAnswer } from "@/lib/api/types";
 
-vi.mock("@/lib/api/client", () => ({ api: { GET: vi.fn(), POST: vi.fn() }, unwrap: (p: unknown) => p }));
+vi.mock("@/lib/api/client", () => ({ api: {}, unwrap: vi.fn() }));
 
-import { api } from "@/lib/api/client";
-import { AnswerCard, AskSheet } from "./ask-sheet";
+import { AnswerCard } from "./answer-card";
 
 const base: AskAnswer = {
   answer: "Your notes don't cover this.", grounded: false, citations: [], general_explanation: null, coverage_note: null,
@@ -15,10 +13,7 @@ const base: AskAnswer = {
 };
 const text = (a: Partial<AskAnswer>) => render(<AnswerCard answer={{ ...base, ...a }} />).container.textContent ?? "";
 
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
+afterEach(cleanup);
 
 describe("AnswerCard", () => {
   it("leads with the explanation and leaves out unrelated notes when the notes don't cover the question", () => {
@@ -70,36 +65,5 @@ describe("AnswerCard", () => {
   it("says when the web couldn't be used", () => {
     expect(text({ web_status: "daily_limit" })).toContain("You've used today's web searches");
     expect(text({ web_status: "not_needed" })).not.toContain("web");
-  });
-});
-
-describe("AskSheet", () => {
-  const show = (web_search: boolean) => {
-    vi.mocked(api.GET).mockResolvedValue({ web_search } as never);
-    vi.mocked(api.POST).mockResolvedValue(base as never);
-    return render(<QueryClientProvider client={new QueryClient()}><AskSheet open onClose={() => {}} /></QueryClientProvider>);
-  };
-  const askIt = async (r: ReturnType<typeof show>) => {
-    fireEvent.change(r.getByLabelText("Your question"), { target: { value: "When is GATE?" } });
-    fireEvent.click(r.getByRole("button", { name: "Ask" }));
-    await waitFor(() => expect(api.POST).toHaveBeenCalled());
-    return (vi.mocked(api.POST).mock.calls[0] as unknown as [string, { body: { web: boolean; timezone: string | null } }])[1].body;
-  };
-
-  it("searches the web only after the learner turns it on", async () => {
-    const r = show(true);
-    const sw = await r.findByRole("switch", { name: "Search the web too" });
-    expect(sw.getAttribute("aria-checked")).toBe("false");
-    fireEvent.click(sw);
-    const body = await askIt(r);
-    expect(body.web).toBe(true);
-    expect(body.timezone).toBeTruthy();
-  });
-
-  it("offers no switch when the server can't search", async () => {
-    const r = show(false);
-    await waitFor(() => expect(api.GET).toHaveBeenCalled());
-    expect((await askIt(r)).web).toBe(false);
-    expect(r.queryByRole("switch")).toBeNull();
   });
 });

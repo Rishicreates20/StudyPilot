@@ -525,7 +525,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
         3,
       )}
 
-      {usage.data && (usage.data.ai_generations.limit || usage.data.video_searches.limit)
+      {usage.data && (usage.data.ai_generations.limit || usage.data.tutor_messages.limit || usage.data.video_searches.limit)
         ? group(
             "Today's allowance",
             <div className="app-stack app-stack--sm">
@@ -536,14 +536,20 @@ function ProfileBody({ profile }: { profile: Profile }) {
                 tone={allowanceLeft(usage.data.ai_generations) > 0.2 ? "primary" : "sun"}
               />
               <ProgressBar
+                value={allowanceLeft(usage.data.tutor_messages) * 100}
+                label={`Tutor messages · ${allowanceLabel(usage.data.tutor_messages)}`}
+                showValue={false}
+                tone={allowanceLeft(usage.data.tutor_messages) > 0.2 ? "primary" : "sun"}
+              />
+              <ProgressBar
                 value={allowanceLeft(usage.data.video_searches) * 100}
                 label={`Live video searches · ${allowanceLabel(usage.data.video_searches)}`}
                 showValue={false}
                 tone={allowanceLeft(usage.data.video_searches) > 0.2 ? "primary" : "sun"}
               />
               <p className="app-caption app-muted app-p">
-                New roadmaps, lessons, quizzes, flashcards and tutor answers each use one AI generation. Studying what you
-                already have is always free. {resetLabel(usage.data.resets_at)}.
+                New roadmaps, lessons, quizzes and flashcards each use one AI generation. Your tutor has its own
+                allowance, and studying what you already have is always free. {resetLabel(usage.data.resets_at)}.
               </p>
             </div>,
             4,

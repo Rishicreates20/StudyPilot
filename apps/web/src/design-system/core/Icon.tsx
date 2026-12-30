@@ -7,7 +7,7 @@ import {
   RotateCcw, Save, Search, Settings, Share, ShieldCheck, Smartphone, Sparkles, SquarePlus, Sun, Target, Timer,
   Trophy, Upload, User, X, Maximize2, Minimize2, Bookmark, MessageSquare, PanelLeft, PanelRight, ALargeSmall, Send,
   Reply, ThumbsUp, List, Highlighter, Ellipsis, BookMarked, ListChecks, Users, UserPlus, ArrowUp, ArrowDown, Trash2,
-  WifiOff, ListVideo, Code,
+  WifiOff, ListVideo, Square, Code,
 } from "lucide-react";
 import type { IconName, IconProps } from "../types";
 import { cx } from "../utils";
@@ -30,7 +30,7 @@ export const ICONS: Record<IconName, LucideIcon> = {
   "panel-left": PanelLeft, "panel-right": PanelRight, "a-large-small": ALargeSmall, send: Send, reply: Reply,
   "thumbs-up": ThumbsUp, list: List, highlighter: Highlighter, ellipsis: Ellipsis, "book-marked": BookMarked,
   "list-checks": ListChecks, users: Users, "user-plus": UserPlus, "arrow-up": ArrowUp, "arrow-down": ArrowDown,
-  "trash-2": Trash2, "wifi-off": WifiOff, "list-video": ListVideo, code: Code,
+  "trash-2": Trash2, "wifi-off": WifiOff, "list-video": ListVideo, square: Square, code: Code,
 };
 
 /** Lucide line icon at a 1.75px stroke in currentColor. Decorative unless `label` is given. */

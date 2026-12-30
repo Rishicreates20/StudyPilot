@@ -95,43 +95,69 @@ async def peek(bucket: str, subject: str, window_start: datetime) -> int:
 async def check_ai(user_id: uuid.UUID) -> None:
     """Per-minute, per-day and app-wide AI limits. Raises RateLimited or DailyLimitReached."""
     settings = get_settings()
-    uid = str(user_id)
-    per_min = settings.rate_limit_ai_per_minute
-    if per_min > 0:
-        start, end = minute_window()
-        count = await hit("ai:minute", uid, start)
-        if count is not None and count > per_min:
-            wait = _retry_after(end)
-            raise RateLimited(
-                f"You're going a little fast. Wait {wait} seconds, then try again.",
-                headers={"Retry-After": wait},
-                details=[{"field": "limit", "issue": f"{per_min} per minute"}],
-            )
+    await _check_minute("ai:minute", user_id, settings.rate_limit_ai_per_minute)
+    await _check_day(
+        "ai:day", user_id, settings.ai_daily_limit_per_user, "AI_DAILY_LIMIT",
+        "You've used all {limit} AI generations for today. They reset at {reset}. "
+        "You can still study lessons, quizzes and flashcards you already have.")
+    await _check_global()
+
+
+async def check_tutor(user_id: uuid.UUID) -> None:
+    """The live tutor chat: counted apart from lessons and quizzes, but still part of the app-wide cap."""
+    settings = get_settings()
+    await _check_minute("tutor:minute", user_id, settings.rate_limit_tutor_per_minute)
+    await _check_day(
+        "tutor:day", user_id, settings.tutor_daily_limit_per_user, "TUTOR_DAILY_LIMIT",
+        "You've sent all {limit} tutor messages for today. They reset at {reset}. "
+        "Your lessons and this chat stay here to read.")
+    await _check_global()
+
+
+async def _check_minute(bucket: str, user_id: uuid.UUID, limit: int) -> None:
+    if limit <= 0:
+        return
+    start, end = minute_window()
+    count = await hit(bucket, str(user_id), start)
+    if count is not None and count > limit:
+        wait = _retry_after(end)
+        raise RateLimited(
+            f"You're going a little fast. Wait {wait} seconds, then try again.",
+            headers={"Retry-After": wait},
+            details=[{"field": "limit", "issue": f"{limit} per minute"}],
+        )
+
+
+async def _check_day(bucket: str, user_id: uuid.UUID, limit: int, code: str, message: str) -> None:
+    if limit <= 0:
+        return
     start, end = day_window()
-    per_day = settings.ai_daily_limit_per_user
-    if per_day > 0:
-        count = await hit("ai:day", uid, start)
-        if count is not None and count > per_day:
-            raise DailyLimitReached(
-                f"You've used all {per_day} AI generations for today. They reset at {reset_label(end)}. "
-                "You can still study lessons, quizzes and flashcards you already have.",
-                code="AI_DAILY_LIMIT",
-                headers={"Retry-After": _retry_after(end)},
-                details=[{"field": "limit", "issue": str(per_day)},
-                         {"field": "resets_at", "issue": end.isoformat().replace("+00:00", "Z")}],
-            )
-    cap = settings.ai_daily_limit_global
-    if cap > 0:
-        count = await hit("ai:day", GLOBAL, start)
-        if count is not None and count > cap:
-            log.warning("app-wide AI daily cap reached (%s)", cap)
-            raise DailyLimitReached(
-                f"StudyPilot's AI is fully booked for today. It frees up at {reset_label(end)}. "
-                "You can still study what you've already generated.",
-                code="AI_CAPACITY_REACHED",
-                headers={"Retry-After": _retry_after(end)},
-                details=[{"field": "resets_at", "issue": end.isoformat().replace("+00:00", "Z")}],
-            )
+    count = await hit(bucket, str(user_id), start)
+    if count is not None and count > limit:
+        raise DailyLimitReached(
+            message.format(limit=limit, reset=reset_label(end)),
+            code=code,
+            headers={"Retry-After": _retry_after(end)},
+            details=[{"field": "limit", "issue": str(limit)},
+                     {"field": "resets_at", "issue": end.isoformat().replace("+00:00", "Z")}],
+        )
+
+
+async def _check_global() -> None:
+    cap = get_settings().ai_daily_limit_global
+    if cap <= 0:
+        return
+    start, end = day_window()
+    count = await hit("ai:day", GLOBAL, start)
+    if count is not None and count > cap:
+        log.warning("app-wide AI daily cap reached (%s)", cap)
+        raise DailyLimitReached(
+            f"StudyPilot's AI is fully booked for today. It frees up at {reset_label(end)}. "
+            "You can still study what you've already generated.",
+            code="AI_CAPACITY_REACHED",
+            headers={"Retry-After": _retry_after(end)},
+            details=[{"field": "resets_at", "issue": end.isoformat().replace("+00:00", "Z")}],
+        )
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -187,13 +213,15 @@ class Usage:
     limit: int  # 0 = unlimited
 
 
-async def usage_today(user_id: uuid.UUID) -> tuple[Usage, Usage, datetime]:
+async def usage_today(user_id: uuid.UUID) -> tuple[Usage, Usage, Usage, datetime]:
+    """(AI generations, tutor messages, video searches, when they reset)."""
     settings = get_settings()
     start, end = day_window()
     uid = str(user_id)
     ai = Usage(await peek("ai:day", uid, start), settings.ai_daily_limit_per_user)
+    tutor = Usage(await peek("tutor:day", uid, start), settings.tutor_daily_limit_per_user)
     video = Usage(await peek("video:day", uid, start), settings.video_search_daily_limit_per_user)
-    for u in (ai, video):
+    for u in (ai, tutor, video):
         if u.limit:
             u.used = min(u.used, u.limit)
-    return ai, video, end
+    return ai, tutor, video, end

@@ -34,6 +34,9 @@ class CitationOut(Output):
     url: str | None = None
 
 
+WebStatus = Literal["off", "not_needed", "searched", "no_results", "unavailable", "daily_limit"]
+
+
 class WebSourceOut(Output):
     number: int  # matches the [1] markers in the answer
     title: str
@@ -63,7 +66,7 @@ class AskOut(Output):
     ai_generated: bool = True
     history_id: uuid.UUID | None = None  # set when the question was saved to the learner's history
     # Defaults keep answers saved before these existed readable.
-    web_status: Literal["off", "not_needed", "searched", "no_results", "unavailable", "daily_limit"] = "off"
+    web_status: WebStatus = "off"
     web_sources: list[WebSourceOut] = Field(default_factory=list)
     past_questions: list[PastQuestionRef] = Field(default_factory=list, description="Earlier questions it drew on")
 

@@ -10,6 +10,7 @@ import logging
 import math
 import re
 import time
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -75,6 +76,7 @@ class LLMRequest:
     max_output_tokens: int = 8192
     temperature: float | None = 0.4
     context: dict[str, Any] = field(default_factory=dict)  # structured inputs; only the fake provider reads it
+    history: list[tuple[Literal["user", "assistant"], str]] = field(default_factory=list)  # earlier chat turns
 
 
 class LLMProvider(abc.ABC):
@@ -82,6 +84,10 @@ class LLMProvider(abc.ABC):
 
     @abc.abstractmethod
     async def complete_json(self, req: LLMRequest) -> LLMResult: ...
+
+    @abc.abstractmethod
+    def stream_text(self, req: LLMRequest) -> AsyncIterator[str]:
+        """Plain text, piece by piece as the model writes it. Raises ProviderError."""
 
     async def extract_image_text(self, data: bytes, mime_type: str, model: str,
                                  prompt: str | None = None) -> LLMResult:
@@ -188,6 +194,29 @@ class GeminiProvider(LLMProvider, EmbeddingProvider):
             latency_ms=int((time.perf_counter() - start) * 1000),
         )
 
+    async def stream_text(self, req: LLMRequest) -> AsyncIterator[str]:
+        t = self._types
+        turns = [*req.history, ("user", req.user)]
+        try:
+            stream = await self._client.aio.models.generate_content_stream(
+                model=req.model,
+                contents=[t.Content(role="user" if role == "user" else "model", parts=[t.Part(text=text)])
+                          for role, text in turns],
+                config=t.GenerateContentConfig(system_instruction=req.system, temperature=req.temperature,
+                                               max_output_tokens=req.max_output_tokens),
+            )
+            ending = None
+            async for chunk in stream:
+                if chunk.text:
+                    yield chunk.text
+                if chunk.candidates and chunk.candidates[0].finish_reason:
+                    ending = chunk.candidates[0].finish_reason.name
+            _check_ending(ending)
+        except ProviderError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise _wrap_gemini(exc) from exc
+
     async def extract_image_text(self, data: bytes, mime_type: str, model: str,
                                  prompt: str | None = None) -> LLMResult:
         t = self._types
@@ -227,6 +256,12 @@ class GeminiProvider(LLMProvider, EmbeddingProvider):
                 raise _wrap_gemini(exc) from exc
             out.extend(_normalize(list(e.values)) for e in resp.embeddings)
         return out
+
+
+def _check_ending(reason: str | None) -> None:
+    """A streamed reply cut off by the length limit or a safety filter must not pass for a finished one."""
+    if not reason or reason.lower() not in ("stop", "finish_reason_unspecified"):
+        raise ProviderError(f"Reply ended early ({reason}).", retryable=False, code="INCOMPLETE_RESPONSE")
 
 
 def _wrap_gemini(exc: Exception) -> ProviderError:
@@ -276,6 +311,28 @@ class OpenAIProvider(LLMProvider, EmbeddingProvider):
             output_tokens=resp.usage.completion_tokens if resp.usage else None,
             latency_ms=int((time.perf_counter() - start) * 1000),
         )
+
+    async def stream_text(self, req: LLMRequest) -> AsyncIterator[str]:
+        kwargs: dict[str, Any] = {} if req.temperature is None else {"temperature": req.temperature}
+        try:
+            stream = await self._client.chat.completions.create(
+                model=req.model, stream=True, max_completion_tokens=req.max_output_tokens,
+                messages=[{"role": "system", "content": req.system},
+                          *({"role": role, "content": text} for role, text in req.history),
+                          {"role": "user", "content": req.user}],
+                **kwargs,
+            )
+            ending = None
+            async for chunk in stream:
+                if chunk.choices and chunk.choices[0].delta.content:
+                    yield chunk.choices[0].delta.content
+                if chunk.choices:
+                    ending = chunk.choices[0].finish_reason or ending
+            _check_ending(ending)
+        except ProviderError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise _wrap_openai(exc) from exc
 
     async def extract_image_text(self, data: bytes, mime_type: str, model: str,
                                  prompt: str | None = None) -> LLMResult:
@@ -339,6 +396,12 @@ class FakeProvider(LLMProvider, EmbeddingProvider):
         text = fake_outputs.render(req.schema_name, req.context)
         return LLMResult(text=text, provider=self.name, model=req.model, input_tokens=len(req.user) // 4,
                          output_tokens=len(text) // 4, latency_ms=1)
+
+    async def stream_text(self, req: LLMRequest) -> AsyncIterator[str]:
+        from app.ai import fake_outputs
+
+        for piece in fake_outputs.tutor_reply(req):
+            yield piece
 
     async def extract_image_text(self, data: bytes, mime_type: str, model: str,
                                  prompt: str | None = None) -> LLMResult:

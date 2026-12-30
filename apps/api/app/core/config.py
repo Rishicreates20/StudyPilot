@@ -70,7 +70,10 @@ class Settings(BaseSettings):
     rate_limit_upload_per_minute: int = 10
 
     # --- per-learner daily limits (stored in Postgres so they hold across serverless instances; 0 = off) ---
-    ai_daily_limit_per_user: int = 30  # roadmaps, lessons, quizzes, flashcards, tutor answers, job retries
+    ai_daily_limit_per_user: int = 30  # roadmaps, lessons, quizzes, flashcards, job retries
+    # The live tutor chat has its own allowance, so asking about a lesson never uses up the lessons themselves.
+    rate_limit_tutor_per_minute: int = 10
+    tutor_daily_limit_per_user: int = 60
     ai_daily_limit_global: int = 0  # whole-app cap to stay under the provider's daily quota
     video_search_daily_limit_per_user: int = 10  # live YouTube searches; cached results don't count
     web_search_daily_limit_per_user: int = 15  # questions that searched the web

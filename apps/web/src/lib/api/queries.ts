@@ -38,6 +38,7 @@ export const qk = {
   questions: ["questions"] as const,
   questionSearch: (q: string) => ["questions", "list", q] as const,
   question: (id: string) => ["questions", "one", id] as const,
+  tutor: (placeId: string) => ["tutor", placeId] as const,
   askOptions: ["ask-options"] as const,
   usage: ["usage"] as const,
   library: ["resources", "library"] as const,
@@ -64,7 +65,7 @@ export const fetchMe = () => unwrap(api.GET("/api/v1/users/me"));
 export const useUsage = (enabled = true) =>
   useQuery({ queryKey: qk.usage, enabled, staleTime: 15_000, queryFn: () => unwrap(api.GET("/api/v1/users/me/usage")) });
 
-/** What the server offers for a question, so the Ask sheet only shows switches that work. */
+/** What the server offers for a question, so the tutor chat only shows switches that work. */
 export const useAskOptions = (enabled: boolean) =>
   useQuery({ queryKey: qk.askOptions, queryFn: () => unwrap(api.GET("/api/v1/ai/ask/options")), enabled, staleTime: 10 * 60_000 });
 

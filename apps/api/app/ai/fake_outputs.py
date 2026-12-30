@@ -7,7 +7,11 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any
+from collections.abc import Iterator
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from app.ai.provider import LLMRequest
 
 _WORD = re.compile(r"\w+", re.UNICODE)
 
@@ -152,6 +156,23 @@ def _study_questions(ctx: dict[str, Any]) -> dict[str, Any]:
     topic = ctx.get("section_title") or "This section"
     start = int(ctx.get("start") or 0)
     return {"questions": [_study_q(topic, start + i, (i % 3) + 1) for i in range(int(ctx.get("count") or 3))]}
+
+
+def tutor_reply(req: LLMRequest) -> Iterator[str]:
+    """A chat reply in small pieces, citing the first excerpt with a marker split across two of them."""
+    if req.context.get("web") == "offer" and not req.context.get("excerpts"):
+        yield "SEA"
+        yield f"RCH: {req.context['question']} | {req.context['question']}"
+        return
+    if req.context.get("web") == "results":  # w99 and the bare link are what a model might invent
+        yield from ("From the web [", "w1]. Also this [w99] and http", "s://made-up.example/x.")
+        return
+    yield f"Offline sample reply to: {req.context.get('question', '')} "
+    yield f"(earlier turns: {len(req.history) // 2})"
+    if req.context.get("excerpts"):
+        yield " [S"
+        yield "1]"
+    yield "."
 
 
 _RENDERERS = {

@@ -11,7 +11,9 @@ import { Frame, Nav } from "@/components/shell/frame";
 import { AppSheet } from "@/components/shell/sheet";
 import { ErrorNotice, SourceSkeletons } from "@/components/shell/states";
 import { AddSourceSheet } from "@/features/add-source-sheet";
-import { AskSheet } from "@/features/ask-sheet";
+import { QUICK_ASKS } from "@/features/study-notes/logic";
+import { VAULT_ASKS } from "@/features/tutor/asks";
+import { Tutor } from "@/features/tutor/tutor";
 import { isLinkOnly, isReadable, matchesFilter, readingNote, sourceCardProps, type Filter } from "@/features/sources";
 import { PlacePicker, placeLabel, useGoalTopics } from "@/features/place-picker";
 import { downloadParts } from "@/features/upload";
@@ -45,8 +47,8 @@ export default function VaultPage() {
   const [q, setQ] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const [addKind, setAddKind] = useState<"notes" | "link" | "assignment">("notes");
-  const [askOpen, setAskOpen] = useState(false);
   const [openDoc, setOpenDoc] = useState<DocumentItem | null>(null);
+  const [askDoc, setAskDoc] = useState(false);
 
   const needle = q.trim().toLowerCase();
   const docList = useMemo(
@@ -73,7 +75,6 @@ export default function VaultPage() {
         backLabel="Back to Today"
         actions={
           <div className="app-row" style={{ gap: 8 }}>
-            {hasReady ? <IconButton icon="sparkles" label="Ask your notes" variant="secondary" onClick={() => setAskOpen(true)} /> : null}
             <IconButton icon="user" label="Profile and settings" variant="secondary" onClick={() => router.push("/profile")} />
           </div>
         }
@@ -148,24 +149,23 @@ export default function VaultPage() {
         )}
       </main>
       <div className="app-thumb">
+        {hasReady ? <Tutor place="vault" covered={askDoc} about="Everything in your Vault" suggestions={VAULT_ASKS} placeholder="Ask about your notes" /> : null}
         <Button size="lg" fullWidth icon="plus" onClick={() => openAdd(filter === "sources" ? "link" : filter === "assignments" ? "assignment" : "notes")}>
           Add source
         </Button>
       </div>
       <Nav />
       <AddSourceSheet key={addKind + String(addOpen)} open={addOpen} initialKind={addKind} onClose={() => setAddOpen(false)} />
-      <AskSheet open={askOpen} onClose={() => setAskOpen(false)} />
-      {openDoc ? <DocumentSheet doc={docs.data?.find((d) => d.id === openDoc.id) ?? openDoc} onClose={() => setOpenDoc(null)} /> : null}
+      {openDoc ? <DocumentSheet doc={docs.data?.find((d) => d.id === openDoc.id) ?? openDoc} ask={askDoc} setAsk={setAskDoc} onClose={() => { setOpenDoc(null); setAskDoc(false); }} /> : null}
     </Frame>
   );
 }
 
-function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => void }) {
+function DocumentSheet({ doc, ask, setAsk, onClose }: { doc: DocumentItem; ask: boolean; setAsk: (on: boolean) => void; onClose: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
-  const [ask, setAsk] = useState(false);
   const lowData = useLowData();
   const props = sourceCardProps(doc, { thumbnails: !lowData.on });
   const ready = isReadable(doc);
@@ -285,7 +285,7 @@ function DocumentSheet({ doc, onClose }: { doc: DocumentItem; onClose: () => voi
           </div>
         )}
       </AppSheet>
-      <AskSheet open={ask} onClose={() => setAsk(false)} documentIds={[doc.id]} title={`Ask “${doc.title}”`} />
+      {ask ? <Tutor place={{ documentId: doc.id }} about={doc.title} suggestions={QUICK_ASKS} dock={false} onClose={() => setAsk(false)} /> : null}
     </>
   );
 }

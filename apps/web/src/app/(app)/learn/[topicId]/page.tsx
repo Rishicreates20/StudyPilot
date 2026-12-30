@@ -9,12 +9,13 @@ import { MathText } from "@/components/math-text";
 import { Frame } from "@/components/shell/frame";
 import { useDesktopShell } from "@/components/shell/desktop";
 import { ErrorNotice } from "@/components/shell/states";
-import { AskSheet } from "@/features/ask-sheet";
 import { DesktopLessonReader } from "@/features/lesson/desktop-reader";
 import { MODES, useLessonController, type LessonController } from "@/features/lesson/controller";
 import { TopicSources } from "@/features/lesson/topic-sources";
 import { VideosSheet } from "@/features/lesson/videos-sheet";
 import { Tour } from "@/features/tour/tour";
+import { LESSON_ASKS } from "@/features/tutor/asks";
+import { Tutor } from "@/features/tutor/tutor";
 import type { Language, LessonMode } from "@/lib/api/types";
 import { clock, minutesLabel } from "@/lib/format";
 
@@ -32,10 +33,9 @@ function LessonScreen() {
 
 /** The phone reader (below 1024px): TopBar with the timer, depth switch, the lesson, a sticky finish / quiz button. */
 function PhoneLesson({ c }: { c: LessonController }) {
-  const { topicId, topic, mode, setMode, lesson, content, loading, lessonError, timer, generate, finish, finished, quiz, finishAndQuiz, cards, leave } = c;
+  const { topicId, topic, mode, setMode, lesson, content, chatPlace, loading, lessonError, timer, generate, finish, finished, quiz, finishAndQuiz, cards, leave } = c;
   // "Practise again" on the results screen comes back here and starts writing on its own.
   const writingQuiz = quiz.isPending || finishAndQuiz.isPending;
-  const [askOpen, setAskOpen] = useState(false);
   const [videosOpen, setVideosOpen] = useState(false);
 
   return (
@@ -69,7 +69,7 @@ function PhoneLesson({ c }: { c: LessonController }) {
         ) : lessonError ? (
           <ErrorNotice error={lessonError} title="Couldn't load this lesson" onRetry={c.retry} />
         ) : content ? (
-          <article className="app-stack sp-enter">
+          <article className="app-stack sp-enter" data-tutor-text>
             <div className="app-row" style={{ gap: 8, flexWrap: "wrap" }}>
               {topic.data ? <Badge tone="neutral" icon="clock">{minutesLabel(topic.data.estimated_minutes)}</Badge> : null}
               {lesson.data?.ai_generated !== false ? <Badge tone="neutral" icon="sparkles">AI-generated</Badge> : null}
@@ -117,7 +117,6 @@ function PhoneLesson({ c }: { c: LessonController }) {
             {content.quick_check?.length ? <QuickCheck items={content.quick_check} /> : null}
             <Callout tone="tip" title="In short"><p className="app-p"><MathText text={content.summary} /></p></Callout>
             <div className="app-row" style={{ gap: 8, flexWrap: "wrap" }} data-tour="lesson-tools">
-              <Button size="sm" variant="secondary" icon="sparkles" onClick={() => setAskOpen(true)}>Ask your notes</Button>
               <Button size="sm" variant="secondary" icon="layers" loading={cards.isPending} onClick={() => cards.mutate()}>Make flashcards</Button>
               <Button size="sm" variant="secondary" icon="play" onClick={() => setVideosOpen(true)}>Videos</Button>
               <Button size="sm" variant="ghost" icon="refresh-cw" loading={generate.isPending} onClick={() => generate.mutate(true)}>Rewrite</Button>
@@ -133,8 +132,10 @@ function PhoneLesson({ c }: { c: LessonController }) {
           </Panel>
         ) : null}
       </main>
-      {content ? (
-        <div className="app-thumb" data-tour="lesson-finish">
+      {chatPlace ? (
+        <div className="app-thumb">
+          <Tutor place={chatPlace} about={topic.data?.title} suggestions={LESSON_ASKS} placeholder="Stuck? Ask your tutor" />
+          {content ? <div data-tour="lesson-finish">
           {finished || writingQuiz || topic.data?.status === "completed" ? (
             <Button size="lg" fullWidth iconEnd="chevron-right" loading={writingQuiz} onClick={() => quiz.mutate()}>
               {writingQuiz ? "Writing your quiz…" : "Take the quiz"}
@@ -144,9 +145,9 @@ function PhoneLesson({ c }: { c: LessonController }) {
               Finish lesson
             </Button>
           )}
+          </div> : null}
         </div>
       ) : null}
-      <AskSheet open={askOpen} onClose={() => setAskOpen(false)} topicId={topicId} title="Ask about this topic" />
       <VideosSheet open={videosOpen} onClose={() => setVideosOpen(false)} topicId={topicId} language={(lesson.data?.language as Language) ?? "en"} />
     </Frame>
   );
