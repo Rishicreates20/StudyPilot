@@ -13,6 +13,7 @@ import re
 import time
 import uuid
 from collections.abc import AsyncIterator, Callable
+from contextlib import aclosing
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -61,8 +62,9 @@ class Turn:
     embedding: list[float] | None
     title: str | None
     section: str | None
-    system: Callable[[str], str]  # the system prompt for a web state: off, offer, results or failed
+    system: Callable[[str], str]  # the system prompt for a web state, a key of prompt.WEB
     web_status: WebStatus = "off"
+    must_search: str = ""  # they told the tutor to search: what to look up if the model doesn't ask for a search
     web_results: list[WebResult] = field(default_factory=list)
 
 
@@ -107,20 +109,24 @@ async def prepare(body: TutorMessageIn, user_id: uuid.UUID) -> Turn:
         parts.append("TEXT THE LEARNER SELECTED\n" + untrusted_block("selected_text", body.quote))
     context = "\n\n".join(p for p in parts if p)
     s = get_settings()
-    offer_web = body.web and web_search.enabled()
+    asked = web_search.asked_for(body.message)  # "search the web: ..." is permission too, with the switch off
+    allowed = body.web or asked is not None
+    offer_web = allowed and web_search.enabled()
+    web = ("offer" if asked is None else "asked") if offer_web else "off" if web_search.enabled() else "none"
 
     def system(web: str) -> str:
         return prompt.tutor_system(language=screen.language, now=f"{stamp(now, tz)} ({tz.key})", web=web)
 
     return Turn(
         body=body, user_id=user_id, hits=screen.hits, embedding=embedding, title=screen.title, section=screen.section,
-        system=system, web_status="not_needed" if offer_web else "unavailable" if body.web else "off",
+        system=system, web_status="not_needed" if offer_web else "unavailable" if allowed else "off",
+        must_search=(asked or "") if offer_web else "",
         request=LLMRequest(
-            system=system("offer" if offer_web else "off"),
+            system=system(web),
             user=(f"CONTEXT\n{context}\n\n" if context else "") + f"THE LEARNER'S MESSAGE\n{fence(body.message)}",
             model=s.ai_text_model, schema_name=f"{prompt.NAME}.{prompt.VERSION}", temperature=0.4,
             max_output_tokens=s.ai_max_output_tokens, history=history,
-            context={"question": body.message, "excerpts": len(screen.hits), "web": "offer" if offer_web else "off"}),
+            context={"question": body.message, "excerpts": len(screen.hits), "web": web}),
     )
 
 
@@ -323,18 +329,24 @@ async def _words(turn: Turn) -> AsyncIterator[Any]:
             yield piece
         return
     head, writing = "", False
-    async for piece in _pieces(turn):
-        if writing:
-            yield piece
-            continue
-        head += piece
-        start = head.lstrip()
-        if not start.startswith(prompt.SEARCH) and not prompt.SEARCH.startswith(start):
-            writing = True
-            yield head
+    async with aclosing(_pieces(turn)) as pieces:
+        async for piece in pieces:
+            if writing:
+                yield piece
+                continue
+            head += piece
+            start = head.lstrip()
+            if not start.startswith(prompt.SEARCH) and not prompt.SEARCH.startswith(start):
+                if turn.must_search:  # it answered, or said it can't, instead of searching as told
+                    break
+                writing = True
+                yield head
     if writing:
         return
     request = head.strip()
+    asks = request.startswith(prompt.SEARCH) and request.removeprefix(prompt.SEARCH).strip(" |")
+    if turn.must_search and not asks:
+        request = f"{prompt.SEARCH} {turn.must_search}"
     if not request.startswith(prompt.SEARCH):
         yield head
         return

@@ -20,7 +20,8 @@ class TutorMessageIn(Input):
     document_id: uuid.UUID | None = None
     section_id: str | None = Field(default=None, max_length=40, description="The study-notes section on screen")
     quote: str | None = Field(default=None, max_length=600, description="Text the learner selected on screen")
-    web: bool = Field(default=False, description="The learner allows a web search if the question needs one")
+    web: bool = Field(default=False, description="The learner allows a web search if the question needs one. "
+                                              "A message that says 'search the web' allows it too")
     timezone: str | None = Field(default=None, max_length=64,
                                  description="The device's IANA zone, for 'what did I ask yesterday?'")
 

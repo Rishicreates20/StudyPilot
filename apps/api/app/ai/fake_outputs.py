@@ -160,7 +160,8 @@ def _study_questions(ctx: dict[str, Any]) -> dict[str, Any]:
 
 def tutor_reply(req: LLMRequest) -> Iterator[str]:
     """A chat reply in small pieces, citing the first excerpt with a marker split across two of them."""
-    if req.context.get("web") == "offer" and not req.context.get("excerpts"):
+    web = req.context.get("web")
+    if web == "asked" or web == "offer" and not req.context.get("excerpts"):
         yield "SEA"
         yield f"RCH: {req.context['question']} | {req.context['question']}"
         return

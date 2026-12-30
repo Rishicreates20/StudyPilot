@@ -309,3 +309,36 @@ async def test_a_long_day_keeps_its_latest_questions(make_user):
     m = await store.tutor_memory(u.id, "vault", embedding=None, range_size=2,
                                  between=(now - timedelta(hours=1), now + timedelta(hours=1)))
     assert [r["question"] for r in m.in_range] == ["Question 1", "Question 2"]
+
+
+async def test_telling_it_to_search_works_with_the_switch_off(make_user, web):
+    evs = events(await make_user().post(URL, json={"message": "Search the web: when is GATE 2027?"}))
+    assert evs[0][0] == "searching" and evs[-1][1]["web_status"] == "searched" and evs[-1][1]["web_sources"]
+
+
+async def test_a_refusal_to_search_is_replaced_by_the_search(make_user, web, monkeypatch):
+    real = FakeProvider.stream_text
+
+    async def refuse(self, req):
+        if req.context["web"] == "asked":
+            yield "I cannot open web pages"
+            yield " or look up live information."
+        else:
+            async for piece in real(self, req):
+                yield piece
+
+    monkeypatch.setattr(FakeProvider, "stream_text", refuse)
+    text, done = await say(make_user(), "Search the web: when is GATE 2027?")
+    assert web.calls == [["when is GATE 2027?"]] and done["web_status"] == "searched"
+    assert "cannot" not in text and text.startswith("From the web")
+    text, _ = await say(make_user(), "Search the web for it")  # nothing to look up, so its question back is the reply
+    assert text.startswith("I cannot") and len(web.calls) == 1
+
+
+async def test_with_the_switch_off_it_says_how_to_search(make_user, web, requests, monkeypatch):
+    u = make_user()
+    await say(u, "When is GATE 2027?")
+    assert "Search the web too" in requests[-1].system
+    monkeypatch.setattr(get_settings(), "tavily_api_key", SecretStr(""))
+    assert (await say(u, "Search the web: when is GATE 2027?"))[1]["web_status"] == "unavailable"
+    assert "Search the web too" not in requests[-1].system

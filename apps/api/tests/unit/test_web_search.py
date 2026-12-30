@@ -88,3 +88,25 @@ async def test_outages_and_empty_results_are_told_apart(tavily):
 async def test_off_without_a_key():
     assert not web_search.enabled()
     assert (await web_search.search(["one"])).status == "unavailable"
+
+
+@pytest.mark.parametrize(("message", "topic"), [
+    ("Search the web: what is the latest news about GATE 2027?", "what is the latest news about GATE 2027?"),
+    ("search the web for GATE 2027 dates", "GATE 2027 dates"),
+    ("Can you search online for TCS NQT syllabus?", "TCS NQT syllabus?"),
+    ("When is GATE 2027? Please check the internet.", "When is GATE 2027"),
+    ("Tell me the GATE dates, search the web", "the GATE dates"),
+    ("look up GATE 2027 dates on the web", "GATE 2027 dates"),
+    ("Web search: SSC exam dates", "SSC exam dates"),
+    ("google it", ""), ("Search the web for it", ""), ("please search that online", ""),
+])
+def test_an_instruction_to_search_is_recognised(message, topic):
+    assert web_search.asked_for(message) == topic
+
+
+@pytest.mark.parametrize("message", [
+    "When is GATE 2027?", "How do search engines search the web?", "Don't search the web, use my notes",
+    "What is a web search index?", "How did Google start?", "Search the web page I uploaded", "Explain binary search",
+])
+def test_talking_about_search_is_not_an_instruction(message):
+    assert web_search.asked_for(message) is None
