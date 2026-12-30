@@ -1,10 +1,11 @@
-"""Web search for the AI tutor (Tavily). Only used when a learner turns it on for a question. `search` never raises:
-an outage becomes a status the answer can mention, so it can't cost the learner their answer."""
+"""Web search for the AI tutor (Tavily). Only used when a learner turns it on for a question or asks for a search.
+`search` never raises: an outage becomes a status the answer can mention, so it can't cost the learner their answer."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from dataclasses import dataclass, field
 from typing import Any, Literal
 from urllib.parse import urlsplit
@@ -48,6 +49,31 @@ def clean_queries(queries: list[str]) -> list[str]:
         if len(q) >= 2 and q.lower() not in {x.lower() for x in out}:
             out.append(q)
     return out[:MAX_QUERIES]
+
+
+_PLACE = r"(?:the\s+)?(?:web|internet|google)\b(?!\s*-?\s*(?:pages?|sites?|apps?|dev|sockets?|servers?|browsers?)\b)"
+# An instruction, so it opens the message or a clause: "how do search engines search the web?" and "don't search the
+# web" aren't one.
+_ASKED = re.compile(
+    r"(?:^|[.!?,;:\n]\s*|\b(?:please|pls|kindly|(?:can|could|will|would)\s+(?:you|u))\s+)(?:please\s+|just\s+|also\s+)?"
+    rf"(?:(?:search|check|browse|surf|look)\s+(?:(?:on|in|through)\s+)?{_PLACE}|(?:search|look)\s+online\b|"
+    rf"(?:search|look|check|find)\s+(?:it|this|that)\s+(?:up\s+)?(?:on\s+{_PLACE}|online\b)|"
+    rf"(?:search|look)\s+(?:for|up)\s+(?P<topic>[^.?!\n]{{2,200}}?)\s+(?:on\s+{_PLACE}|online\b)|"
+    r"google\s+(?:it|this|that|for)\b|web\s+search\b(?=\s*[:,-]|\s+(?:for|about)\b))", re.I)
+_LEAD = re.compile(r"^(?:[\s:,.;-]+|(?:and|then|for|about|to find(?: out)?|tell me|please)\b)+", re.I)
+_EMPTY_WORDS = frozenset("it its this that these those the for and you your can could please now again more about me "
+                         "answer check tell find out first".split())
+
+
+def asked_for(message: str) -> str | None:
+    """None unless the message itself tells the tutor to search the web. Otherwise what to look up, or "" when only
+    the chat can say ("search the web for it")."""
+    m = _ASKED.search(message)
+    if not m:
+        return None
+    rest = " ".join(f"{message[:m.start()]} {m['topic'] or ''} {message[m.end():]}".split())
+    rest = _LEAD.sub("", rest).rstrip(" .!,;:")
+    return rest if any(len(w) > 2 and w not in _EMPTY_WORDS for w in re.findall(r"\w+", rest.lower())) else ""
 
 
 async def _one(client: httpx.AsyncClient, query: str) -> list[dict[str, Any]] | None:

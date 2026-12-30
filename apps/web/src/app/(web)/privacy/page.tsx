@@ -62,7 +62,7 @@ export default function PrivacyPage() {
           <li><strong>YouTube</strong> is searched for videos that match a topic. Your personal details aren&apos;t sent with these searches.</li>
           <li>
             <strong>Tavily</strong> runs web searches for the AI, only when you turn on &ldquo;Search the web too&rdquo;
-            for a question. It receives the search words the AI writes from your question, not your name or your notes.
+            or ask the tutor to search the web. It receives the search words the AI writes from your question, not your name or your notes.
           </li>
           <li><strong>Sentry</strong> receives error reports, when error tracking is switched on.</li>
         </ul>

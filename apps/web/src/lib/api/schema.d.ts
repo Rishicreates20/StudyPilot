@@ -5814,7 +5814,7 @@ export interface components {
             quote?: string | null;
             /**
              * Web
-             * @description The learner allows a web search if the question needs one
+             * @description The learner allows a web search if the question needs one. A message that says 'search the web' allows it too
              * @default false
              */
             web?: boolean;
