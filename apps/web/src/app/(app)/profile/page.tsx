@@ -585,6 +585,8 @@ function ProfileBody({ profile }: { profile: Profile }) {
         <div className="app-thumb">
           <SaveBar
             state={saveState}
+            message="Unsaved changes"
+            saveLabel="Save"
             onSave={saveDetails}
             onDiscard={() => {
               setForm(initial);

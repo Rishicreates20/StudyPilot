@@ -117,7 +117,8 @@
   .app-desk .app-split { grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-6); align-items: start; }
   .app-desk .app-split--lead { grid-template-columns: 400px minmax(0, 1fr); gap: var(--space-12); }
   .app-desk .app-split__lead { position: sticky; top: 88px; }
-  .app-desk:has(.app-sources) > .app-thumb { width: 100%; max-width: 52rem; margin-inline: auto; }
+  /* The bar spans the whole grid, so it never cuts a card in half; only the box inside it keeps a readable width. */
+  .app-desk:has(.app-sources) > .app-thumb > * { width: 100%; max-width: 52rem; margin-inline: auto; }
 }
 .app-sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: var(--space-3); }
 
