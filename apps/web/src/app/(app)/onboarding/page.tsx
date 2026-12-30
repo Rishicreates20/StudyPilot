@@ -152,8 +152,11 @@ function Wizard() {
     persistLearnerContext();
     setStep(2);
     const update = profileUpdate();
-    // Nothing to show if this fails: making the plan saves it again, and reports the problem.
-    if (update.preferences) mutations.updateMe(update).catch(() => undefined);
+    // The learner can carry on if this fails, because making the plan saves it again.
+    if (update.preferences) {
+      mutations.updateMe(update).catch((e) =>
+        toast({ tone: "error", message: `Your study profile isn't saved to your account yet. ${errorMessage(e)}` }));
+    }
   }
 
   async function buildPlan() {

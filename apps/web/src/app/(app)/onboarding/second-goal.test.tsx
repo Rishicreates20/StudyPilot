@@ -8,6 +8,7 @@ import {
 
 type Me = { daily_minutes: number; preferred_language: string; learning_level: string; preferences: Record<string, unknown> };
 const server = vi.hoisted(() => ({ me: undefined as unknown }));
+const toast = vi.hoisted(() => vi.fn());
 const updateMe = vi.hoisted(() => vi.fn<(body: Record<string, unknown>) => Promise<object>>(async () => ({})));
 
 vi.mock("next/navigation", () => ({
@@ -15,7 +16,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("new=1"),
 }));
 vi.mock("@/components/providers/auth", () => ({ useAuth: () => ({ session: null }) }));
-vi.mock("@/components/providers/toast", () => ({ useToast: () => vi.fn() }));
+vi.mock("@/components/providers/toast", () => ({ useToast: () => toast }));
 vi.mock("@/components/shell/frame", () => ({ Frame: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock("@/components/shell/preview-banner", () => ({ PreviewBanner: () => null }));
 vi.mock("@/lib/api/queries", () => ({
@@ -128,11 +129,13 @@ describe("adding a second goal", () => {
     await waitFor(() => expect(updateMe).toHaveBeenLastCalledWith(expect.objectContaining({ learning_level: "advanced" })));
   });
 
-  it("still makes the plan if the early save fails", async () => {
+  it("says so if the early save fails, and still makes the plan", async () => {
     server.me = account(saved);
     render(page());
     updateMe.mockRejectedValueOnce(new Error("offline"));
     await addGoal();
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ tone: "error", message: expect.stringContaining("isn't saved to your account yet") })));
     await waitFor(() => expect(updateMe).toHaveBeenLastCalledWith(expect.objectContaining({ learning_level: "beginner" })));
   });
 });
