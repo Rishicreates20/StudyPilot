@@ -241,7 +241,7 @@ function Wizard() {
         />
         {fromDoc ? (
           <NoticeBanner tone="info">
-            We&apos;ll build the plan from your notes and your saved study profile, so lessons, notes and quizzes match what you&apos;re preparing for.
+            We&apos;ll build the plan from your notes{hasSavedContext ? " and your saved study profile" : ""}, so lessons and quizzes match what you&apos;re studying.
           </NoticeBanner>
         ) : null}
 
