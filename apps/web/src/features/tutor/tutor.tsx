@@ -164,7 +164,7 @@ function TutorChat({ place, about, suggestions, placeholder = "Ask your tutor an
 
   return (
     <>
-      {dock && !(open && desktop) ? <div className="tutor-dock" data-tour="tutor">{composer(true)}</div> : null}
+      {dock && !(open && desktop) ? <div className="tutor-dock" data-tour="tutor" inert={open}>{composer(true)}</div> : null}
       {open ? (
         <ChatFrame desktop={desktop} about={about} onClose={close} footer={composer(false)}>
           <Messages

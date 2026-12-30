@@ -525,7 +525,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
         3,
       )}
 
-      {usage.data && (usage.data.ai_generations.limit || usage.data.video_searches.limit)
+      {usage.data && (usage.data.ai_generations.limit || usage.data.tutor_messages.limit || usage.data.video_searches.limit)
         ? group(
             "Today's allowance",
             <div className="app-stack app-stack--sm">

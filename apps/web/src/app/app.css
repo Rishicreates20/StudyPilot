@@ -294,8 +294,9 @@ li, dd { text-wrap: pretty; }
 .tutor-sheet .sp-sheet__foot { display: block; }
 
 /* On a laptop the chat takes its own column, so the text being asked about stays readable. */
-.tutor-panel { --tutor-width: 360px; position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: var(--tutor-width); display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--border); animation: tutor-in .22s cubic-bezier(.22,1,.36,1); }
-body:has(.tutor-panel) .sp-desk__main { margin-right: 360px; }
+body:has(.tutor-panel) { --tutor-width: 360px; }
+.tutor-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: var(--tutor-width); display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--border); animation: tutor-in .22s cubic-bezier(.22,1,.36,1); }
+body:has(.tutor-panel) .sp-desk__main { margin-right: var(--tutor-width); }
 /* Narrow laptops: the lesson's bar keeps the way back, the timer, bookmark and Focus mode. */
 @media (max-width: 1279px) {
   body:has(.tutor-panel) .sp-rtool :is(.sp-crumbs, .sp-seg) { display: none; }
@@ -304,9 +305,10 @@ body:has(.tutor-panel) .sp-desk__main { margin-right: 360px; }
   body:has(.tutor-panel) .sp-rtool .sp-iconbtn { flex: none; }
 }
 @media (min-width: 1280px) {
-  .tutor-panel { --tutor-width: 420px; }
-  body:has(.tutor-panel) .sp-desk { --rail-width: 420px; }
-  body:has(.tutor-panel) .sp-desk:is(.sp-desk--norail, .sp-desk--focus) .sp-desk__main { margin-right: 420px; }
+  body:has(.tutor-panel) { --tutor-width: 420px; }
+  body:has(.tutor-panel) .sp-desk { --rail-width: var(--tutor-width); }
+  body:has(.tutor-panel) .sp-desk__rail { visibility: hidden; } /* covered, so out of the tab order too */
+  body:has(.tutor-panel) .sp-desk:is(.sp-desk--norail, .sp-desk--focus) .sp-desk__main { margin-right: var(--tutor-width); }
   body:has(.tutor-panel) .sp-desk:not(.sp-desk--norail, .sp-desk--focus) .sp-desk__main { margin-right: 0; }
 }
 @keyframes tutor-in { from { transform: translateX(2rem); opacity: 0; } }

@@ -68,7 +68,9 @@ def parse_range(text: str, now: datetime, tz: ZoneInfo) -> DateRange | None:
     if named := _named_date(q, today):
         return days(named, named, f"{named.day} {named:%B %Y}")
     if m := _WEEKDAY.search(q):
-        back = (today.weekday() - WEEKDAYS.index(m[2])) % 7 or 7
+        back = (today.weekday() - WEEKDAYS.index(m[2])) % 7
+        if not back and m[1] != "this":  # said on a Monday, "on Monday" means the last one
+            back = 7
         day = today - timedelta(days=back)
         return days(day, today if m[1] == "since" else day, f"{m[0]} ({day.isoformat()})")
     monday = today - timedelta(days=today.weekday())
@@ -99,8 +101,17 @@ def _named_date(q: str, today: date) -> date | None:
             day, month, year = m[2], m[1], m[3]
         else:
             return None
-        found = date(int(year) if year else today.year, MONTHS.index(month[:3]) + 1, int(day))
-        # With no year, the latest such date that isn't in the future.
-        return found if year or found <= today else found.replace(year=found.year - 1)
-    except ValueError:  # 31 February
+        number = MONTHS.index(month[:3]) + 1
+        if year:
+            return date(int(year), number, int(day))
+    except ValueError:  # 31 February 2026
         return None
+    # With no year, the latest such date that isn't in the future. 29 February can be up to eight years back.
+    for y in range(today.year, today.year - 9, -1):
+        try:
+            found = date(y, number, int(day))
+        except ValueError:
+            continue
+        if found <= today:
+            return found
+    return None

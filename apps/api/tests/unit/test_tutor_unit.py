@@ -14,6 +14,8 @@ NOW = datetime(2026, 12, 30, 20, 0, tzinfo=UTC)  # Thursday 31 December, 01:30 i
     ("What did I ask yesterday?", "2026-12-30", "2026-12-30"),  # the learner's day, not UTC's
     ("what did we discuss on Monday", "2026-12-28", "2026-12-28"),
     ("What did I ask last Thursday?", "2026-12-24", "2026-12-24"),
+    ("What did I ask this Thursday?", "2026-12-31", "2026-12-31"),  # today is one
+    ("What did I ask on 29 February?", "2024-02-29", "2024-02-29"),
     ("which doubts did I ask on 3 November?", "2026-11-03", "2026-11-03"),
     ("What did I ask on December 31st 2025", "2025-12-31", "2025-12-31"),
     ("what did you explain two days ago", "2026-12-29", "2026-12-29"),

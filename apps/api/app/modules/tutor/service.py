@@ -161,6 +161,8 @@ async def _recall(user_id: uuid.UUID, body: TutorMessageIn, embedding: list[floa
 
 
 def _memory_block(memory: store.Memory | None, named: DateRange | None, tz: Any) -> str:
+    if not store.enabled():
+        return "EARLIER QUESTIONS\nThis app doesn't keep a record of them. If asked about them, say so."
     if memory is None:
         return "EARLIER QUESTIONS\nTheir record can't be reached right now. If asked about it, say so."
     seen = {r["id"] for r in memory.recent}
