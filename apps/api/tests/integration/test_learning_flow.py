@@ -2,11 +2,29 @@
 
 import pytest
 
+from app.ai import fake_outputs
 from app.ai.provider import FakeProvider
 from tests.conftest import drain_jobs
 from tests.integration.test_study_notes import _doc
 
 pytestmark = pytest.mark.db
+
+
+async def test_no_cards_left_to_write_is_not_an_error(make_user, monkeypatch):
+    """The AI may answer with no cards when the learner has them all; that is said plainly, not retried as a failure."""
+    u = make_user()
+    _goal, roadmap = await _goal_with_active_roadmap(u)
+    topic_id = roadmap["modules"][0]["topics"][0]["id"]
+    assert (await u.post("/api/v1/lessons/generate", json={"topic_id": topic_id})).status_code in (200, 201)
+    ask = {"topic_id": topic_id, "count": 3}
+    for has_cards, message in ((False, "anything here to make flashcards from"), (True, "You already have cards")):
+        if has_cards:
+            assert (await u.post("/api/v1/flashcards/generate", json=ask)).status_code == 201
+        with monkeypatch.context() as m:
+            m.setitem(fake_outputs._RENDERERS, "flashcards.3", lambda ctx: {"cards": []})
+            r = await u.post("/api/v1/flashcards/generate", json=ask)
+        assert r.status_code == 409 and r.json()["error"]["code"] == "NO_NEW_CARDS", r.text
+        assert message in r.json()["error"]["message"]
 
 
 async def _goal_with_active_roadmap(u):

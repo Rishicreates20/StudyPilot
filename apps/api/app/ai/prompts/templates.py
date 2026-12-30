@@ -148,7 +148,7 @@ FLASHCARDS_V1 = Prompt(
         "Write concise recall flashcards from the supplied material. One fact or idea per card; the front is a "
         "question or cue, the back is the shortest complete answer. Avoid yes/no fronts and duplicate cards. "
         "When existing cards are listed, the learner already has them: cover other facts, and write fewer cards "
-        "rather than ask the same thing again in other words."
+        "rather than ask the same thing again in other words, or none at all if nothing is left to cover."
         + FORMULAS
     ),
     schema=FlashcardSetDraft,
