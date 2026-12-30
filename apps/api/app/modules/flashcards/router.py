@@ -116,8 +116,8 @@ async def generate_cards(body: FlashcardGenerate, user: CurrentUser = Depends(ge
             seen.add(_same(c.front))
             new.append(c)
     if not new:
-        raise ConflictError("You already have cards for this. We couldn't find anything new to add.",
-                            code="NO_NEW_CARDS")
+        raise ConflictError("You already have cards for this. We couldn't find anything new to add." if have
+                            else "We couldn't find anything here to make flashcards from.", code="NO_NEW_CARDS")
     cards = [Flashcard(user_id=user.id, topic_id=topic_id, document_id=doc_id, deck=deck, front=c.front,
                        back=c.back, language=language, origin="generated") for c in new[:body.count]]
     db.add_all(cards)

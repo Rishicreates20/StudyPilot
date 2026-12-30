@@ -8,7 +8,7 @@ import {
 } from "@/components/ds";
 import { useToast } from "@/components/providers/toast";
 import { ErrorNotice } from "@/components/shell/states";
-import { errorMessage } from "@/lib/api/errors";
+import { errorMessage, isApiError } from "@/lib/api/errors";
 import { qk } from "@/lib/api/queries";
 import type { StudyGuide, StudyNotes, StudyQuestion, StudySection } from "@/lib/api/types";
 import { plural } from "@/lib/format";
@@ -381,7 +381,7 @@ export function WholeNoteActions({ docId }: { docId: string }) {
       qc.invalidateQueries({ queryKey: ["flashcards"] });
       toast({ message: `${plural(list.length, "card")} added`, actionLabel: "Review", onAction: () => router.push("/review") });
     },
-    onError: (e) => toast({ tone: "error", message: errorMessage(e) }),
+    onError: (e) => toast({ tone: isApiError(e, "NO_NEW_CARDS") ? "info" : "error", message: errorMessage(e) }),
   });
   return (
     <div className="app-row" style={{ gap: 8, flexWrap: "wrap" }}>

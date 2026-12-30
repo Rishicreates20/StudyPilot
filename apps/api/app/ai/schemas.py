@@ -207,7 +207,7 @@ class FlashcardDraft(_Out):
 
 
 class FlashcardSetDraft(_Out):
-    cards: list[FlashcardDraft] = Field(min_length=1, max_length=40)
+    cards: list[FlashcardDraft] = Field(max_length=40)  # empty when the learner already has a card for everything
 
 
 # ---------------------------------------------------------------- study_section.v1 / study_questions.v1
