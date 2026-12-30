@@ -156,7 +156,7 @@ export default function VaultPage() {
       </div>
       <Nav />
       <AddSourceSheet key={addKind + String(addOpen)} open={addOpen} initialKind={addKind} onClose={() => setAddOpen(false)} />
-      {openDoc ? <DocumentSheet doc={docs.data?.find((d) => d.id === openDoc.id) ?? openDoc} ask={askDoc} setAsk={setAskDoc} onClose={() => setOpenDoc(null)} /> : null}
+      {openDoc ? <DocumentSheet doc={docs.data?.find((d) => d.id === openDoc.id) ?? openDoc} ask={askDoc} setAsk={setAskDoc} onClose={() => { setOpenDoc(null); setAskDoc(false); }} /> : null}
     </Frame>
   );
 }

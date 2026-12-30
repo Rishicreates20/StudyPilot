@@ -171,15 +171,16 @@ export function useLessonController(topicId: string) {
   }
 
   const content = lesson.data?.content as LessonContent | undefined;
-  // Once a lesson has been shown, the chat stays while another depth loads, so a draft or a reply isn't lost.
-  const [chatFor, setChatFor] = useState<string | null>(null);
-  if (content && chatFor !== topicId) setChatFor(topicId);
-  const chatReady = !!content || chatFor === topicId;
+  // The lesson the chat is about: the last one shown. While another depth loads, the chat stays open (so a draft or a
+  // reply isn't lost) and still asks about the text the learner was reading.
+  const [shown, setShown] = useState<{ topicId: string; mode: LessonMode } | null>(null);
+  if (content && (shown?.topicId !== topicId || shown.mode !== mode)) setShown({ topicId, mode });
+  const chatPlace = shown?.topicId === topicId ? shown : null;
   const loading = lesson.isPending || generate.isPending;
   const lessonError = lesson.error ?? (generate.error && !lesson.data ? generate.error : null);
   const retry = () => (lesson.data === null ? generate.mutate(false) : lesson.refetch());
 
-  return { topicId, topic, mode, setMode, lesson, content, chatReady, loading, lessonError, retry, timer, generate, finish, finished, quiz, finishAndQuiz, cards, leave };
+  return { topicId, topic, mode, setMode, lesson, content, chatPlace, loading, lessonError, retry, timer, generate, finish, finished, quiz, finishAndQuiz, cards, leave };
 }
 
 export type LessonController = ReturnType<typeof useLessonController>;
