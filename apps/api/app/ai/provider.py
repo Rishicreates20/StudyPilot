@@ -205,9 +205,15 @@ class GeminiProvider(LLMProvider, EmbeddingProvider):
                 config=t.GenerateContentConfig(system_instruction=req.system, temperature=req.temperature,
                                                max_output_tokens=req.max_output_tokens),
             )
+            ending = None
             async for chunk in stream:
                 if chunk.text:
                     yield chunk.text
+                if chunk.candidates and chunk.candidates[0].finish_reason:
+                    ending = chunk.candidates[0].finish_reason.name
+            _check_ending(ending)
+        except ProviderError:
+            raise
         except Exception as exc:  # noqa: BLE001
             raise _wrap_gemini(exc) from exc
 
@@ -250,6 +256,12 @@ class GeminiProvider(LLMProvider, EmbeddingProvider):
                 raise _wrap_gemini(exc) from exc
             out.extend(_normalize(list(e.values)) for e in resp.embeddings)
         return out
+
+
+def _check_ending(reason: str | None) -> None:
+    """A streamed reply cut off by the length limit or a safety filter must not pass for a finished one."""
+    if reason and reason.lower() not in ("stop", "finish_reason_unspecified"):
+        raise ProviderError(f"Reply ended early ({reason}).", retryable=False, code="INCOMPLETE_RESPONSE")
 
 
 def _wrap_gemini(exc: Exception) -> ProviderError:
@@ -310,9 +322,15 @@ class OpenAIProvider(LLMProvider, EmbeddingProvider):
                           {"role": "user", "content": req.user}],
                 **kwargs,
             )
+            ending = None
             async for chunk in stream:
                 if chunk.choices and chunk.choices[0].delta.content:
                     yield chunk.choices[0].delta.content
+                if chunk.choices:
+                    ending = chunk.choices[0].finish_reason or ending
+            _check_ending(ending)
+        except ProviderError:
+            raise
         except Exception as exc:  # noqa: BLE001
             raise _wrap_openai(exc) from exc
 

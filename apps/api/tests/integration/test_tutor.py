@@ -147,6 +147,35 @@ async def test_a_stopped_reply_is_still_remembered(make_user, monkeypatch):
     assert turn["question"] == "Stop me" and turn["answer"] == "Offline sample reply to: Stop me"
 
 
+async def test_leaving_while_the_reply_is_being_saved_keeps_it_once(make_user, monkeypatch):
+    import asyncio
+
+    from app.modules.tutor import service
+    from app.schemas.tutor import TutorMessageIn
+
+    u, saving, real = make_user(), asyncio.Event(), service._save
+    await u.get("/api/v1/users/me")
+
+    async def slow(*args):
+        saving.set()
+        await asyncio.sleep(0.05)
+        return await real(*args)
+
+    monkeypatch.setattr(service, "_save", slow)
+    turn = await service.prepare(TutorMessageIn(message="Bye"), u.id)
+
+    async def read():
+        async for _ in service.reply(turn):
+            pass
+
+    task = asyncio.create_task(read())
+    await saving.wait()
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+    await asyncio.gather(*service._saving)
+    assert [t["question"] for t in (await u.get(URL)).json()["turns"]] == ["Bye"]
+
+
 async def test_it_answers_without_the_history_database(make_user, monkeypatch, requests):
     u = make_user()
     monkeypatch.setattr(get_settings(), "history_database_url",

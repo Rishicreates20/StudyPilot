@@ -1,3 +1,7 @@
+from types import SimpleNamespace as NS
+
+import pytest
+
 from app.ai.provider import _wrap_gemini, _wrap_openai
 
 
@@ -74,3 +78,41 @@ def test_gemini_504_is_flagged_as_timeout():
     class E(Exception):
         code, message = 504, "Deadline Exceeded"
     assert _wrap_gemini(E()).timed_out and not _wrap_gemini(FakeGeminiClientError()).timed_out
+
+
+@pytest.mark.parametrize(("name", "ending", "complete"), [
+    ("gemini", "STOP", True), ("gemini", "MAX_TOKENS", False), ("gemini", "SAFETY", False),
+    ("openai", "stop", True), ("openai", "length", False), ("openai", "content_filter", False)])
+async def test_a_stream_cut_off_early_is_not_a_finished_reply(name, ending, complete):
+    from google.genai import types
+
+    from app.ai.provider import GeminiProvider, OpenAIProvider, ProviderError
+
+    async def chunks():
+        if name == "gemini":
+            yield types.GenerateContentResponse(candidates=[types.Candidate(
+                content=types.Content(parts=[types.Part(text="Half")]), finish_reason=types.FinishReason[ending])])
+        else:
+            yield NS(choices=[NS(delta=NS(content="Half"), finish_reason=None)])
+            yield NS(choices=[NS(delta=NS(content=None), finish_reason=ending)])
+
+    async def start(**_):
+        return chunks()
+
+    provider = object.__new__(GeminiProvider if name == "gemini" else OpenAIProvider)
+    provider._types = types
+    provider._client = NS(aio=NS(models=NS(generate_content_stream=start)),
+                          chat=NS(completions=NS(create=start)))
+    got = []
+
+    async def read():
+        async for piece in provider.stream_text(_req()):
+            got.append(piece)
+
+    if complete:
+        await read()
+    else:
+        with pytest.raises(ProviderError) as err:
+            await read()
+        assert err.value.code == "INCOMPLETE_RESPONSE"
+    assert got == ["Half"]

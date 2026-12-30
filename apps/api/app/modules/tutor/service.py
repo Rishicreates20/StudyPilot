@@ -90,7 +90,7 @@ async def prepare(body: TutorMessageIn, user_id: uuid.UUID) -> Turn:
 
     history: list[tuple[Any, str]] = []
     for r in memory.recent if memory else []:
-        history += [("user", f"[{stamp(r['created_at'], tz)}] {r['question']}"),
+        history += [("user", f"[{stamp(r['created_at'], tz)}] {fence(r['question'])}"),
                     ("assistant", _cut(_answer_text(r), PAST_ANSWER_CHARS))]
     parts = [screen.profile, screen.text, _memory_block(memory, named, tz)]
     if screen.hits:
@@ -280,6 +280,15 @@ async def reply(turn: Turn) -> AsyncIterator[str]:
     markers = SourceMarkers(len(turn.hits))
     answer = ""
     settled = False  # finished or failed, rather than stopped by the learner
+
+    def save(citations: list[CitationOut]) -> asyncio.Task[uuid.UUID | None]:
+        nonlocal settled
+        settled = True
+        task = asyncio.create_task(_save(turn, answer, citations))
+        _saving.add(task)
+        task.add_done_callback(_saving.discard)
+        return task
+
     try:
         async for piece in _pieces(turn):
             if text := markers.feed(piece):
@@ -288,9 +297,8 @@ async def reply(turn: Turn) -> AsyncIterator[str]:
         if text := markers.flush():
             answer += text
             yield event("token", {"text": text})
-        settled = True
         citations = _citations(turn, markers)
-        history_id = await _save(turn, answer, citations)
+        history_id = await asyncio.shield(save(citations))  # finishes even if they leave now
         yield event("done", TutorDone(history_id=history_id, citations=citations).model_dump(mode="json"))
     except ProviderError as exc:
         settled = True
@@ -303,9 +311,7 @@ async def reply(turn: Turn) -> AsyncIterator[str]:
         # Stopped, or the tab closed: keep what they read, so the tutor remembers it. This request is being cancelled,
         # so the save runs on its own.
         if not settled and answer.strip():
-            task = asyncio.create_task(_save(turn, answer, _citations(turn, markers)))
-            _saving.add(task)
-            task.add_done_callback(_saving.discard)
+            save(_citations(turn, markers))
 
 
 def _citations(turn: Turn, markers: SourceMarkers) -> list[CitationOut]:

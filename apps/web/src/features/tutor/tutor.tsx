@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Chip, IconButton, NoticeBanner, Sheet, Skeleton } from "@/components/ds";
 import { MathText, selectedText } from "@/components/math-text";
@@ -31,6 +32,8 @@ interface Turn {
   citations: Citation[];
   state: "writing" | "done" | "stopped" | "failed";
   error?: unknown;
+  /** The reply finished but wasn't kept, so the tutor won't remember it. */
+  unsaved?: boolean;
 }
 
 const placeQuery = (place: TutorPlace) =>
@@ -97,7 +100,7 @@ function TutorChat({ place, about, suggestions, placeholder = "Ask your tutor an
           ? { topic_id: place.topicId, lesson_mode: place.mode }
           : { document_id: place.documentId, section_id: place.sectionId };
         const done = await askTutor({ lesson_mode: "standard", ...where, message: q, quote: about }, (piece) => patch((t) => ({ answer: t.answer + piece })), abort.signal);
-        patch(() => ({ id: done.history_id ?? id, citations: done.citations, state: "done" }));
+        patch(() => ({ id: done.history_id ?? id, citations: done.citations, state: "done", unsaved: !done.history_id }));
         qc.invalidateQueries({ queryKey: qk.questions });
       } catch (error) {
         patch(() => (abort.signal.aborted ? { state: "stopped" } : { state: "failed", error }));
@@ -109,7 +112,15 @@ function TutorChat({ place, about, suggestions, placeholder = "Ask your tutor an
     [place, qc],
   );
 
-  useImperativeHandle(ref, () => ({ open: () => setOpen(true), ask: (q) => void send(q, null) }), [send]);
+  useImperativeHandle(ref, () => ({
+    open: () => setOpen(true),
+    ask: (q) => {
+      if (!running.current) return void send(q, null);
+      // Still replying to something else: keep the question in the box, ready to send.
+      setOpen(true);
+      setText((t) => t || q);
+    },
+  }), [send]);
 
   // Text selected in the lesson or notes becomes what the next message is about.
   useEffect(() => {
@@ -171,7 +182,8 @@ function TutorChat({ place, about, suggestions, placeholder = "Ask your tutor an
             turns={[...earlier, ...turns]}
             loading={past.isLoading}
             failedToLoad={!!past.error}
-            unsaved={past.data?.enabled === false}
+            history={past.data?.enabled}
+            busy={busy}
             suggestions={suggestions}
             onAsk={(q) => void send(q, null)}
             onRetry={(t) => void send(t.question, t.quote)}
@@ -184,11 +196,13 @@ function TutorChat({ place, about, suggestions, placeholder = "Ask your tutor an
 
 function ChatFrame({ desktop, about, onClose, footer, children }: { desktop: boolean; about?: string; onClose: () => void; footer: ReactNode; children: ReactNode }) {
   if (!desktop) {
-    return (
+    // On the page itself: inside the dock's layer, the bottom navigation would cover the message box.
+    return createPortal(
       <Sheet open title="Your tutor" onClose={onClose} className="app-sheet tutor-sheet" footer={footer}>
         {about ? <p className="app-caption app-muted app-p"><MathText text={about} /></p> : null}
         {children}
-      </Sheet>
+      </Sheet>,
+      document.body,
     );
   }
   return (
@@ -207,7 +221,7 @@ function ChatFrame({ desktop, about, onClose, footer, children }: { desktop: boo
 }
 
 function Messages(props: {
-  turns: Turn[]; loading: boolean; failedToLoad: boolean; unsaved: boolean; suggestions: string[];
+  turns: Turn[]; loading: boolean; failedToLoad: boolean; history?: boolean; busy: boolean; suggestions: string[];
   onAsk: (q: string) => void; onRetry: (t: Turn) => void;
 }) {
   const { turns } = props;
@@ -240,13 +254,13 @@ function Messages(props: {
       {props.failedToLoad ? <NoticeBanner tone="info">Your earlier messages didn&apos;t load. You can still ask.</NoticeBanner> : null}
       {turns.length ? null : (
         <div className="app-stack">
-          <p className="app-p">Stuck on something? Ask in your own words, as many times as you need. Your tutor can see what you&apos;re reading{props.unsaved ? "." : " and remembers what you've asked before."}</p>
+          <p className="app-p">Stuck on something? Ask in your own words, as many times as you need. Your tutor can see what you&apos;re reading{props.history === false ? "." : " and remembers what you've asked before."}</p>
           <div className="study-chips">
             {props.suggestions.map((s) => <Chip key={s} onClick={() => props.onAsk(s)}>{s}</Chip>)}
           </div>
         </div>
       )}
-      {turns.map((t) => <TurnView key={t.id} turn={t} onRetry={() => props.onRetry(t)} />)}
+      {turns.map((t) => <TurnView key={t.id} turn={t} busy={props.busy} warnUnsaved={!!props.history} onRetry={() => props.onRetry(t)} />)}
       {/* Only finished replies are read out; announcing every word as it arrives would talk over itself. */}
       <p className="app-sr" role="status">{last?.state === "writing" ? "Your tutor is replying" : last?.id && last.state === "done" ? last.answer : ""}</p>
       {turns.length ? <p className="app-caption app-muted app-p">AI-generated. Check important facts against your notes.</p> : null}
@@ -254,7 +268,7 @@ function Messages(props: {
   );
 }
 
-function TurnView({ turn: t, onRetry }: { turn: Turn; onRetry: () => void }) {
+function TurnView({ turn: t, busy, warnUnsaved, onRetry }: { turn: Turn; busy: boolean; warnUnsaved: boolean; onRetry: () => void }) {
   return (
     <div className="tutor-turn">
       <div className="tutor-ask">
@@ -264,11 +278,12 @@ function TurnView({ turn: t, onRetry }: { turn: Turn; onRetry: () => void }) {
       {t.answer ? <ReplyText text={t.answer} /> : null}
       {t.state === "writing" && !t.answer ? <p className="tutor-thinking" aria-hidden><span /><span /><span /></p> : null}
       {t.state === "stopped" ? <p className="app-caption app-muted app-p">You stopped this reply.</p> : null}
+      {t.unsaved && warnUnsaved ? <p className="app-caption app-muted app-p">This reply couldn&apos;t be saved, so your tutor won&apos;t remember it.</p> : null}
       {t.state === "failed" ? (
         <NoticeBanner tone="error">
           <div className="app-stack app-stack--sm">
             <span>{errorMessage(t.error)}</span>
-            {isDailyLimit(t.error) ? null : <div><Button size="sm" variant="secondary" icon="refresh-cw" onClick={onRetry}>Try again</Button></div>}
+            {isDailyLimit(t.error) ? null : <div><Button size="sm" variant="secondary" icon="refresh-cw" disabled={busy} onClick={onRetry}>Try again</Button></div>}
           </div>
         </NoticeBanner>
       ) : null}
