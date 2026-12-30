@@ -174,7 +174,7 @@ function Wizard() {
       });
       qc.invalidateQueries({ queryKey: qk.me });
 
-      const accepted = await mutations.generateRoadmap(g.id, smartContext.contextPrompt, documentIds);
+      const accepted = await mutations.generateRoadmap(g.id, undefined, documentIds);
       setJobId(accepted.job_id);
       setStep(3);
       qc.invalidateQueries({ queryKey: ["goals"] });
@@ -189,7 +189,7 @@ function Wizard() {
     if (!goal) return buildPlan();
     setError(null);
     try {
-      const accepted = await mutations.generateRoadmap(goal.id, smartContext.contextPrompt, documentIds);
+      const accepted = await mutations.generateRoadmap(goal.id, undefined, documentIds);
       setJobId(accepted.job_id);
     } catch (e) {
       setError(e);

@@ -89,7 +89,6 @@ export interface SmartContextDetection {
   goalHint: string;
   recommendedTopics: string[];
   chipsLabel: string;
-  contextPrompt: string;
 }
 
 export type ProfileReminderReason = "incomplete" | "outdated" | "inconsistent_activity" | null;
@@ -206,8 +205,8 @@ export function parseSubjectsList(raw: string | string[] | undefined | null): st
 
 /**
  * Smart Context Detection:
- * Turns what the learner told us (their profile) and what they have used (notes, goals, topics) into suggestions and
- * the context sent with every generation request. StudyPilot serves every stream and course, so a field, exam or
+ * Turns what the learner told us (their profile) and what they have used (notes, topics) into suggestions and hints.
+ * The server adds the saved profile to every generation request itself. StudyPilot serves every stream and course, so a field, exam or
  * company is only ever mentioned when the learner named it; it is never guessed from the words in a title.
  */
 export function detectSmartContext(input: SmartContextInput): SmartContextDetection {
@@ -292,28 +291,6 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
             ? "Recommended topics for your profile"
             : "Or start from one of these";
 
-  // Build structured prompt context injected into all AI/content generation calls
-  const statusLabel = LEARNER_STATUS_OPTIONS.find((o) => o.value === profile.status)?.label ?? "Learner";
-  const promptLines: string[] = [
-    `Learner Status: ${statusLabel}`,
-    `Skill Level: ${profile.skill_level}`,
-  ];
-  if (profile.exam_or_certification.trim()) {
-    promptLines.push(`Target Exam / Certification: ${profile.exam_or_certification.trim()}`);
-  }
-  if (profile.target_company.trim()) {
-    promptLines.push(`Target Company / Organization: ${profile.target_company.trim()}`);
-  }
-  if (profile.role_or_apprenticeship.trim()) {
-    promptLines.push(`Target Role / Apprenticeship Type: ${profile.role_or_apprenticeship.trim()}`);
-  }
-  if (profile.learning_goals.trim()) {
-    promptLines.push(`Specific Learning Goals: ${profile.learning_goals.trim()}`);
-  }
-  if (profile.preferred_subjects.length > 0) {
-    promptLines.push(`Preferred Subjects / Topics: ${profile.preferred_subjects.join(", ")}`);
-  }
-
   return {
     hasSavedStudyData,
     contextBadge,
@@ -321,7 +298,6 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
     goalHint,
     recommendedTopics,
     chipsLabel,
-    contextPrompt: promptLines.join(" | "),
   };
 }
 

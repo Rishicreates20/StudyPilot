@@ -80,3 +80,16 @@ it("asks the server every time the learner makes flashcards", async () => {
   await mutations.generateCards({ document_id: "doc-1", count: 8 });
   expect(await mutations.generateCards({ document_id: "doc-1", count: 8 })).toEqual([{ id: "card-2" }]);
 });
+
+it("sends the learner's roadmap request whole, without repeating the profile the server already has", async () => {
+  setMemoryOwner("learner-1");
+  updateLearnerProfileMemory({ exam_or_certification: "NEET", learning_goals: "Score well in every section" });
+  POST.mockReset().mockResolvedValue({ data: { job_id: "job-1" } });
+  const units = `Also cover these syllabus units: ${"Plant physiology; ".repeat(40)}`.trim();
+  expect(units.length).toBeGreaterThan(500);
+
+  await mutations.generateRoadmap("goal-1", units);
+  expect(POST.mock.calls[0][1].body.instructions).toBe(units);
+  await mutations.generateRoadmap("goal-1");
+  expect(POST.mock.calls[1][1].body.instructions).toBeNull();
+});
