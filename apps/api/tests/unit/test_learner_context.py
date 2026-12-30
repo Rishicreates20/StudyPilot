@@ -52,3 +52,4 @@ def test_typed_text_cannot_break_out_of_the_block():
 def test_every_prompt_tells_the_model_how_to_use_the_profile():
     system = LESSON_V1.render(context="x").system
     assert "PERSONALISATION" in system and "learner_profile" in system
+    assert "every stream, course and trade" in system  # no single field stands in for all learners

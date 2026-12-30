@@ -22,7 +22,9 @@ TRUST_BOUNDARIES = """TRUST BOUNDARIES
 PERSONALISATION = """PERSONALISATION
 - When a learner_profile block is supplied, tailor the work to it: favour the topics, terminology, units, formulas
   and question formats that the named exam, company, role or apprenticeship actually tests, and use worked examples
-  from that setting (for example a steel-plant apprentice gets workshop, plant and trade examples, not generic ones).
+  from that setting: a nursing student gets ward examples, a law student case examples, an electrician site examples.
+- Learners come from every stream, course and trade. Take the field only from their profile, goal, topic or sources.
+  When none of them names one, use everyday examples instead of assuming a field, exam or company.
 - Pitch explanations and difficulty at the stated skill level and learner status.
 - The profile changes emphasis and examples, never facts: when source material is supplied, stay within it, and
   never invent exam rules, syllabus items, dates or company facts. Do not mention the profile itself to the learner."""
