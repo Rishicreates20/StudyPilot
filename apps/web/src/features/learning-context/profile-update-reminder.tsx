@@ -23,6 +23,8 @@ const COPY = {
   outdated: { title: "Is your study profile up to date?", body: "You last changed it over two weeks ago, and new lessons and quizzes are written from it.", action: "Review profile" },
 };
 
+const EDITING = { title: "Your study profile", body: "New lessons and quizzes are written from it.", action: "Review profile" };
+
 export interface ProfileUpdateReminderProps {
   currentActivityTitle?: string | null;
 }
@@ -66,7 +68,8 @@ export function ProfileUpdateReminder({
     return null;
   }
 
-  const copy = COPY[evaluation.reason ?? "outdated"];
+  // Saving clears the reason while the form is still open, so the form has a heading of its own.
+  const copy = expanded || !evaluation.reason ? EDITING : COPY[evaluation.reason];
 
   function openEditor() {
     setStatus(profileContext.status);

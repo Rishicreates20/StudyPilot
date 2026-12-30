@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { Illustration } from "@/components/ds";
 import type { Roadmap } from "@/lib/api/types";
 import { plural } from "@/lib/format";
-import { planTiles } from "./tiles";
+import { planTiles, scoreSummary } from "./tiles";
 
 /**
  * The learner's own plan as a row of blocks, one per topic, the flat sibling of the homepage's plan board: a finished
@@ -32,6 +32,7 @@ export function PlanPath({ modules }: { modules?: Roadmap["modules"] }) {
       </div>
       <figcaption>
         <strong>{caption}</strong>
+        {scored ? <span className="app-sr">{scoreSummary(tiles)}</span> : null}
         {scored ? <span>Block height is your quiz score</span> : null}
       </figcaption>
     </figure>

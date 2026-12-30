@@ -64,6 +64,7 @@ function Wizard() {
   const [learningGoals, setLearningGoals] = useState("");
   const [preferredSubjectsText, setPreferredSubjectsText] = useState("");
   const [editingContext, setEditingContext] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [hydratedContext, setHydratedContext] = useState(false);
 
   // Hydrate learner profile context from Persistent Learning Memory.
@@ -281,7 +282,7 @@ function Wizard() {
                   <p className="app-caption app-muted app-p">{draftProfile.preferred_subjects.join(", ")}</p>
                 ) : null}
               </div>
-              <Button size="sm" variant="ghost" onClick={() => setEditingContext(true)}>Edit</Button>
+              <Button size="sm" variant="ghost" onClick={() => { setEditingContext(true); setMoreOpen(true); }}>Edit</Button>
             </div>
           </Card>
         ) : (
@@ -294,7 +295,7 @@ function Wizard() {
               hint="Lessons and quizzes are written for it"
               maxLength={160}
             />
-            <details className="app-more">
+            <details className="app-more" open={moreOpen} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
               <summary>
                 <Icon name="chevron-right" size={18} />
                 More about you (optional)

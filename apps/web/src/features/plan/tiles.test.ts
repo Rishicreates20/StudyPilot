@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planTiles } from "./tiles";
+import { planTiles, scoreSummary } from "./tiles";
 
 const topic = (id: string, status: string, mastery_score: number | null = null) => ({ id, status, mastery_score });
 
@@ -19,5 +19,10 @@ describe("planTiles", () => {
   it("shows a finished topic with no quiz as done, not as a failed quiz", () => {
     const [[t]] = planTiles([{ topics: [topic("a", "completed", 0)] }]);
     expect(t).toEqual({ id: "a", kind: "done", height: 16 });
+  });
+
+  it("says in words what the colours show", () => {
+    const tiles = planTiles([{ topics: [topic("a", "completed", 90), topic("b", "completed", 60), topic("c", "completed"), topic("d", "active")] }]).flat();
+    expect(scoreSummary(tiles)).toBe("Quiz results: 1 mastered, 1 developing, 1 done without a quiz.");
   });
 });

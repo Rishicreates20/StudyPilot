@@ -31,3 +31,13 @@ export function planTiles(modules: { topics: TopicLike[] }[]): PlanTile[][] {
     }),
   );
 }
+
+/** What the block colours and heights show, in words, for screen readers. */
+export function scoreSummary(tiles: PlanTile[]): string {
+  const count = (kind: TileKind) => tiles.filter((t) => t.kind === kind).length;
+  const parts = ([["mastered", "mastered"], ["competent", "competent"], ["developing", "developing"], ["done", "done without a quiz"]] as const)
+    .map(([kind, words]) => [count(kind), words] as const)
+    .filter(([n]) => n > 0)
+    .map(([n, words]) => `${n} ${words}`);
+  return `Quiz results: ${parts.join(", ")}.`;
+}
