@@ -9940,6 +9940,342 @@
         }
       }
     },
+    "/api/v1/practice/suggestion": {
+      "get": {
+        "tags": [
+          "practice"
+        ],
+        "summary": "Get Suggestion",
+        "description": "Whether to suggest coding practice to this learner. Cheap: reads the profile only.",
+        "operationId": "get_suggestion_api_v1_practice_suggestion_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeSuggestion"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/practice": {
+      "get": {
+        "tags": [
+          "practice"
+        ],
+        "summary": "List Problems",
+        "operationId": "list_problems_api_v1_practice_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/{slug}": {
+      "get": {
+        "tags": [
+          "practice"
+        ],
+        "summary": "Get Problem",
+        "operationId": "get_problem_api_v1_practice__slug__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/practice/{slug}/run": {
+      "post": {
+        "tags": [
+          "practice"
+        ],
+        "summary": "Run Code",
+        "description": "Try code on the samples, or on the learner's own input. Not saved.",
+        "operationId": "run_code_api_v1_practice__slug__run_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeRunIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/practice/{slug}/submit": {
+      "post": {
+        "tags": [
+          "practice"
+        ],
+        "summary": "Submit Code",
+        "description": "Judge code on the samples and the hidden tests, and save the attempt.",
+        "operationId": "submit_code_api_v1_practice__slug__submit_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeSubmitIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/tutor/messages": {
       "post": {
         "tags": [
@@ -15641,6 +15977,535 @@
         "additionalProperties": false,
         "type": "object",
         "title": "PlaylistUpdate"
+      },
+      "PracticeCaseResult": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample",
+            "description": "Samples show their input and output; hidden tests show only the verdict"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "AC",
+              "WA",
+              "TLE",
+              "MLE",
+              "RE",
+              "CE",
+              "SV",
+              "OLE",
+              "IE"
+            ],
+            "title": "Verdict"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "input": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
+          },
+          "stdout": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stdout"
+          },
+          "stderr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stderr"
+          },
+          "cpu_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Ms"
+          },
+          "memory_kb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Kb"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "sample",
+          "verdict",
+          "passed"
+        ],
+        "title": "PracticeCaseResult"
+      },
+      "PracticeLastAttempt": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "py",
+              "cpp",
+              "c"
+            ],
+            "title": "Language"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "AC",
+              "WA",
+              "TLE",
+              "MLE",
+              "RE",
+              "CE",
+              "SV",
+              "OLE",
+              "IE"
+            ],
+            "title": "Verdict"
+          },
+          "passed": {
+            "type": "integer",
+            "title": "Passed"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "source",
+          "verdict",
+          "passed",
+          "total",
+          "created_at"
+        ],
+        "title": "PracticeLastAttempt"
+      },
+      "PracticeOverview": {
+        "properties": {
+          "suggestion": {
+            "$ref": "#/components/schemas/PracticeSuggestion"
+          },
+          "judge_online": {
+            "type": "boolean",
+            "title": "Judge Online",
+            "description": "False while the code runner is switched off or unreachable"
+          },
+          "solved": {
+            "type": "integer",
+            "title": "Solved"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeProblemSummary"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggestion",
+          "judge_online",
+          "solved",
+          "total",
+          "problems"
+        ],
+        "title": "PracticeOverview"
+      },
+      "PracticeProblemDetail": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "easy",
+              "medium"
+            ],
+            "title": "Difficulty"
+          },
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "statement": {
+            "type": "string",
+            "title": "Statement"
+          },
+          "input_format": {
+            "type": "string",
+            "title": "Input Format"
+          },
+          "output_format": {
+            "type": "string",
+            "title": "Output Format"
+          },
+          "constraints": {
+            "type": "string",
+            "title": "Constraints"
+          },
+          "hint": {
+            "type": "string",
+            "title": "Hint"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeSample"
+            },
+            "type": "array",
+            "title": "Samples"
+          },
+          "test_count": {
+            "type": "integer",
+            "title": "Test Count",
+            "description": "Samples plus hidden tests that a submission runs on"
+          },
+          "starter_code": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Starter Code"
+          },
+          "solved": {
+            "type": "boolean",
+            "title": "Solved"
+          },
+          "last_attempt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PracticeLastAttempt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "judge_online": {
+            "type": "boolean",
+            "title": "Judge Online"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "title",
+          "difficulty",
+          "topics",
+          "statement",
+          "input_format",
+          "output_format",
+          "constraints",
+          "hint",
+          "samples",
+          "test_count",
+          "starter_code",
+          "solved",
+          "last_attempt",
+          "judge_online"
+        ],
+        "title": "PracticeProblemDetail"
+      },
+      "PracticeProblemSummary": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "easy",
+              "medium"
+            ],
+            "title": "Difficulty"
+          },
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "solved": {
+            "type": "boolean",
+            "title": "Solved"
+          },
+          "attempted": {
+            "type": "boolean",
+            "title": "Attempted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "title",
+          "difficulty",
+          "topics",
+          "solved",
+          "attempted"
+        ],
+        "title": "PracticeProblemSummary"
+      },
+      "PracticeResult": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "AC",
+              "WA",
+              "TLE",
+              "MLE",
+              "RE",
+              "CE",
+              "SV",
+              "OLE",
+              "IE"
+            ],
+            "title": "Verdict"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "One plain sentence about the result"
+          },
+          "passed": {
+            "type": "integer",
+            "title": "Passed"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "compile_output": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compile Output"
+          },
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeCaseResult"
+            },
+            "type": "array",
+            "title": "Cases"
+          },
+          "solved": {
+            "type": "boolean",
+            "title": "Solved",
+            "description": "True when this learner has solved the problem (now or before)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdict",
+          "message",
+          "passed",
+          "total",
+          "cases",
+          "solved"
+        ],
+        "title": "PracticeResult"
+      },
+      "PracticeRunIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "py",
+              "cpp",
+              "c"
+            ],
+            "title": "Language"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source"
+          },
+          "custom_input": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Input",
+            "description": "Run on this input instead of the samples. Nothing is compared."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "language",
+          "source"
+        ],
+        "title": "PracticeRunIn"
+      },
+      "PracticeSample": {
+        "properties": {
+          "input": {
+            "type": "string",
+            "title": "Input"
+          },
+          "output": {
+            "type": "string",
+            "title": "Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "input",
+          "output"
+        ],
+        "title": "PracticeSample"
+      },
+      "PracticeSubmitIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "py",
+              "cpp",
+              "c"
+            ],
+            "title": "Language"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "language",
+          "source"
+        ],
+        "title": "PracticeSubmitIn"
+      },
+      "PracticeSuggestion": {
+        "properties": {
+          "suggested": {
+            "type": "boolean",
+            "title": "Suggested",
+            "description": "True when the learner's profile is about computer science"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why, in words the learner wrote, e.g. 'B.Tech CSE'"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "The profile field those words are in"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggested"
+        ],
+        "title": "PracticeSuggestion"
       },
       "ProfileOut": {
         "properties": {

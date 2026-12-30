@@ -305,6 +305,10 @@ async def retry_document(document_id: uuid.UUID, user: CurrentUser = Depends(get
     if doc.status not in ("failed", "partial"):
         raise ConflictError("Only failed or partially processed sources can be retried.", code="NOT_RETRYABLE")
     job = await _queue_ingest(db, doc)
+    if job.status == "running":
+        # The job that just saved this source is still closing, so nothing would run for the retry. Raising undoes
+        # the change to "queued"; otherwise the source would stay there for good.
+        raise ConflictError("We're just finishing this source. Try again in a moment.", code="STILL_PROCESSING")
     return DocumentCreatedOut(document=DocumentOut.model_validate(doc), job_id=job.id)
 
 

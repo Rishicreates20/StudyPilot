@@ -143,7 +143,9 @@ const notFound = (what = "That") => new HttpError(404, "NOT_FOUND", `${what} was
 // ---------------------------------------------------------------- sample content
 /** Topics the hand-written belt and gear sample fits. Everything else gets the general sample. */
 function isDrivesTopic(title: string): boolean {
-  return /transmission\s+of\s+motion|motion\s+and\s+power|(belt|gear|chain)s?\s+drive|gear\s+train|pulley/i.test(title);
+  // The second line covers the topics buildRoadmap writes for this sample, in their own words.
+  return /transmission\s+of\s+motion|motion\s+and\s+power|(belt|gear|chain)s?\s+drive|gear\s+train|pulley/i.test(title)
+    || /cross belt configurations|transmitted by belts|gear terminology|workshop drives|maintenance checks and safety standards/i.test(title);
 }
 
 function targetDescriptor(ctx: LearnerProfileContext): string {

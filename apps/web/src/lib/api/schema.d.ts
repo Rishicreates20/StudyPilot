@@ -1957,6 +1957,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/practice/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Suggestion
+         * @description Whether to suggest coding practice to this learner. Cheap: reads the profile only.
+         */
+        get: operations["get_suggestion_api_v1_practice_suggestion_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Problems */
+        get: operations["list_problems_api_v1_practice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Problem */
+        get: operations["get_problem_api_v1_practice__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice/{slug}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Code
+         * @description Try code on the samples, or on the learner's own input. Not saved.
+         */
+        post: operations["run_code_api_v1_practice__slug__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice/{slug}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Code
+         * @description Judge code on the samples and the hidden tests, and save the attempt.
+         */
+        post: operations["submit_code_api_v1_practice__slug__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/tutor/messages": {
         parameters: {
             query?: never;
@@ -3889,6 +3983,208 @@ export interface components {
             description?: string | null;
             /** Goal Id */
             goal_id?: string | null;
+        };
+        /** PracticeCaseResult */
+        PracticeCaseResult: {
+            /** Index */
+            index: number;
+            /**
+             * Sample
+             * @description Samples show their input and output; hidden tests show only the verdict
+             */
+            sample: boolean;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "AC" | "WA" | "TLE" | "MLE" | "RE" | "CE" | "SV" | "OLE" | "IE";
+            /** Passed */
+            passed: boolean;
+            /** Input */
+            input?: string | null;
+            /** Expected */
+            expected?: string | null;
+            /** Stdout */
+            stdout?: string | null;
+            /** Stderr */
+            stderr?: string | null;
+            /** Cpu Ms */
+            cpu_ms?: number | null;
+            /** Memory Kb */
+            memory_kb?: number | null;
+        };
+        /** PracticeLastAttempt */
+        PracticeLastAttempt: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "py" | "cpp" | "c";
+            /** Source */
+            source: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "AC" | "WA" | "TLE" | "MLE" | "RE" | "CE" | "SV" | "OLE" | "IE";
+            /** Passed */
+            passed: number;
+            /** Total */
+            total: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** PracticeOverview */
+        PracticeOverview: {
+            suggestion: components["schemas"]["PracticeSuggestion"];
+            /**
+             * Judge Online
+             * @description False while the code runner is switched off or unreachable
+             */
+            judge_online: boolean;
+            /** Solved */
+            solved: number;
+            /** Total */
+            total: number;
+            /** Problems */
+            problems: components["schemas"]["PracticeProblemSummary"][];
+        };
+        /** PracticeProblemDetail */
+        PracticeProblemDetail: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /**
+             * Difficulty
+             * @enum {string}
+             */
+            difficulty: "easy" | "medium";
+            /** Topics */
+            topics: string[];
+            /** Statement */
+            statement: string;
+            /** Input Format */
+            input_format: string;
+            /** Output Format */
+            output_format: string;
+            /** Constraints */
+            constraints: string;
+            /** Hint */
+            hint: string;
+            /** Samples */
+            samples: components["schemas"]["PracticeSample"][];
+            /**
+             * Test Count
+             * @description Samples plus hidden tests that a submission runs on
+             */
+            test_count: number;
+            /** Starter Code */
+            starter_code: {
+                [key: string]: string;
+            };
+            /** Solved */
+            solved: boolean;
+            last_attempt: components["schemas"]["PracticeLastAttempt"] | null;
+            /** Judge Online */
+            judge_online: boolean;
+        };
+        /** PracticeProblemSummary */
+        PracticeProblemSummary: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /**
+             * Difficulty
+             * @enum {string}
+             */
+            difficulty: "easy" | "medium";
+            /** Topics */
+            topics: string[];
+            /** Solved */
+            solved: boolean;
+            /** Attempted */
+            attempted: boolean;
+        };
+        /** PracticeResult */
+        PracticeResult: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "AC" | "WA" | "TLE" | "MLE" | "RE" | "CE" | "SV" | "OLE" | "IE";
+            /**
+             * Message
+             * @description One plain sentence about the result
+             */
+            message: string;
+            /** Passed */
+            passed: number;
+            /** Total */
+            total: number;
+            /** Compile Output */
+            compile_output?: string | null;
+            /** Cases */
+            cases: components["schemas"]["PracticeCaseResult"][];
+            /**
+             * Solved
+             * @description True when this learner has solved the problem (now or before)
+             */
+            solved: boolean;
+        };
+        /** PracticeRunIn */
+        PracticeRunIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "py" | "cpp" | "c";
+            /** Source */
+            source: string;
+            /**
+             * Custom Input
+             * @description Run on this input instead of the samples. Nothing is compared.
+             */
+            custom_input?: string | null;
+        };
+        /** PracticeSample */
+        PracticeSample: {
+            /** Input */
+            input: string;
+            /** Output */
+            output: string;
+        };
+        /** PracticeSubmitIn */
+        PracticeSubmitIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "py" | "cpp" | "c";
+            /** Source */
+            source: string;
+        };
+        /** PracticeSuggestion */
+        PracticeSuggestion: {
+            /**
+             * Suggested
+             * @description True when the learner's profile is about computer science
+             */
+            suggested: boolean;
+            /**
+             * Reason
+             * @description Why, in words the learner wrote, e.g. 'B.Tech CSE'
+             */
+            reason?: string | null;
+            /**
+             * Source
+             * @description The profile field those words are in
+             */
+            source?: string | null;
         };
         /** ProfileOut */
         ProfileOut: {
@@ -12287,6 +12583,255 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_suggestion_api_v1_practice_suggestion_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSuggestion"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_problems_api_v1_practice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeOverview"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_problem_api_v1_practice__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeProblemDetail"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    run_code_api_v1_practice__slug__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeRunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeResult"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    submit_code_api_v1_practice__slug__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeSubmitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeResult"];
+                };
             };
             /** @description Missing or invalid session */
             401: {

@@ -326,3 +326,19 @@ body:has(.tutor-panel) .sp-desk__main { margin-right: 360px; }
 .tutor-thinking span:nth-child(3) { animation-delay: .3s; }
 @keyframes tutor-dot { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .tutor-panel, .tutor-thinking span { animation: none; } }
+
+/* ---------------------------------------------------------------- coding practice */
+.practice-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.practice-tick, .practice-badge { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--ink-muted); }
+.practice-badge { width: 48px; height: 48px; background: var(--primary-soft); color: var(--primary-ink); }
+.practice-tick[data-solved] { background: var(--mastered-soft); color: var(--mastered); }
+.practice-h { margin: 0; font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); }
+.practice-sample { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); }
+.practice-pre { margin: 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-sunken); font-family: var(--font-mono); font-size: 13px; line-height: 20px; white-space: pre; overflow-x: auto; max-height: 220px; }
+.practice-editor { display: block; width: 100%; min-height: 320px; padding: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--code-bg); color: var(--code-ink); font-family: var(--font-mono); font-size: 14px; line-height: 21px; tab-size: 4; resize: vertical; white-space: pre; overflow: auto; }
+.practice-editor:disabled { opacity: .6; }
+.practice-hint summary, .practice-case summary { cursor: pointer; display: flex; align-items: center; gap: var(--space-2); }
+.practice-hint p { margin-top: var(--space-2); }
+.practice-case { display: flex; flex-direction: column; gap: var(--space-2); }
+.practice-case[open] summary { margin-bottom: var(--space-2); }
+.practice-solver { display: flex; flex-direction: column; gap: var(--space-6); }

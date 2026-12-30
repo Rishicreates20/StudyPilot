@@ -281,7 +281,7 @@ export function detectSmartContext(input: SmartContextInput): SmartContextDetect
       : fromDocumentTitle
         ? `Grounded in your uploaded note “${fromDocumentTitle}” and your preparation profile`
         : hasSavedStudyData
-          ? "Matched to your preparation profile, exam target and saved study memory"
+          ? "Matched to your study profile and saved study memory"
           : "A topic, an exam or a skill. Use your own words.";
 
   const chipsLabel =
