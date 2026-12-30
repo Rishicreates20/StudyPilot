@@ -90,3 +90,16 @@ export function greeting(now: Date = new Date()): string {
   const h = now.getHours();
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
+
+/** The device's IANA time zone, so "what did I ask yesterday?" means the learner's yesterday. */
+export function deviceTimeZone(): string | null {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+}
+
+/** "Tue, 10 Nov 2026, 7:06 pm" on the learner's own clock. */
+export const exactTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });

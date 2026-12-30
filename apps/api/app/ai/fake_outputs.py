@@ -101,6 +101,16 @@ def _grade(ctx: dict[str, Any]) -> dict[str, Any]:
 
 def _rag(ctx: dict[str, Any]) -> dict[str, Any]:
     chunks = ctx.get("chunks") or []
+    base = {"grounded": False, "citations": [], "general_explanation": None, "coverage_note": None,
+            "follow_up_questions": []}
+    if web := ctx.get("web_results"):  # w99 and the bare link are what a model might invent
+        return {**base, "answer": f"From the web: {web[0]['content'][:80]} [w1]. Also this [w99] "
+                                  "and https://made-up.example/x.", "web_refs": ["w1", "w99"]}
+    if ctx.get("web_offered") and not chunks:
+        return {**base, "answer": "Checking the web.", "web_queries": [ctx["question"], ctx["question"]]}
+    if (past := ctx.get("past_questions")) is not None:
+        return {**base, "answer": "; ".join(p["question"] for p in past) or "There is no saved question for that.",
+                "past_question_refs": [*(p["ref"] for p in past), "q99"]}
     if not chunks:
         return {"answer": "Your selected material doesn't cover this question.", "grounded": False,
                 "citations": [], "general_explanation": "Offline sample general explanation.",
@@ -149,7 +159,7 @@ _RENDERERS = {
     "lesson.2": _lesson,
     "quiz.2": _quiz,
     "short_answer_grade.1": _grade,
-    "rag_answer.3": _rag,
+    "rag_answer.4": _rag,
     "flashcards.2": _flashcards,
     "study_section.2": _study_section,
     "study_questions.2": _study_questions,

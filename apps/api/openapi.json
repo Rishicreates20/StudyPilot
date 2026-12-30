@@ -2577,13 +2577,70 @@
         }
       }
     },
+    "/api/v1/ai/ask/options": {
+      "get": {
+        "tags": [
+          "ai tutor"
+        ],
+        "summary": "Ask Options",
+        "description": "What the server can do for a question, so the app only offers switches that work.",
+        "operationId": "ask_options_api_v1_ai_ask_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/ai/ask": {
       "post": {
         "tags": [
           "ai tutor"
         ],
         "summary": "Ask",
-        "description": "Answer a question grounded in the learner's documents. Citations only ever point at retrieved chunks;\nwhen nothing relevant is found the answer says so instead of inventing sources.",
+        "description": "Answer a question grounded in the learner's documents. Citations only ever point at retrieved chunks;\nwhen nothing relevant is found the answer says so instead of inventing sources.\n\nA question about past questions (\"what did I ask on Monday?\") is answered from the saved history. With `web`, the\nmodel may ask for one round of web searches; web claims are numbered and only ever link to a returned result.",
         "operationId": "ask_api_v1_ai_ask_post",
         "requestBody": {
           "content": {
@@ -10268,6 +10325,25 @@
             "minimum": 1.0,
             "title": "Top K",
             "default": 6
+          },
+          "web": {
+            "type": "boolean",
+            "title": "Web",
+            "description": "The learner allows a web search if the question needs one",
+            "default": false
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone",
+            "description": "IANA zone, e.g. Asia/Kolkata, for 'what did I ask yesterday?'"
           }
         },
         "additionalProperties": false,
@@ -10276,6 +10352,20 @@
           "question"
         ],
         "title": "AskIn"
+      },
+      "AskOptions": {
+        "properties": {
+          "web_search": {
+            "type": "boolean",
+            "title": "Web Search",
+            "description": "False until the server has a web search key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "web_search"
+        ],
+        "title": "AskOptions"
       },
       "AskOut": {
         "properties": {
@@ -10347,6 +10437,34 @@
               }
             ],
             "title": "History Id"
+          },
+          "web_status": {
+            "type": "string",
+            "enum": [
+              "off",
+              "not_needed",
+              "searched",
+              "no_results",
+              "unavailable",
+              "daily_limit"
+            ],
+            "title": "Web Status",
+            "default": "off"
+          },
+          "web_sources": {
+            "items": {
+              "$ref": "#/components/schemas/WebSourceOut"
+            },
+            "type": "array",
+            "title": "Web Sources"
+          },
+          "past_questions": {
+            "items": {
+              "$ref": "#/components/schemas/PastQuestionRef"
+            },
+            "type": "array",
+            "title": "Past Questions",
+            "description": "Earlier questions it drew on"
           }
         },
         "type": "object",
@@ -14899,6 +15017,31 @@
           "items"
         ],
         "title": "Page[NotificationOut]"
+      },
+      "PastQuestionRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "question",
+          "created_at"
+        ],
+        "title": "PastQuestionRef"
       },
       "PlaylistCreate": {
         "properties": {
@@ -20235,6 +20378,45 @@
           "total"
         ],
         "title": "WeakConceptOut"
+      },
+      "WebSourceOut": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "site": {
+            "type": "string",
+            "title": "Site"
+          },
+          "published": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "title",
+          "url",
+          "site"
+        ],
+        "title": "WebSourceOut"
       }
     },
     "securitySchemes": {

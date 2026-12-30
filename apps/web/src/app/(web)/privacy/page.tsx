@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <div className="min-h-dvh bg-canvas">
       <SiteNav />
-      <LegalPage title="Privacy notice" updated="29 December 2026">
+      <LegalPage title="Privacy notice" updated="30 December 2026">
         <LegalDraftNotice />
 
         <p>
@@ -59,6 +59,10 @@ export default function PrivacyPage() {
           <li><strong>Vercel</strong> hosts the website and app.</li>
           <li><strong>An email delivery service</strong> (such as Resend or an SMTP provider) will send automated emails once they&apos;re switched on. We&apos;ll name it here when we do.</li>
           <li><strong>YouTube</strong> is searched for videos that match a topic. Your personal details aren&apos;t sent with these searches.</li>
+          <li>
+            <strong>Tavily</strong> runs web searches for the AI, only when you turn on &ldquo;Search the web too&rdquo;
+            for a question. It receives the search words the AI writes from your question, not your name or your notes.
+          </li>
           <li><strong>Sentry</strong> receives error reports, when error tracking is switched on.</li>
         </ul>
         <p>Some of these providers process data outside India.</p>
