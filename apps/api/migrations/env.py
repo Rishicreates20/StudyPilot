@@ -23,7 +23,25 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+VERSION_NUM_LENGTH = 64
+
+
+def _widen_version_table(connection) -> None:  # type: ignore[no-untyped-def]
+    """Alembic makes alembic_version.version_num varchar(32), but revision ids here are descriptive and can be
+    longer (0011_early_access_optional_college is 34). Create the table, or widen it, before Alembic writes to it.
+    Safe to run every time: widening a varchar keeps its values."""
+    connection.exec_driver_sql(
+        f"create table if not exists alembic_version (version_num varchar({VERSION_NUM_LENGTH}) not null, "
+        "constraint alembic_version_pkc primary key (version_num))"
+    )
+    connection.exec_driver_sql(
+        f"alter table alembic_version alter column version_num type varchar({VERSION_NUM_LENGTH})"
+    )
+    connection.commit()
+
+
 def _do_run(connection) -> None:  # type: ignore[no-untyped-def]
+    _widen_version_table(connection)
     context.configure(connection=connection, target_metadata=None, transaction_per_migration=True)
     with context.begin_transaction():
         context.run_migrations()
