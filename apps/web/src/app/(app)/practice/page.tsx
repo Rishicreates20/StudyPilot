@@ -9,12 +9,14 @@ import { usePractice } from "@/lib/api/queries";
 import type { PracticeProblemSummary } from "@/lib/api/types";
 import { DIFFICULTY } from "@/features/practice/verdict";
 import { JudgeOfflineNotice } from "@/features/practice/offline-notice";
+import { useLeaveIfPracticeOff } from "@/features/practice/switched-off";
 
 type Filter = "all" | "easy" | "medium" | "todo";
 
 export default function PracticePage() {
   const router = useRouter();
   const practice = usePractice();
+  const off = useLeaveIfPracticeOff(practice.error);
   const [filter, setFilter] = useState<Filter>("all");
   const d = practice.data;
   const shown = useMemo(() => (d?.problems ?? []).filter((p) =>
@@ -24,7 +26,7 @@ export default function PracticePage() {
     <Frame>
       <TopBar title="Coding practice" onBack={() => router.push("/today")} backLabel="Back to Today" />
       <main className="app-main">
-        {practice.isPending ? (
+        {practice.isPending || off ? (
           <ScreenSkeleton rows={5} />
         ) : practice.error ? (
           <ErrorNotice error={practice.error} title="Couldn't load practice" onRetry={() => practice.refetch()} />

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.errors import NotFoundError
 from app.core.security import CurrentUser, get_current_user, get_db, rate_limit
 from app.models import PracticeAttempt, Profile
@@ -41,6 +42,15 @@ _MESSAGES = {
 }
 
 
+def _require_enabled() -> None:
+    """While PRACTICE_ENABLED is off the section doesn't exist yet: every route but /suggestion answers 404."""
+    if not get_settings().practice_enabled:
+        raise NotFoundError("Coding practice isn't available yet.", code="PRACTICE_OFF")
+
+
+_RUN_DEPS = [Depends(_require_enabled), Depends(run_rate_limit)]
+
+
 def _problem(slug: str) -> Problem:
     p = BY_SLUG.get(slug)
     if p is None:
@@ -49,6 +59,8 @@ def _problem(slug: str) -> Problem:
 
 
 async def _suggestion(db: AsyncSession, user: CurrentUser) -> PracticeSuggestion:
+    if not get_settings().practice_enabled:
+        return PracticeSuggestion(suggested=False, reason=None, source=None)
     row = (await db.execute(select(Profile.class_label, Profile.preferences).where(Profile.id == user.id))).one()
     e = eligibility.check(row.class_label, row.preferences)
     return PracticeSuggestion(suggested=e.suggested, reason=e.matched, source=e.source)
@@ -69,7 +81,7 @@ async def get_suggestion(user: CurrentUser = Depends(get_current_user),
     return await _suggestion(db, user)
 
 
-@router.get("", response_model=PracticeOverview)
+@router.get("", response_model=PracticeOverview, dependencies=[Depends(_require_enabled)])
 async def list_problems(user: CurrentUser = Depends(get_current_user),
                         db: AsyncSession = Depends(get_db)) -> PracticeOverview:
     solved, attempted = await _solved_slugs(db, user)
@@ -83,7 +95,7 @@ async def list_problems(user: CurrentUser = Depends(get_current_user),
     )
 
 
-@router.get("/{slug}", response_model=PracticeProblemDetail)
+@router.get("/{slug}", response_model=PracticeProblemDetail, dependencies=[Depends(_require_enabled)])
 async def get_problem(slug: str, user: CurrentUser = Depends(get_current_user),
                       db: AsyncSession = Depends(get_db)) -> PracticeProblemDetail:
     p = _problem(slug)
@@ -142,7 +154,7 @@ def _result(report: dict, cases: list[Case], solved: bool) -> PracticeResult:
                           compile_output=str(report.get("compileOutput") or "") or None, cases=out, solved=solved)
 
 
-@router.post("/{slug}/run", response_model=PracticeResult, dependencies=[Depends(run_rate_limit)])
+@router.post("/{slug}/run", response_model=PracticeResult, dependencies=_RUN_DEPS)
 async def run_code(slug: str, body: PracticeRunIn, user: CurrentUser = Depends(get_current_user),
                    db: AsyncSession = Depends(get_db)) -> PracticeResult:
     """Try code on the samples, or on the learner's own input. Not saved."""
@@ -161,7 +173,7 @@ async def run_code(slug: str, body: PracticeRunIn, user: CurrentUser = Depends(g
     return result
 
 
-@router.post("/{slug}/submit", response_model=PracticeResult, dependencies=[Depends(run_rate_limit)])
+@router.post("/{slug}/submit", response_model=PracticeResult, dependencies=_RUN_DEPS)
 async def submit_code(slug: str, body: PracticeSubmitIn, user: CurrentUser = Depends(get_current_user),
                       db: AsyncSession = Depends(get_db)) -> PracticeResult:
     """Judge code on the samples and the hidden tests, and save the attempt."""

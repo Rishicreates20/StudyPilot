@@ -152,3 +152,10 @@ async def test_health_is_cached(judge_at):
     t = judge_at(lambda r: httpx.Response(200, json={"ok": True, "workers": 2}))
     assert await judge.online() and await judge.online()
     assert len(t.requests) == 1
+
+
+def test_practice_is_off_by_default(monkeypatch):
+    from app.core.config import Settings
+
+    monkeypatch.delenv("PRACTICE_ENABLED", raising=False)
+    assert Settings(_env_file=None).practice_enabled is False

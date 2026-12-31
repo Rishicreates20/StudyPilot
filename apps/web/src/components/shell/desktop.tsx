@@ -47,7 +47,7 @@ const ITEMS: (SideNavItem & { href: string; match: string[] })[] = [
   ]),
   { id: "notifications", label: "Notifications", icon: "bell", href: "/notifications", match: ["/notifications"] },
 ];
-/** Shown only to learners whose profile is about computer science (or while they're on a practice screen). */
+/** Shown only to learners whose profile is about computer science, and only once coding practice is switched on. */
 const PRACTICE: SideNavItem & { href: string; match: string[] } =
   { id: "practice", label: "Coding practice", icon: "code", href: "/practice", match: ["/practice"] };
 
@@ -85,7 +85,7 @@ function SignedInSideNav(props: AppSideNavProps) {
 function SideNavFor({ outline, outlineTitle, footer, counts, user, practice }: AppSideNavProps & { counts?: Record<string, number>; user?: { name: string; avatar?: IllustrationName; meta?: string }; practice?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
-  const items = practice || pathname.startsWith("/practice") ? [...ITEMS.slice(0, 4), PRACTICE, ...ITEMS.slice(4)] : ITEMS;
+  const items = practice ? [...ITEMS.slice(0, 4), PRACTICE, ...ITEMS.slice(4)] : ITEMS;
   const active = items.find((n) => n.match.some((m) => pathname.startsWith(m)))?.id;
   const go = (href: string) => (e: React.MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return;

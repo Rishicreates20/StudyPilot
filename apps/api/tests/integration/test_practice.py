@@ -124,3 +124,18 @@ async def test_offline_judge_and_bad_requests(make_user, monkeypatch):
     assert r.status_code == 422
     r = await u.post(f"/api/v1/practice/{SLUG}/run", json={"language": "py", "source": "x" * 70_000})
     assert r.status_code == 422
+
+
+async def test_switched_off_hides_everything(make_user, fake_judge, monkeypatch):
+    """PRACTICE_ENABLED off (the default until the judge server is live): no suggestion and no routes, even for CS."""
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "practice_enabled", False)
+    u = make_user()
+    assert (await u.patch("/api/v1/users/me", json={"class_label": "B.Tech CSE, year 3"})).status_code == 200
+    assert (await u.get("/api/v1/practice/suggestion")).json() == {"suggested": False, "reason": None, "source": None}
+    for r in (await u.get("/api/v1/practice"), await u.get(f"/api/v1/practice/{SLUG}"),
+              await u.post(f"/api/v1/practice/{SLUG}/run", json={"language": "py", "source": "print(1)"}),
+              await u.post(f"/api/v1/practice/{SLUG}/submit", json={"language": "py", "source": "print(1)"})):
+        assert r.status_code == 404 and r.json()["error"]["code"] == "PRACTICE_OFF"
+    assert fake_judge == []
