@@ -8,6 +8,7 @@ import { PlanBoard } from "@/components/web/PlanBoard";
 import { captureAttribution } from "@/features/early-access/attribution";
 import { isPrelaunch } from "@/lib/env";
 import { HowItWorks } from "@/features/home/how-it-works";
+import { LaunchBar } from "@/features/home/launch-bar";
 import { SmoothScroll } from "@/features/home/smooth-scroll";
 
 /**
@@ -36,6 +37,7 @@ export default function HomePage() {
     <div className="min-h-dvh bg-canvas">
       <SiteNav links={[{ label: "How it works", href: "#how" }, { label: "The rules", href: "#rules" }]} />
       <SmoothScroll>
+        <LaunchBar />
         <main>
           <div className="sp-grid sp-heroband">
             <WebHero

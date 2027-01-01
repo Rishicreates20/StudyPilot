@@ -547,6 +547,31 @@ html.sp-smooth .sp-wnav { position: fixed; top: 0; left: 0; right: 0; }
 @media (min-width: 1024px) and (min-height: 640px) { .sp-heroband { min-height: calc(100dvh - var(--web-nav-height)); display: flex; align-items: center; } .sp-heroband > .sp-whero { flex: 1; } }
 html.sp-smooth #sp-smooth-content { padding-top: var(--sp-nav-h, var(--web-nav-height)); }
 
+/* Homepage launch bar: the New Year greeting, a plane on its way to launch day, and a rolling countdown. */
+.sp-launch { background: var(--panel-sage); color: var(--ink); }
+.sp-launch__row { max-width: var(--content-max); min-height: 88px; margin: 0 auto; padding: var(--space-3) var(--space-6); display: flex; align-items: center; gap: var(--space-8); }
+.sp-launch__msg { margin: 0; font-size: 16px; line-height: 24px; }
+.sp-launch__msg strong { display: block; font-size: 20px; line-height: 28px; font-weight: 600; }
+.sp-launch__route { position: relative; flex: 1; height: 36px; margin: 0 18px; }
+.sp-launch__route::before { content: ""; position: absolute; left: 0; right: 0; top: 17px; border-top: 2px dashed color-mix(in oklab, var(--ink) 35%, transparent); }
+.sp-launch__route::after { content: ""; position: absolute; right: -5px; top: 13px; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+.sp-launch__plane { position: absolute; inset: 0; transform: translateX(calc(var(--at) * 100%)); transition: transform 1.4s cubic-bezier(.2, .7, .2, 1); }
+.sp-launch__plane .sp-art { display: block; margin-left: -18px; transform: rotate(45deg); }
+.sp-launch__units { display: flex; gap: var(--space-3); }
+.sp-launch__unit { display: grid; justify-items: center; gap: 2px; }
+.sp-launch__digits { display: flex; justify-content: center; min-width: 52px; padding: 0 var(--space-2); border-radius: var(--radius-md); background: var(--surface); font-size: 24px; line-height: 40px; font-weight: 600; }
+.sp-launch__digit { position: relative; display: block; width: .64em; height: 40px; overflow: hidden; text-align: center; }
+.sp-launch__digit > span { position: absolute; inset: 0; }
+.sp-launch__in { animation: sp-launch-in .35s cubic-bezier(.2, .7, .2, 1); }
+.sp-launch__out { transform: translateY(100%); animation: sp-launch-out .35s cubic-bezier(.2, .7, .2, 1); }
+.sp-launch__label { font-size: 13px; line-height: 18px; }
+@keyframes sp-launch-in { from { transform: translateY(-100%); } }
+@keyframes sp-launch-out { from { transform: none; } }
+@media (min-width: 1024px) and (min-height: 640px) { .sp-launch + main > .sp-heroband { min-height: calc(100dvh - var(--web-nav-height) - 88px); } }
+@media (max-width: 900px) { .sp-launch__route { display: none; } .sp-launch__row { justify-content: space-between; } }
+@media (max-width: 640px) { .sp-launch__row { flex-direction: column; align-items: stretch; gap: var(--space-3); padding: var(--space-4) var(--space-6); } .sp-launch__units { justify-content: space-between; } .sp-launch__unit { flex: 1; } .sp-launch__digits { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .sp-launch__in, .sp-launch__out { animation: none; } .sp-launch__plane { transition: none; } }
+
 /* Homepage "How it works", pinned on laptops: route rail · words · the real component. */
 .sp-how__pin { height: calc(100dvh - var(--web-nav-height)); display: flex; align-items: center; }
 .sp-how__in { width: 100%; max-width: var(--content-max); margin: 0 auto; padding: 0 var(--space-6); display: grid; grid-template-columns: 48px minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-12); align-items: center; }
